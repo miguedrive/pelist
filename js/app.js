@@ -3,7 +3,7 @@ const MI_API_URL = 'api/index.php';
 
 let currentListId = null;
 let isRegistering = false;
-let allLists = []; // Almacena las listas para el buscador local
+let allLists = [];
 
 // Referencias DOM
 const dashboardView = document.getElementById('dashboardView');
@@ -118,9 +118,10 @@ btnLogout.addEventListener('click', () => {
     localStorage.removeItem('pelist_token');
     localStorage.removeItem('pelist_user');
     updateHeaderUI();
+    loadDashboard();
 });
 
-// Peticiones con Token Opcional / Obligatorio
+// Petición con Autenticación
 async function fetchWithAuth(url, options = {}, requireLogin = false) {
     const token = localStorage.getItem('pelist_token');
     
@@ -150,6 +151,7 @@ async function fetchWithAuth(url, options = {}, requireLogin = false) {
 document.getElementById('brand').addEventListener('click', loadDashboard);
 document.getElementById('btnVolver').addEventListener('click', loadDashboard);
 document.getElementById('btnCerrarBuscador').addEventListener('click', () => searchModal.classList.add('hidden'));
+
 document.getElementById('btnAbrirBuscador').addEventListener('click', () => {
     const token = localStorage.getItem('pelist_token');
     if (!token) {
@@ -162,7 +164,52 @@ document.getElementById('btnAbrirBuscador').addEventListener('click', () => {
     setTimeout(() => searchInput.focus(), 100);
 });
 
-// Renderizar Listas con Preview de pósters
+// Invitar Colaborador
+document.getElementById('btnInvitar').addEventListener('click', async () => {
+    const usernameAInvitar = prompt('Ingresa el nombre de usuario exacto a invitar:');
+    if (!usernameAInvitar) return;
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=add_collaborator`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: currentListId, username: usernameAInvitar.trim() })
+        }, true);
+
+        const data = await res.json();
+        if (data.success) {
+            alert(`¡@${usernameAInvitar} ahora puede editar esta lista!`);
+        } else {
+            alert(data.error || 'No se pudo agregar al colaborador.');
+        }
+    } catch (e) {
+        console.error(e);
+    }
+});
+
+// Eliminar Lista Completa
+document.getElementById('btnEliminarLista').addEventListener('click', async () => {
+    if (!confirm('¿Estás seguro de que quieres eliminar esta lista por completo? Esta acción no se puede deshacer.')) return;
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=delete_list`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: currentListId })
+        }, true);
+
+        const data = await res.json();
+        if (data.success) {
+            loadDashboard();
+        } else {
+            alert(data.error || 'No se pudo eliminar la lista.');
+        }
+    } catch (e) {
+        console.error(e);
+    }
+});
+
+// Renderizar Listas en el Dashboard
 function renderLists(listas) {
     if (listas.length === 0) {
         listsContainer.innerHTML = '<p class="text-gray-500 col-span-full text-center py-10">No se encontraron colecciones.</p>';
@@ -170,90 +217,29 @@ function renderLists(listas) {
     }
 
     listsContainer.innerHTML = listas.map(lista => {
-        // Generamos los elementos visuales del preview si tiene películas
-        let previewHTML = '';
-        if (lista.items && lista.items.length > 0) {
-            // Nota: Para mantener la velocidad, usamos un placeholder visual o traemos los pósters. 
-            // Como las listas guardan el tmdb_id, armamos pequeños contenedores con los datos.
-            previewHTML = `
-                <div class="flex gap-2 mt-4 overflow-hidden h-20 items-center">
-                    ${lista.items.map(item => `
-                        <div class="w-12 h-16 bg-darker rounded overflow-hidden flex-shrink-0 border border-white/10">
-                            <!-- Usamos un indicador visual rápido o estructura -->
-                            <div class="w-full h-full bg-surface flex items-center justify-center text-[10px] text-gray-500 font-bold">TMDB</div>
-                        </div>
-                    `).join('')}
-                </div>
-            `;
-        } else {
-            previewHTML = `<p class="text-xs text-gray-600 mt-4 italic">Colección vacía</p>`;
-        }
-
-        return `
-            <div onclick="openList(${lista.id}, '${lista.title}')" class="group bg-surface border border-white/5 p-6 rounded-xl cursor-pointer hover:border-white/25 hover:bg-surface/80 transition-all shadow-lg hover:-translate-y-1 flex flex-col justify-between">
-                <div>
-                    <h3 class="font-bold text-xl text-white group-hover:text-brand transition-colors">${lista.title}</h3>
-                    <p class="text-xs text-gray-500 mt-1">Ver colección &rarr;</p>
-                </div>
-                ${previewHTML}
-            </div>
-        `;
-    }).join('');
-}
-
-// Cargar Dashboard con Previews de Pósters
-async function loadDashboard() {
-    listView.classList.add('hidden');
-    dashboardView.classList.remove('hidden');
-    
-    listsContainer.innerHTML = '<div class="col-span-full py-20 text-center text-gray-500 animate-pulse">Cargando colecciones...</div>';
-    
-    const res = await fetch(`${MI_API_URL}?action=get_lists`);
-    allLists = await res.json();
-    
-    if (allLists.length === 0) {
-        listsContainer.innerHTML = '<p class="text-gray-500 col-span-full text-center py-10">No se encontraron colecciones.</p>';
-        return;
-    }
-
-    // Recolectar todas las promesas de TMDB para los previews de forma eficiente
-    const listCardsHTML = await Promise.all(allLists.map(async (lista) => {
         let postersHTML = '';
-        
         if (lista.items && lista.items.length > 0) {
-            // Consultamos en paralelo los pósters de los primeros ítems de esta lista
-            const posterPromises = lista.items.map(item => 
-                fetch(`https://api.themoviedb.org/3/${item.media_type}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`)
-                .then(res => res.json())
-                .catch(() => null)
-            );
-            
-            const detalles = await Promise.all(posterPromises);
-            
             postersHTML = `
                 <div class="flex gap-2 mt-4 overflow-hidden h-20 items-center">
-                    ${detalles.map(info => {
-                        const imgUrl = info && info.poster_path 
-                            ? `https://image.tmdb.org/t/p/w200${info.poster_path}` 
-                            : 'https://via.placeholder.com/200x300?text=?';
-                        return `
-                            <div class="w-12 h-16 bg-darker rounded overflow-hidden flex-shrink-0 border border-white/10 shadow">
-                                <img src="${imgUrl}" class="w-full h-full object-cover" alt="Poster">
-                            </div>
-                        `;
-                    }).join('')}
+                    ${lista.items.map(item => `
+                        <div class="w-12 h-16 bg-darker rounded overflow-hidden flex-shrink-0 border border-white/10 shadow">
+                            <div class="poster-preview" data-type="${item.media_type}" data-id="${item.tmdb_id}"></div>
+                        </div>
+                    `).join('')}
                 </div>
             `;
         } else {
             postersHTML = `<p class="text-xs text-gray-600 mt-4 italic">Colección vacía</p>`;
         }
 
+        const usernameText = lista.username ? `@${lista.username}` : '@anónimo';
+
         return `
-            <div onclick="openList(${lista.id}, '${lista.title}')" class="group bg-surface border border-white/5 p-6 rounded-xl cursor-pointer hover:border-white/25 hover:bg-surface/80 transition-all shadow-lg hover:-translate-y-1 flex flex-col justify-between">
+            <div onclick="openList(${lista.id}, '${lista.title.replace(/'/g, "\\'")}', '${lista.username || ''}')" class="group bg-surface border border-white/5 p-6 rounded-xl cursor-pointer hover:border-white/25 hover:bg-surface/80 transition-all shadow-lg hover:-translate-y-1 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-xs font-semibold text-brand tracking-wide drop-shadow-[0_0_8px_rgba(229,9,20,0.4)]">
-                            @${lista.username ? lista.username : 'anónimo'}
+                            ${usernameText}
                         </span>
                     </div>
                     <h3 class="font-bold text-xl text-white group-hover:text-brand transition-colors">${lista.title}</h3>
@@ -262,9 +248,40 @@ async function loadDashboard() {
                 ${postersHTML}
             </div>
         `;
-    }));
+    }).join('');
 
-    listsContainer.innerHTML = listCardsHTML.join('');
+    // Cargar los pósters de los previews de forma asíncrona
+    document.querySelectorAll('.poster-preview').forEach(async el => {
+        const type = el.dataset.type;
+        const id = el.dataset.id;
+        try {
+            const res = await fetch(`https://api.themoviedb.org/3/${type}/${id}?api_key=${TMDB_API_KEY}&language=es-ES`);
+            const info = await res.json();
+            if (info && info.poster_path) {
+                el.innerHTML = `<img src="https://image.tmdb.org/t/p/w200${info.poster_path}" class="w-full h-full object-cover" alt="Poster">`;
+            } else {
+                el.innerHTML = `<div class="w-full h-full flex items-center justify-center text-[9px] text-gray-500">N/A</div>`;
+            }
+        } catch(e) {
+            el.innerHTML = `<div class="w-full h-full flex items-center justify-center text-[9px] text-gray-500">N/A</div>`;
+        }
+    });
+}
+
+// Cargar Dashboard
+async function loadDashboard() {
+    listView.classList.add('hidden');
+    dashboardView.classList.remove('hidden');
+    
+    listsContainer.innerHTML = '<div class="col-span-full py-20 text-center text-gray-500 animate-pulse">Cargando colecciones...</div>';
+    
+    try {
+        const res = await fetch(`${MI_API_URL}?action=get_lists`);
+        allLists = await res.json();
+        renderLists(allLists);
+    } catch (e) {
+        listsContainer.innerHTML = '<p class="text-red-500 col-span-full text-center py-10">Error al sincronizar con el servidor.</p>';
+    }
 }
 
 // Buscador local de listas
@@ -274,7 +291,7 @@ searchListsInput.addEventListener('input', (e) => {
     renderLists(filtradas);
 });
 
-// Crear Lista (Requiere Login)
+// Crear Lista
 document.getElementById('btnNuevaLista').addEventListener('click', async () => {
     const token = localStorage.getItem('pelist_token');
     if (!token) {
@@ -292,18 +309,28 @@ document.getElementById('btnNuevaLista').addEventListener('click', async () => {
             body: JSON.stringify({ title: title.trim() })
         }, true);
         loadDashboard();
-    } catch (e) {
-        // Manejado en fetchWithAuth
-    }
+    } catch (e) {}
 });
 
-// Abrir Lista y cargar pósters
-async function openList(id, title) {
+// Abrir Lista y Detalle
+async function openList(id, title, ownerUsername) {
     currentListId = id;
     document.getElementById('currentListTitle').innerText = title;
     dashboardView.classList.add('hidden');
     listView.classList.remove('hidden');
     
+    const currentUsername = localStorage.getItem('pelist_user');
+    const btnEliminarLista = document.getElementById('btnEliminarLista');
+    const btnInvitar = document.getElementById('btnInvitar');
+
+    if (currentUsername && ownerUsername && currentUsername === ownerUsername) {
+        btnEliminarLista.classList.remove('hidden');
+        btnInvitar.classList.remove('hidden');
+    } else {
+        btnEliminarLista.classList.add('hidden');
+        btnInvitar.classList.add('hidden');
+    }
+
     moviesContainer.innerHTML = '<div class="col-span-full py-20 text-center text-gray-500 animate-pulse">Sincronizando base de datos...</div>';
     
     const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${id}`);
@@ -320,23 +347,27 @@ async function openList(id, title) {
     const promesasTMDB = items.map(item => 
         fetch(`https://api.themoviedb.org/3/${item.media_type}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`)
         .then(res => res.json())
+        .catch(() => null)
     );
     
     const detallesTMDB = await Promise.all(promesasTMDB);
     
-    moviesContainer.innerHTML = detallesTMDB.map(info => `
-        <div class="group relative aspect-[2/3] rounded-lg overflow-hidden shadow-lg bg-surface">
-            <img src="${info.poster_path ? 'https://image.tmdb.org/t/p/w500'+info.poster_path : 'https://via.placeholder.com/500x750?text=Sin+Imagen'}" alt="${info.title || info.name}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
-            
-            <button onclick="removeMovieFromList(${info.id}, event)" class="absolute top-2 right-2 bg-black/70 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 font-bold text-lg cursor-pointer">
-                &times;
-            </button>
+    moviesContainer.innerHTML = detallesTMDB.map(info => {
+        if (!info) return '';
+        return `
+            <div class="group relative aspect-[2/3] rounded-lg overflow-hidden shadow-lg bg-surface">
+                <img src="${info.poster_path ? 'https://image.tmdb.org/t/p/w500'+info.poster_path : 'https://via.placeholder.com/500x750?text=Sin+Imagen'}" alt="${info.title || info.name}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
+                
+                <button onclick="removeMovieFromList(${info.id}, event)" class="absolute top-2 right-2 bg-black/70 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 font-bold text-lg cursor-pointer">
+                    &times;
+                </button>
 
-            <div class="absolute inset-0 flex items-center justify-center p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                <h4 class="text-white font-bold text-center text-lg drop-shadow-md">${info.title || info.name}</h4>
+                <div class="absolute inset-0 flex items-center justify-center p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                    <h4 class="text-white font-bold text-center text-lg drop-shadow-md">${info.title || info.name}</h4>
+                </div>
             </div>
-        </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 // Eliminar película
@@ -352,12 +383,18 @@ async function removeMovieFromList(tmdb_id, event) {
     if (!confirm('¿Seguro que quieres quitar este título de la lista?')) return;
     
     try {
-        await fetchWithAuth(`${MI_API_URL}?action=remove_item`, {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=remove_item`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ list_id: currentListId, tmdb_id })
         }, true);
         
+        const data = await res.json();
+        if (!data.success && data.error) {
+            alert(data.error);
+            return;
+        }
+
         openList(currentListId, document.getElementById('currentListTitle').innerText);
     } catch (e) {}
 }
@@ -419,8 +456,12 @@ async function addMovieToList(tmdb_id, media_type) {
         
         const data = await res.json();
         
-        if (!data.success && data.error === 'duplicate') {
-            alert('¡Este título ya está agregado a esta lista!');
+        if (!data.success) {
+            if (data.error === 'duplicate') {
+                alert('¡Este título ya está agregado a esta lista!');
+            } else {
+                alert(data.error || 'No tienes permisos para editar esta lista.');
+            }
             return; 
         }
         
@@ -428,35 +469,3 @@ async function addMovieToList(tmdb_id, media_type) {
         openList(currentListId, document.getElementById('currentListTitle').innerText);
     } catch (e) {}
 }
-// Dentro de openList, al recibir los datos de la lista o validando el user_id:
-// Si guardas el user_id del creador en la propiedad de la lista, puedes compararlo con el usuario actual en localStorage:
-const currentUser = localStorage.getItem('pelist_user');
-const btnInvitar = document.getElementById('btnInvitar');
-
-// (Opcional visual) Si el usuario es el dueño, mostramos el botón de invitar colaboradores:
-if (listaEsPropia) { // (dependiendo de cómo pases el dueño)
-    btnInvitar.classList.remove('hidden');
-} else {
-    btnInvitar.classList.add('hidden');
-}
-document.getElementById('btnInvitar').addEventListener('click', async () => {
-    const usernameAInvitar = prompt('Ingresa el nombre de usuario exacto a invitar:');
-    if (!usernameAInvitar) return;
-
-    try {
-        const res = await fetchWithAuth(`${MI_API_URL}?action=add_collaborator`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ list_id: currentListId, username: usernameAInvitar.trim() })
-        }, true);
-
-        const data = await res.json();
-        if (data.success) {
-            alert(`¡@${usernameAInvitar} ahora puede editar esta lista!`);
-        } else {
-            alert(data.error || 'No se pudo agregar al colaborador.');
-        }
-    } catch (e) {
-        console.error(e);
-    }
-});
