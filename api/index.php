@@ -82,55 +82,158 @@ if ($action === 'get_lists') {
 
 // POST /api/?action=create_list
 if ($action === 'create_list' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $user = requireAuth($pdo); // Validamos que esté logueado
     $data = json_decode(file_get_contents('php://input'), true);
-    $title = $data['title'] ?? 'Nueva Lista';
-    
-    $stmt = $pdo->prepare("INSERT INTO lists (title) VALUES (:title)");
-    $stmt->execute(['title' => $title]);
-    echo json_encode(['success' => true, 'id' => $pdo->lastInsertId()]);
+    $title = trim($data['title'] ?? '');
+
+    if (empty($title)) {
+        echo json_encode(['success' => false, 'error' => 'Título requerido']);
+        exit;
+    }
+
+    try {
+        $stmt = $pdo->prepare("INSERT INTO lists (title, user_id) VALUES (?, ?)");
+        $stmt->execute([$title, $user['id']]);
+        echo json_encode(['success' => true, 'id' => $pdo->lastInsertId()]);
+    } catch(PDOException $e) {
+        echo json_encode(['success' => false, 'error' => 'Error al crear la lista']);
+    }
     exit;
 }
 
-// GET /api/?action=get_items&list_id=1
-if ($action === 'get_items') {
-    $list_id = $_GET['list_id'] ?? 0;
-    $stmt = $pdo->prepare("SELECT tmdb_id, media_type FROM list_items WHERE list_id = :list_id ORDER BY added_at DESC");
-    $stmt->execute(['list_id' => $list_id]);
-    echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+// GET /api/?action=get_lists
+if ($action === 'get_lists') {
+    // Hacemos un LEFT JOIN para traer el nombre de usuario del creador
+    $stmt = $pdo->query("
+        SELECT lists.*, users.username 
+        FROM lists 
+        LEFT JOIN users ON lists.user_id = users.id 
+        ORDER BY lists.id DESC
+    ");
+    $lists = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+    foreach ($lists as &$list) {
+        $itemStmt = $pdo->prepare("SELECT tmdb_id, media_type FROM list_items WHERE list_id = ? LIMIT 4");
+        $itemStmt->execute([$list['id']]);
+        $list['items'] = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    echo json_encode($lists);
     exit;
 }
 
 // POST /api/?action=add_item
 if ($action === 'add_item' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $user = requireAuth($pdo); // Exige que esté logueado
     $data = json_decode(file_get_contents('php://input'), true);
-    $list_id = $data['list_id'];
-    $tmdb_id = $data['tmdb_id'];
-    $media_type = $data['media_type'];
     
+    $list_id = $data['list_id'] ?? 0;
+    $tmdb_id = $data['tmdb_id'] ?? 0;
+    $media_type = $data['media_type'] ?? '';
+
+    // Validamos que tenga permisos de edición (dueño o colaborador)
+    if (!canEditList($pdo, $list_id, $user['id'])) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'No tienes permisos para editar esta lista.']);
+        exit;
+    }
+
+    if (empty($list_id) || empty($tmdb_id) || empty($media_type)) {
+        echo json_encode(['success' => false, 'error' => 'Datos incompletos']);
+        exit;
+    }
+
     try {
         $stmt = $pdo->prepare("INSERT INTO list_items (list_id, tmdb_id, media_type) VALUES (?, ?, ?)");
         $stmt->execute([$list_id, $tmdb_id, $media_type]);
         echo json_encode(['success' => true]);
     } catch(PDOException $e) {
-        // El código 23000 de MySQL significa "Violación de restricción única" (Duplicado)
+        // Código 23000 corresponde a entrada duplicada (UNIQUE KEY)
         if ($e->getCode() == 23000) {
             echo json_encode(['success' => false, 'error' => 'duplicate']);
         } else {
-            echo json_encode(['success' => false, 'error' => 'db_error']);
+            echo json_encode(['success' => false, 'error' => 'Error al guardar en la base de datos']);
         }
     }
     exit;
 }
 // POST /api/?action=remove_item
 if ($action === 'remove_item' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $user = requireAuth($pdo); // Exige que esté logueado
     $data = json_decode(file_get_contents('php://input'), true);
-    $list_id = $data['list_id'];
-    $tmdb_id = $data['tmdb_id'];
     
-    $stmt = $pdo->prepare("DELETE FROM list_items WHERE list_id = ? AND tmdb_id = ?");
-    $stmt->execute([$list_id, $tmdb_id]);
-    echo json_encode(['success' => true]);
+    $list_id = $data['list_id'] ?? 0;
+    $tmdb_id = $data['tmdb_id'] ?? 0;
+
+    // Validamos que tenga permisos de edición sobre la lista
+    if (!canEditList($pdo, $list_id, $user['id'])) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'No tienes permisos para editar esta lista.']);
+        exit;
+    }
+
+    if (empty($list_id) || empty($tmdb_id)) {
+        echo json_encode(['success' => false, 'error' => 'Datos incompletos']);
+        exit;
+    }
+
+    try {
+        $stmt = $pdo->prepare("DELETE FROM list_items WHERE list_id = ? AND tmdb_id = ?");
+        $stmt->execute([$list_id, $tmdb_id]);
+        echo json_encode(['success' => true]);
+    } catch(PDOException $e) {
+        echo json_encode(['success' => false, 'error' => 'Error al eliminar el elemento']);
+    }
     exit;
 }
 echo json_encode(['error' => 'Acción no válida']);
+
+function canEditList($pdo, $list_id, $user_id) {
+    // Verificar si es el dueño de la lista
+    $stmt = $pdo->prepare("SELECT id FROM lists WHERE id = ? AND user_id = ?");
+    $stmt->execute([$list_id, $user_id]);
+    if ($stmt->fetch()) return true;
+
+    // Verificar si es un colaborador autorizado
+    $stmt = $pdo->prepare("SELECT id FROM list_collaborators WHERE list_id = ? AND user_id = ?");
+    $stmt->execute([$list_id, $user_id]);
+    if ($stmt->fetch()) return true;
+
+    return false;
+}
+// POST /api/?action=add_collaborator (Solo el dueño de la lista puede invitar)
+if ($action === 'add_collaborator' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $user = requireAuth($pdo);
+    $data = json_decode(file_get_contents('php://input'), true);
+    $list_id = $data['list_id'] ?? 0;
+    $target_username = trim($data['username'] ?? '');
+
+    // Verificar que el usuario actual sea el dueño
+    $stmt = $pdo->prepare("SELECT id FROM lists WHERE id = ? AND user_id = ?");
+    $stmt->execute([$list_id, $user['id']]);
+    if (!$stmt->fetch()) {
+        echo json_encode(['success' => false, 'error' => 'No tienes permisos para invitar a esta lista.']);
+        exit;
+    }
+
+    // Buscar el ID del usuario a invitar por su nombre
+    $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ?");
+    $stmt->execute([$target_username]);
+    $target_user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$target_user) {
+        echo json_encode(['success' => false, 'error' => 'El usuario no existe.']);
+        exit;
+    }
+
+    try {
+        $stmt = $pdo->prepare("INSERT INTO list_collaborators (list_id, user_id) VALUES (?, ?)");
+        $stmt->execute([$list_id, $target_user['id']]);
+        echo json_encode(['success' => true]);
+    } catch(PDOException $e) {
+        echo json_encode(['success' => false, 'error' => 'El usuario ya es colaborador de esta lista.']);
+    }
+    exit;
+}
+
 ?>

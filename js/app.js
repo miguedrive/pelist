@@ -251,6 +251,11 @@ async function loadDashboard() {
         return `
             <div onclick="openList(${lista.id}, '${lista.title}')" class="group bg-surface border border-white/5 p-6 rounded-xl cursor-pointer hover:border-white/25 hover:bg-surface/80 transition-all shadow-lg hover:-translate-y-1 flex flex-col justify-between">
                 <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-brand tracking-wide drop-shadow-[0_0_8px_rgba(229,9,20,0.4)]">
+                            @${lista.username ? lista.username : 'anónimo'}
+                        </span>
+                    </div>
                     <h3 class="font-bold text-xl text-white group-hover:text-brand transition-colors">${lista.title}</h3>
                     <p class="text-xs text-gray-500 mt-1">Ver colección &rarr;</p>
                 </div>
@@ -423,3 +428,35 @@ async function addMovieToList(tmdb_id, media_type) {
         openList(currentListId, document.getElementById('currentListTitle').innerText);
     } catch (e) {}
 }
+// Dentro de openList, al recibir los datos de la lista o validando el user_id:
+// Si guardas el user_id del creador en la propiedad de la lista, puedes compararlo con el usuario actual en localStorage:
+const currentUser = localStorage.getItem('pelist_user');
+const btnInvitar = document.getElementById('btnInvitar');
+
+// (Opcional visual) Si el usuario es el dueño, mostramos el botón de invitar colaboradores:
+if (listaEsPropia) { // (dependiendo de cómo pases el dueño)
+    btnInvitar.classList.remove('hidden');
+} else {
+    btnInvitar.classList.add('hidden');
+}
+document.getElementById('btnInvitar').addEventListener('click', async () => {
+    const usernameAInvitar = prompt('Ingresa el nombre de usuario exacto a invitar:');
+    if (!usernameAInvitar) return;
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=add_collaborator`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: currentListId, username: usernameAInvitar.trim() })
+        }, true);
+
+        const data = await res.json();
+        if (data.success) {
+            alert(`¡@${usernameAInvitar} ahora puede editar esta lista!`);
+        } else {
+            alert(data.error || 'No se pudo agregar al colaborador.');
+        }
+    } catch (e) {
+        console.error(e);
+    }
+});
