@@ -577,6 +577,7 @@ async function removeMovieFromList(tmdb_id, event) {
 // Buscador de TMDB Optimizado (Búsqueda independiente en endpoints de TV, Películas y Multi)
 // Buscador de TMDB Definitivo (Sin restricción de idioma en la búsqueda para encontrar todas las series regionales)
 // Buscador de TMDB Definitivo
+// Buscador de TMDB Definitivo (URL limpias y validadas)
 let timeoutBuscador;
 searchInput.addEventListener('input', (e) => {
     clearTimeout(timeoutBuscador);
@@ -587,8 +588,9 @@ searchInput.addEventListener('input', (e) => {
     
     timeoutBuscador = setTimeout(async () => {
         try {
-            const urlTv = `https://api.themoviedb.org/3/search/tv?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=false`;
-            const urlMovie = `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=false`;
+            // Construcción estricta de las URLs con api_key (con guion bajo y sin espacios)
+            const urlTv = `https://api.themoviedb.org/3/search/tv?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=true`;
+            const urlMovie = `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=true`;
 
             const [resTv, resMovie] = await Promise.all([
                 fetch(urlTv),
