@@ -6,8 +6,12 @@ $action = $_GET['action'] ?? '';
 
 // Función de autenticación básica por Bearer Token
 function requireAuth($pdo) {
-    $headers = getallheaders();
-    $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+    $headers = [];
+    if (function_exists('getallheaders')) {
+        $headers = getallheaders();
+    }
+    
+    $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
     
     if (preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
         $token = $matches[1];
@@ -91,10 +95,10 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // GET /api/?action=get_lists
 if ($action === 'get_lists') {
-    // Intentamos identificar si hay un usuario logueado mediante el token (opcional)
     $current_user_id = null;
-    $headers = getallheaders();
-    $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+    $headers = function_exists('getallheaders') ? getallheaders() : [];
+    $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    
     if (preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
         $stmtUser = $pdo->prepare("SELECT id FROM users WHERE api_token = ?");
         $stmtUser->execute([$matches[1]]);
@@ -110,7 +114,6 @@ if ($action === 'get_lists') {
     ");
     $allLists = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
-    // Filtrar las privadas para que solo las vea el dueño o sus colaboradores
     $lists = [];
     foreach ($allLists as $list) {
         if (canViewList($pdo, $list, $current_user_id)) {

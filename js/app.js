@@ -602,5 +602,71 @@ async function addMovieToList(tmdb_id, media_type) {
     } catch (e) {}
 }
 const privacyBadge = lista.is_private 
-    ? `<span class="text-[10px] bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-0.5 rounded-full font-bold">Privada 🔒</span>` 
-    : '';
+    ? `<span class="text-[10px] bg-red-500/10 text-red-400 border border-red-500/20 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 w-fit">🔒 Privada</span>` 
+    : `<span class="text-[10px] bg-white/5 text-gray-400 border border-white/10 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 w-fit">🌐 Pública</span>`;
+
+    // Variable de estado para la visibilidad de la nueva lista
+let isNewListPrivate = false;
+const createListModal = document.getElementById('createListModal');
+const newListTitleInput = document.getElementById('newListTitleInput');
+
+// Cierre del modal de nueva lista
+document.getElementById('btnCerrarCreateModal').addEventListener('click', () => {
+    createListModal.classList.add('hidden');
+});
+
+// Función visual para alternar el botón de Público / Privado
+function setListPrivacy(isPrivate) {
+    isNewListPrivate = isPrivate;
+    const btnPub = document.getElementById('btnOptPublic');
+    const btnPriv = document.getElementById('btnOptPrivate');
+
+    if (isPrivate) {
+        btnPriv.className = "flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-brand bg-brand/20 text-white font-bold text-sm transition-all cursor-pointer";
+        btnPub.className = "flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-white/10 bg-darker text-gray-400 font-semibold text-sm transition-all cursor-pointer hover:border-white/30";
+    } else {
+        btnPub.className = "flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-brand bg-brand/20 text-white font-bold text-sm transition-all cursor-pointer";
+        btnPriv.className = "flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-white/10 bg-darker text-gray-400 font-semibold text-sm transition-all cursor-pointer hover:border-white/30";
+    }
+}
+
+// Interceptar el botón "+ Nueva Lista" para abrir el modal en vez de usar prompt
+document.getElementById('btnNuevaLista').addEventListener('click', () => {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        authModal.classList.remove('hidden');
+        return;
+    }
+    newListTitleInput.value = '';
+    setListPrivacy(false); // Por defecto público
+    createListModal.classList.remove('hidden');
+    setTimeout(() => newListTitleInput.focus(), 100);
+});
+
+// Enviar formulario de creación de lista
+document.getElementById('createListForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = newListTitleInput.value.trim();
+    if (!title) return;
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=create_list`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                title: title, 
+                is_private: isNewListPrivate ? 1 : 0 
+            })
+        }, true);
+
+        const data = await res.json();
+        if (data.success) {
+            createListModal.classList.add('hidden');
+            loadDashboard(); // Recarga inmediatamente mostrando la nueva lista (incluso si es privada)
+        } else {
+            alert(data.error || 'No se pudo crear la lista.');
+        }
+    } catch (e) {
+        console.error(e);
+    }
+});

@@ -191,5 +191,37 @@
     </div>
 
     <script src="js/app.js"></script>
+    <!-- MODAL DE CREAR LISTA -->
+<div id="createListModal" class="fixed inset-0 bg-black/95 backdrop-blur-md hidden flex justify-center items-center z-50 p-4">
+    <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-md p-8 shadow-2xl relative">
+        <button id="btnCerrarCreateModal" class="absolute top-4 right-4 text-gray-500 hover:text-white text-xl cursor-pointer">&times;</button>
+        <h2 class="text-3xl font-extrabold text-white mb-2">Nueva Colección</h2>
+        <p class="text-sm text-gray-400 mb-6">Organiza y comparte tus títulos favoritos.</p>
+        
+        <form id="createListForm" class="flex flex-col gap-5">
+            <div>
+                <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Título de la lista</label>
+                <input type="text" id="newListTitleInput" required class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white outline-none focus:border-brand transition-colors text-sm" placeholder="Ej. Terror espacial, Clásicos 90s...">
+            </div>
+
+            <div>
+                <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Visibilidad</label>
+                <!-- Selector Estético Público / Privado -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" id="btnOptPublic" onclick="setListPrivacy(false)" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-brand bg-brand/20 text-white font-bold text-sm transition-all cursor-pointer">
+                        <span>🌐</span> Público
+                    </button>
+                    <button type="button" id="btnOptPrivate" onclick="setListPrivacy(true)" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-white/10 bg-darker text-gray-400 font-semibold text-sm transition-all cursor-pointer hover:border-white/30">
+                        <span>🔒</span> Privado
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-brand hover:bg-red-700 text-white font-bold py-3 rounded-lg transition-colors mt-2 shadow-lg cursor-pointer">
+                Crear Colección
+            </button>
+        </form>
+    </div>
+</div>
 </body>
 </html>
