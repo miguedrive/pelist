@@ -2,15 +2,122 @@ const TMDB_API_KEY = 'e0c06cbb60f5b64f4da817e0520d0c27'; // <-- REEMPLAZAR
 const MI_API_URL = 'api/index.php';
 
 let currentListId = null;
+let isRegistering = false; // Controla si el modal está en modo Registro o Login
 
 // Referencias DOM
 const dashboardView = document.getElementById('dashboardView');
 const listView = document.getElementById('listView');
 const searchModal = document.getElementById('searchModal');
+const authModal = document.getElementById('authModal');
 const listsContainer = document.getElementById('listsContainer');
 const moviesContainer = document.getElementById('moviesContainer');
 const searchInput = document.getElementById('searchInput');
 const searchResults = document.getElementById('searchResults');
+
+// Elementos de Auth
+const authForm = document.getElementById('authForm');
+const authTitle = document.getElementById('authTitle');
+const authSubtitle = document.getElementById('authSubtitle');
+const authSubmitBtn = document.getElementById('authSubmitBtn');
+const authToggleMode = document.getElementById('authToggleMode');
+const authError = document.getElementById('authError');
+const userDisplay = document.getElementById('userDisplay');
+constbtnLogout = document.getElementById('btnLogout');
+
+// Inicialización de la App
+checkAuthStatus();
+
+function checkAuthStatus() {
+    const token = localStorage.getItem('pelist_token');
+    const username = localStorage.getItem('pelist_user');
+
+    if (!token) {
+        authModal.classList.remove('hidden');
+    } else {
+        authModal.classList.add('hidden');
+        userDisplay.innerText = `Hola, ${username}`;
+        userDisplay.classList.remove('hidden');
+        btnLogout.classList.remove('hidden');
+        loadDashboard();
+    }
+}
+
+// Alternar entre Login y Registro en el Modal
+authToggleMode.addEventListener('click', () => {
+    isRegistering = !isRegistering;
+    authError.classList.add('hidden');
+    if (isRegistering) {
+        authTitle.innerText = "Crear Cuenta";
+        authSubtitle.innerText = "Regístrate para empezar a crear tus listas.";
+        authSubmitBtn.innerText = "Registrarse";
+        authToggleMode.innerHTML = '¿Ya tienes cuenta? <span class="text-brand font-semibold">Inicia sesión</span>';
+    } else {
+        authTitle.innerText = "Iniciar Sesión";
+        authSubtitle.innerText = "Ingresa a tu cuenta para gestionar listas.";
+        authSubmitBtn.innerText = "Entrar";
+        authToggleMode.innerHTML = '¿No tienes cuenta? <span class="text-brand font-semibold">Regístrate aquí</span>';
+    }
+});
+
+// Manejo del Formulario de Autenticación
+authForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    authError.classList.add('hidden');
+
+    const username = document.getElementById('authUsername').value.trim();
+    const password = document.getElementById('authPassword').value;
+    const action = isRegistering ? 'register' : 'login';
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+            authError.innerText = data.error || 'Ocurrió un error inesperado';
+            authError.classList.remove('hidden');
+            return;
+        }
+
+        // Guardar token y usuario en localStorage
+        localStorage.setItem('pelist_token', data.token);
+        localStorage.setItem('pelist_user', data.username);
+
+        // Limpiar inputs y cerrar modal
+        document.getElementById('authUsername').value = '';
+        document.getElementById('authPassword').value = '';
+        checkAuthStatus();
+
+    } catch (err) {
+        authError.innerText = 'Error de conexión con el servidor.';
+        authError.classList.remove('hidden');
+    }
+});
+
+// Cerrar sesión
+btnLogout.addEventListener('click', () => {
+    localStorage.removeItem('pelist_token');
+    localStorage.removeItem('pelist_user');
+    window.location.reload();
+});
+
+// Función auxiliar para peticiones con Token
+async function fetchWithAuth(url, options = {}) {
+    const token = localStorage.getItem('pelist_token');
+    options.headers = {
+        ...options.headers,
+        'Authorization': `Bearer ${token}`
+    };
+    const res = await fetch(url, options);
+    if (res.status === 401) {
+        localStorage.clear();
+        window.location.reload();
+    }
+    return res;
+}
 
 // Navegación
 document.getElementById('brand').addEventListener('click', loadDashboard);
@@ -28,7 +135,7 @@ async function loadDashboard() {
     listView.classList.add('hidden');
     dashboardView.classList.remove('hidden');
     
-    const res = await fetch(`${MI_API_URL}?action=get_lists`);
+    const res = await fetchWithAuth(`${MI_API_URL}?action=get_lists`);
     const listas = await res.json();
     
     listsContainer.innerHTML = listas.map(lista => `
@@ -44,7 +151,7 @@ document.getElementById('btnNuevaLista').addEventListener('click', async () => {
     const title = prompt('Nombre de la nueva colección:');
     if (!title || title.trim() === '') return;
 
-    await fetch(`${MI_API_URL}?action=create_list`, {
+    await fetchWithAuth(`${MI_API_URL}?action=create_list`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: title.trim() })
@@ -61,7 +168,7 @@ async function openList(id, title) {
     
     moviesContainer.innerHTML = '<div class="col-span-full py-20 text-center text-gray-500 animate-pulse">Sincronizando base de datos...</div>';
     
-    const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${id}`);
+    const res = await fetchWithAuth(`${MI_API_URL}?action=get_items&list_id=${id}`);
     const items = await res.json();
     
     if (items.length === 0) {
@@ -72,7 +179,6 @@ async function openList(id, title) {
         return;
     }
     
-    // Consultar a TMDB por cada ID guardado
     const promesasTMDB = items.map(item => 
         fetch(`https://api.themoviedb.org/3/${item.media_type}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`)
         .then(res => res.json())
@@ -80,12 +186,10 @@ async function openList(id, title) {
     
     const detallesTMDB = await Promise.all(promesasTMDB);
     
-    // Renderizar los pósters con el botón de eliminar añadido
     moviesContainer.innerHTML = detallesTMDB.map(info => `
         <div class="group relative aspect-[2/3] rounded-lg overflow-hidden shadow-lg bg-surface">
             <img src="${info.poster_path ? 'https://image.tmdb.org/t/p/w500'+info.poster_path : 'https://via.placeholder.com/500x750?text=Sin+Imagen'}" alt="${info.title || info.name}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
             
-            <!-- Botón Eliminar (Esquina superior derecha) -->
             <button onclick="removeMovieFromList(${info.id}, event)" class="absolute top-2 right-2 bg-black/70 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 font-bold text-lg cursor-pointer">
                 &times;
             </button>
@@ -95,6 +199,20 @@ async function openList(id, title) {
             </div>
         </div>
     `).join('');
+}
+
+// Eliminar película
+async function removeMovieFromList(tmdb_id, event) {
+    if(event) event.stopPropagation();
+    if (!confirm('¿Seguro que quieres quitar este título de la lista?')) return;
+    
+    await fetchWithAuth(`${MI_API_URL}?action=remove_item`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ list_id: currentListId, tmdb_id })
+    });
+    
+    openList(currentListId, document.getElementById('currentListTitle').innerText);
 }
 
 // Buscador
@@ -141,12 +259,11 @@ searchInput.addEventListener('input', (e) => {
     }, 400);
 });
 
-// Guardar
-// Guardar o avisar de duplicado
+// Guardar Película
 async function addMovieToList(tmdb_id, media_type) {
     if (!currentListId) return;
     
-    const res = await fetch(`${MI_API_URL}?action=add_item`, {
+    const res = await fetchWithAuth(`${MI_API_URL}?action=add_item`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ list_id: currentListId, tmdb_id, media_type })
@@ -154,30 +271,11 @@ async function addMovieToList(tmdb_id, media_type) {
     
     const data = await res.json();
     
-    // Si PHP detecta que es un duplicado, mostramos el aviso y detenemos la ejecución
     if (!data.success && data.error === 'duplicate') {
         alert('¡Este título ya está agregado a esta lista!');
         return; 
     }
     
-    // Si se guardó correctamente, cerramos el buscador y recargamos la vista
     searchModal.classList.add('hidden');
-    openList(currentListId, document.getElementById('currentListTitle').innerText);
-}
-loadDashboard();
-
-async function removeMovieFromList(tmdb_id, event) {
-    // Evita que el clic se propague al resto de la tarjeta
-    if(event) event.stopPropagation(); 
-    
-    if (!confirm('¿Seguro que quieres quitar este título de la lista?')) return;
-    
-    await fetch(`${MI_API_URL}?action=remove_item`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ list_id: currentListId, tmdb_id })
-    });
-    
-    // Recarga la vista automáticamente para reflejar el cambio
     openList(currentListId, document.getElementById('currentListTitle').innerText);
 }
