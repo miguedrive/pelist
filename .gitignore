@@ -1,1 +1,20 @@
+# Archivos de configuración (Credenciales)
 api/config.php
+
+# Dumps de base de datos locales
+*.sql
+# Permite subir únicamente la estructura inicial
+!database.sql 
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Configuración de editores (VS Code, etc.)
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
