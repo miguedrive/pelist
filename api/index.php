@@ -240,3 +240,43 @@ if ($action === 'remove_item' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     exit;
 }
+// GET /api/?action=get_watched
+if ($action === 'get_watched') {
+    $user = requireAuth($pdo);
+    $stmt = $pdo->prepare("SELECT tmdb_id, media_type FROM user_watched WHERE user_id = ?");
+    $stmt->execute([$user['id']]);
+    echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+    exit;
+}
+
+// POST /api/?action=toggle_watched
+if ($action === 'toggle_watched' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $user = requireAuth($pdo);
+    $data = json_decode(file_get_contents('php://input'), true);
+    
+    $tmdb_id = $data['tmdb_id'] ?? 0;
+    $media_type = $data['media_type'] ?? '';
+
+    if (empty($tmdb_id) || empty($media_type)) {
+        echo json_encode(['success' => false, 'error' => 'Datos incompletos']);
+        exit;
+    }
+
+    // Verificar si ya está marcado como visto
+    $stmt = $pdo->prepare("SELECT id FROM user_watched WHERE user_id = ? AND tmdb_id = ? AND media_type = ?");
+    $stmt->execute([$user['id'], $tmdb_id, $media_type]);
+    $watched = $stmt->fetch();
+
+    if ($watched) {
+        // Si ya lo vio, lo borramos (desmarcar)
+        $del = $pdo->prepare("DELETE FROM user_watched WHERE user_id = ? AND tmdb_id = ? AND media_type = ?");
+        $del->execute([$user['id'], $tmdb_id, $media_type]);
+        echo json_encode(['success' => true, 'status' => 'unwatched']);
+    } else {
+        // Si no lo vio, lo insertamos (marcar como visto)
+        $ins = $pdo->prepare("INSERT INTO user_watched (user_id, tmdb_id, media_type) VALUES (?, ?, ?)");
+        $ins->execute([$user['id'], $tmdb_id, $media_type]);
+        echo json_encode(['success' => true, 'status' => 'watched']);
+    }
+    exit;
+}

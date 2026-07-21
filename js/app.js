@@ -2,6 +2,7 @@ const TMDB_API_KEY = 'e0c06cbb60f5b64f4da817e0520d0c27'; // <-- REEMPLAZAR
 const MI_API_URL = 'api/index.php';
 
 let currentListId = null;
+let currentListOwner = '';
 let isRegistering = false;
 let allLists = [];
 
@@ -233,9 +234,11 @@ function renderLists(listas) {
         }
 
         const usernameText = lista.username ? `@${lista.username}` : '@anónimo';
+        const escapedTitle = lista.title.replace(/'/g, "\\'");
+        const escapedOwner = (lista.username || '').replace(/'/g, "\\'");
 
         return `
-            <div onclick="openList(${lista.id}, '${lista.title.replace(/'/g, "\\'")}', '${lista.username || ''}')" class="group bg-surface border border-white/5 p-6 rounded-xl cursor-pointer hover:border-white/25 hover:bg-surface/80 transition-all shadow-lg hover:-translate-y-1 flex flex-col justify-between">
+            <div onclick="openList(${lista.id}, '${escapedTitle}', '${escapedOwner}')" class="group bg-surface border border-white/5 p-6 rounded-xl cursor-pointer hover:border-white/25 hover:bg-surface/80 transition-all shadow-lg hover:-translate-y-1 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-xs font-semibold text-brand tracking-wide drop-shadow-[0_0_8px_rgba(229,9,20,0.4)]">
@@ -312,14 +315,16 @@ document.getElementById('btnNuevaLista').addEventListener('click', async () => {
     } catch (e) {}
 });
 
-// Abrir Lista y Detalle
+// Abrir Lista y Detalle (con soporte de vistos)
 async function openList(id, title, ownerUsername) {
     currentListId = id;
+    currentListOwner = ownerUsername;
     document.getElementById('currentListTitle').innerText = title;
     dashboardView.classList.add('hidden');
     listView.classList.remove('hidden');
     
     const currentUsername = localStorage.getItem('pelist_user');
+    const token = localStorage.getItem('pelist_token');
     const btnEliminarLista = document.getElementById('btnEliminarLista');
     const btnInvitar = document.getElementById('btnInvitar');
 
@@ -333,8 +338,14 @@ async function openList(id, title, ownerUsername) {
 
     moviesContainer.innerHTML = '<div class="col-span-full py-20 text-center text-gray-500 animate-pulse">Sincronizando base de datos...</div>';
     
-    const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${id}`);
-    const items = await res.json();
+    // Traer ítems de la lista y elementos vistos por el usuario en paralelo
+    const [resItems, watchedRes] = await Promise.all([
+        fetch(`${MI_API_URL}?action=get_items&list_id=${id}`),
+        token ? fetchWithAuth(`${MI_API_URL}?action=get_watched`).then(r => r.json()).catch(() => []) : Promise.resolve([])
+    ]);
+
+    const items = await resItems.json();
+    const watchedSet = new Set(watchedRes.map(w => `${w.media_type}_${w.tmdb_id}`));
     
     if (items.length === 0) {
         moviesContainer.innerHTML = `
@@ -354,11 +365,20 @@ async function openList(id, title, ownerUsername) {
     
     moviesContainer.innerHTML = detallesTMDB.map(info => {
         if (!info) return '';
+        const mediaType = info.name ? 'tv' : 'movie';
+        const isWatched = watchedSet.has(`${mediaType}_${info.id}`);
+
         return `
-            <div class="group relative aspect-[2/3] rounded-lg overflow-hidden shadow-lg bg-surface">
+            <div class="group relative aspect-[2/3] rounded-lg overflow-hidden shadow-lg bg-surface transition-all ${isWatched ? 'opacity-60 ring-2 ring-emerald-500/50' : ''}">
                 <img src="${info.poster_path ? 'https://image.tmdb.org/t/p/w500'+info.poster_path : 'https://via.placeholder.com/500x750?text=Sin+Imagen'}" alt="${info.title || info.name}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
                 
-                <button onclick="removeMovieFromList(${info.id}, event)" class="absolute top-2 right-2 bg-black/70 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 font-bold text-lg cursor-pointer">
+                <!-- Botón de Visto (Check) -->
+                <button onclick="toggleWatched(${info.id}, '${mediaType}', event)" title="${isWatched ? 'Marcado como visto' : 'Marcar como visto'}" class="absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 z-10 font-bold text-sm cursor-pointer ${isWatched ? 'bg-emerald-600 text-white shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-black/60 hover:bg-emerald-600 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100'}">
+                    &#10003;
+                </button>
+
+                <!-- Botón de Eliminar de la lista -->
+                <button onclick="removeMovieFromList(${info.id}, event)" title="Quitar de la lista" class="absolute top-2 right-2 bg-black/70 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 font-bold text-lg cursor-pointer">
                     &times;
                 </button>
 
@@ -370,7 +390,33 @@ async function openList(id, title, ownerUsername) {
     }).join('');
 }
 
-// Eliminar película
+// Función para alternar el estado de visto de una película/serie
+async function toggleWatched(tmdb_id, media_type, event) {
+    if(event) event.stopPropagation();
+    
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        authModal.classList.remove('hidden');
+        return;
+    }
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=toggle_watched`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tmdb_id, media_type })
+        }, true);
+
+        const data = await res.json();
+        if (data.success) {
+            openList(currentListId, document.getElementById('currentListTitle').innerText, currentListOwner);
+        }
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+// Eliminar película de la lista
 async function removeMovieFromList(tmdb_id, event) {
     if(event) event.stopPropagation();
     
@@ -395,7 +441,7 @@ async function removeMovieFromList(tmdb_id, event) {
             return;
         }
 
-        openList(currentListId, document.getElementById('currentListTitle').innerText);
+        openList(currentListId, document.getElementById('currentListTitle').innerText, currentListOwner);
     } catch (e) {}
 }
 
@@ -443,7 +489,7 @@ searchInput.addEventListener('input', (e) => {
     }, 400);
 });
 
-// Guardar Película
+// Guardar Película en la lista
 async function addMovieToList(tmdb_id, media_type) {
     if (!currentListId) return;
     
@@ -466,6 +512,6 @@ async function addMovieToList(tmdb_id, media_type) {
         }
         
         searchModal.classList.add('hidden');
-        openList(currentListId, document.getElementById('currentListTitle').innerText);
+        openList(currentListId, document.getElementById('currentListTitle').innerText, currentListOwner);
     } catch (e) {}
 }
