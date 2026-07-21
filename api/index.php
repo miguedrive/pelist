@@ -66,8 +66,17 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 // GET /api/?action=get_lists
 if ($action === 'get_lists') {
-    $stmt = $pdo->query("SELECT * FROM lists ORDER BY created_at DESC");
-    echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+    $stmt = $pdo->query("SELECT * FROM lists ORDER BY id DESC");
+    $lists = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+    // Para cada lista, traemos los primeros 4 ítems para armar el preview
+    foreach ($lists as &$list) {
+        $itemStmt = $pdo->prepare("SELECT tmdb_id, media_type FROM list_items WHERE list_id = ? LIMIT 4");
+        $itemStmt->execute([$list['id']]);
+        $list['items'] = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    echo json_encode($lists);
     exit;
 }
 
