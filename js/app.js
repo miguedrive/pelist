@@ -1,4 +1,4 @@
-const TMDB_API_KEY = 'e0c06cb60f5b64f4da817e0520d0c27'; // <-- Tu API Key activa
+const TMDB_API_KEY = 'e0c06cbb60f5b64f4da817e0520d0c27'; // <-- Tu API Key activa
 const MI_API_URL = 'api/index.php';
 
 let currentListId = null;
