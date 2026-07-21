@@ -301,7 +301,7 @@ function renderLists(listas) {
         
         const escapedTitle = lista.title.replace(/'/g, "\\'");
         const escapedOwner = (lista.username || '').replace(/'/g, "\\'");
-
+        const isLikedClass = lista.user_liked ? 'text-red-500 bg-red-500/10 border-red-500/30' : 'text-gray-400 bg-white/5 border-white/10 hover:text-white';
         return `
             <div onclick="openList(${lista.id}, '${escapedTitle}', '${escapedOwner}')" class="group bg-surface border border-white/5 p-6 rounded-xl cursor-pointer hover:border-white/25 hover:bg-surface/80 transition-all shadow-lg hover:-translate-y-1 flex flex-col justify-between">
                 <div>
@@ -316,6 +316,12 @@ function renderLists(listas) {
                 </div>
                 ${postersHTML}
             </div>
+            <div class="flex items-center gap-2">
+    ${privacyBadge}
+    <button onclick="toggleLike(${lista.id}, event)" class="flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border transition-all cursor-pointer ${isLikedClass}">
+        <span>❤️</span> <span>${lista.likes_count || 0}</span>
+    </button>
+</div>
         `;
     }).join('');
 
@@ -628,21 +634,21 @@ searchInput.addEventListener('input', (e) => {
                 const esSerie = item.media_type === 'tv';
                 
                 return `
-                <div class="flex items-center justify-between hover:bg-white/5 p-3 rounded-lg transition-colors border border-transparent hover:border-white/10 group">
-                    <div class="flex items-center gap-4">
-                        <div class="w-12 h-16 bg-darker rounded overflow-hidden flex-shrink-0">
-                            <img src="${imagen}" class="w-full h-full object-cover" alt="${titulo}">
-                        </div>
-                        <div>
-                            <p class="font-bold text-gray-200 group-hover:text-white transition-colors">${titulo} <span class="text-gray-500 font-normal text-sm">(${año})</span></p>
-                            <p class="text-xs tracking-widest uppercase ${esSerie ? 'text-blue-400' : 'text-brand'} mt-1 font-semibold">${esSerie ? 'Serie' : 'Película'}</p>
-                        </div>
-                    </div>
-                    <button onclick="addMovieToList(${item.id}, '${item.media_type}')" class="bg-white/10 hover:bg-white text-white hover:text-black w-10 h-10 rounded-full flex items-center justify-center font-bold transition-colors cursor-pointer">
-                        +
-                    </button>
-                </div>
-                `;
+<div class="flex items-center justify-between hover:bg-white/5 p-3 rounded-lg transition-colors border border-transparent hover:border-white/10 group">
+    <div class="flex items-center gap-4">
+        <div class="w-12 h-16 bg-darker rounded overflow-hidden flex-shrink-0">
+            <img src="${imagen}" class="w-full h-full object-cover" alt="${titulo}">
+        </div>
+        <div>
+            <p class="font-bold text-gray-200 group-hover:text-white transition-colors">${titulo} <span class="text-gray-500 font-normal text-sm">(${año})</span></p>
+            <p class="text-xs tracking-widest uppercase ${esSerie ? 'text-blue-400' : 'text-brand'} mt-1 font-semibold">${esSerie ? 'Serie' : 'Película'}</p>
+        </div>
+    </div>
+    <button onclick="addMovieToList(${item.id}, '${item.media_type}', this)" class="bg-white/10 hover:bg-white text-white hover:text-black w-10 h-10 rounded-full flex items-center justify-center font-bold transition-colors cursor-pointer">
+        +
+    </button>
+</div>
+`;
             }).join('');
         } catch (err) {
             searchResults.innerHTML = '<p class="text-red-400 text-center py-4">Error al conectar con TMDB.</p>';
@@ -650,8 +656,8 @@ searchInput.addEventListener('input', (e) => {
     }, 400);
 });
 
-// Guardar Película o Serie en la lista
-async function addMovieToList(tmdb_id, media_type) {
+// Guardar Película o Serie en la lista (Sin cerrar el buscador y con feedback visual)
+async function addMovieToList(tmdb_id, media_type, buttonElement) {
     if (!currentListId) return;
     
     try {
@@ -672,7 +678,53 @@ async function addMovieToList(tmdb_id, media_type) {
             return; 
         }
         
-        searchModal.classList.add('hidden');
-        openList(currentListId, document.getElementById('currentListTitle').innerText, currentListOwner);
-    } catch (e) {}
+        // En lugar de cerrar el buscador, damos feedback visual en el botón correspondiente
+        if (buttonElement) {
+            const originalHTML = buttonElement.innerHTML;
+            buttonElement.innerHTML = '&#10003;'; // Tilde verde
+            buttonElement.classList.remove('bg-white/10', 'hover:bg-white', 'text-white', 'hover:text-black');
+            buttonElement.classList.add('bg-emerald-600', 'text-white', 'cursor-default');
+            buttonElement.disabled = true;
+
+            // Opcional: restaurar después de unos segundos si desea agregarlo a otra cosa (o dejarlo marcado)
+        }
+
+        // Si estás en la vista de detalle de la lista, actualizamos el fondo silenciosamente para que se vea el nuevo póster
+        // sin necesidad de redirigir al inicio.
+        // openList(currentListId, document.getElementById('currentListTitle').innerText, currentListOwner); // Opcional si prefieres refrescar el fondo en tiempo real
+
+    } catch (e) {
+        console.error(e);
+    }
+}
+// Función para dar o quitar Like
+async function toggleLike(listId, event) {
+    if (event) event.stopPropagation(); // Evita que se abra la lista al hacer clic en el corazón
+
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        authModal.classList.remove('hidden'); // Si no está logueado, pide iniciar sesión
+        return;
+    }
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=toggle_like`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: listId })
+        }, true);
+
+        const data = await res.json();
+        if (data.success) {
+            // Actualizamos silenciosamente los datos locales de la lista y redibujamos
+            const targetList = allLists.find(l => l.id === listId);
+            if (targetList) {
+                targetList.likes_count = data.likes_count;
+                targetList.user_liked = data.liked;
+            }
+            renderLists(allLists);
+        }
+    } catch (e) {
+        console.error(e);
+    }
 }

@@ -96,6 +96,19 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 // GET /api/?action=get_lists
 if ($action === 'get_lists') {
     $current_user_id = null;
+    // Conteo total de likes
+$likeStmt = $pdo->prepare("SELECT COUNT(*) FROM list_likes WHERE list_id = ?");
+$likeStmt->execute([$list['id']]);
+$list['likes_count'] = intval($likeStmt->fetchColumn());
+
+// Saber si el usuario actual le dio like
+$userLiked = false;
+if ($current_user_id) {
+    $myLikeStmt = $pdo->prepare("SELECT id FROM list_likes WHERE list_id = ? AND user_id = ?");
+    $myLikeStmt->execute([$list['id'], $current_user_id]);
+    if ($myLikeStmt->fetch()) $userLiked = true;
+}
+$list['user_liked'] = $userLiked;
     $headers = function_exists('getallheaders') ? getallheaders() : [];
     $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
     
@@ -369,6 +382,50 @@ if ($action === 'save_review' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         echo json_encode(['success' => true]);
     } catch(PDOException $e) {
         echo json_encode(['success' => false, 'error' => 'Error al guardar la reseña']);
+    }
+    exit;
+}
+// POST /api/?action=toggle_like
+if ($action === 'toggle_like' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $user = requireAuth($pdo);
+    $data = json_decode(file_get_contents('php://input'), true);
+    $list_id = intval($data['list_id'] ?? 0);
+
+    if (!$list_id) {
+        echo json_encode(['success' => false, 'error' => 'ID de lista inválido']);
+        exit;
+    }
+
+    try {
+        // Verificar si ya existe el like
+        $stmtCheck = $pdo->prepare("SELECT id FROM list_likes WHERE list_id = ? AND user_id = ?");
+        $stmtCheck->execute([$list_id, $user['id']]);
+        $existingLike = $stmtCheck->fetch(PDO::FETCH_ASSOC);
+
+        if ($existingLike) {
+            // Si ya existe, lo borramos (quitar like)
+            $stmtDel = $pdo->prepare("DELETE FROM list_likes WHERE id = ?");
+            $stmtDel->execute([$existingLike['id']]);
+            $liked = false;
+        } else {
+            // Si no existe, lo creamos (dar like)
+            $stmtIns = $pdo->prepare("INSERT INTO list_likes (list_id, user_id) VALUES (?, ?)");
+            $stmtIns->execute([$list_id, $user['id']]);
+            $liked = true;
+        }
+
+        // Obtener el conteo actualizado de likes
+        $stmtCount = $pdo->prepare("SELECT COUNT(*) as total FROM list_likes WHERE list_id = ?");
+        $stmtCount->execute([$list_id]);
+        $countData = $stmtCount->fetch(PDO::FETCH_ASSOC);
+
+        echo json_encode([
+            'success' => true, 
+            'liked' => $liked, 
+            'likes_count' => intval($countData['total'])
+        ]);
+    } catch (PDOException $e) {
+        echo json_encode(['success' => false, 'error' => 'Error al procesar el like']);
     }
     exit;
 }
