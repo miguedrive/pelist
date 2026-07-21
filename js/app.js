@@ -575,6 +575,7 @@ async function removeMovieFromList(tmdb_id, event) {
 // Buscador de TMDB Mejorado (Soporte flexible para series locales/regionales)
 // Buscador de TMDB Mejorado y Robusto (Doble consulta multilingüe para evitar que falle con series regionales)
 // Buscador de TMDB Optimizado (Búsqueda independiente en endpoints de TV, Películas y Multi)
+// Buscador de TMDB Definitivo (Sin restricción de idioma en la búsqueda para encontrar todas las series regionales)
 let timeoutBuscador;
 searchInput.addEventListener('input', (e) => {
     clearTimeout(timeoutBuscador);
@@ -585,51 +586,43 @@ searchInput.addEventListener('input', (e) => {
     
     timeoutBuscador = setTimeout(async () => {
         try {
-            // Lanzamos peticiones independientes y paralelas a los endpoints específicos de TV y Películas además del multi
-            const [resTv, resMovie, resMulti] = await Promise.all([
-                fetch(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_API_KEY}&language=es-ES&query=${encodeURIComponent(query)}&include_adult=false`),
-                fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&language=es-ES&query=${encodeURIComponent(query)}&include_adult=false`),
-                fetch(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&language=es-ES&query=${encodeURIComponent(query)}&include_adult=false`)
+            // Quitamos language=es-ES de la búsqueda para que no filtre series regionales
+            const [resTv, resMovie] = await Promise.all([
+                fetch(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=false`),
+                fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=false`)
             ]);
 
             const dataTv = await resTv.json();
             const dataMovie = await resMovie.json();
-            const dataMulti = await resMulti.json();
 
             const mapResultados = new Map();
 
-            // Procesar resultados de series (TV) asegurando el media_type
-            if (dataTv.results) {
+            // Mapeamos las series encontradas
+            if (dataTv.results && dataTv.results.length > 0) {
                 dataTv.results.forEach(item => {
                     mapResultados.set(`tv_${item.id}`, { ...item, media_type: 'tv' });
                 });
             }
 
-            // Procesar resultados de películas
-            if (dataMovie.results) {
+            // Mapeamos las películas encontradas
+            if (dataMovie.results && dataMovie.results.length > 0) {
                 dataMovie.results.forEach(item => {
                     mapResultados.set(`movie_${item.id}`, { ...item, media_type: 'movie' });
                 });
             }
 
-            // Procesar resultados multi generales
-            if (dataMulti.results) {
-                dataMulti.results.filter(i => i.media_type === 'movie' || i.media_type === 'tv').forEach(item => {
-                    mapResultados.set(`${item.media_type}_${item.id}`, item);
-                });
-            }
+            const listaResultados = Array.from(mapResultados.values());
 
-            const filtrados = Array.from(mapResultados.values());
-            
-            if (filtrados.length === 0) {
-                searchResults.innerHTML = '<p class="text-gray-500 text-center py-4">No se encontraron resultados. Intenta con otro término.</p>';
+            if (listaResultados.length === 0) {
+                searchResults.innerHTML = '<p class="text-gray-500 text-center py-4">No se encontraron resultados.</p>';
                 return;
             }
 
-            searchResults.innerHTML = filtrados.map(item => {
+            searchResults.innerHTML = listaResultados.map(item => {
                 const titulo = item.title || item.name;
                 const año = (item.release_date || item.first_air_date || '').split('-')[0];
                 const imagen = item.poster_path ? `https://image.tmdb.org/t/p/w92${item.poster_path}` : 'https://via.placeholder.com/92x138?text=N/A';
+                const esSerie = item.media_type === 'tv';
                 
                 return `
                 <div class="flex items-center justify-between hover:bg-white/5 p-3 rounded-lg transition-colors border border-transparent hover:border-white/10 group">
@@ -639,7 +632,7 @@ searchInput.addEventListener('input', (e) => {
                         </div>
                         <div>
                             <p class="font-bold text-gray-200 group-hover:text-white transition-colors">${titulo} <span class="text-gray-500 font-normal text-sm">(${año})</span></p>
-                            <p class="text-xs tracking-widest uppercase text-brand mt-1 font-semibold">${item.media_type === 'movie' ? 'Película' : 'Serie'}</p>
+                            <p class="text-xs tracking-widest uppercase ${esSerie ? 'text-blue-400' : 'text-brand'} mt-1 font-semibold">${esSerie ? 'Serie' : 'Película'}</p>
                         </div>
                     </div>
                     <button onclick="addMovieToList(${item.id}, '${item.media_type}')" class="bg-white/10 hover:bg-white text-white hover:text-black w-10 h-10 rounded-full flex items-center justify-center font-bold transition-colors cursor-pointer">
