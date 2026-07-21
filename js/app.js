@@ -3,7 +3,7 @@ const MI_API_URL = 'api/index.php';
 
 let currentListId = null;
 let currentListOwner = '';
-let currentSelectedMovie = null; // Guarda { tmdb_id, media_type, title }
+let currentSelectedMovie = null;
 let isRegistering = false;
 let allLists = [];
 
@@ -149,7 +149,7 @@ async function fetchWithAuth(url, options = {}, requireLogin = false) {
     return res;
 }
 
-// Navegación
+// Navegación (Logo y Volver al inicio cierran modales y muestran el dashboard)
 document.getElementById('brand').addEventListener('click', loadDashboard);
 document.getElementById('btnVolver').addEventListener('click', loadDashboard);
 document.getElementById('btnCerrarBuscador').addEventListener('click', () => searchModal.classList.add('hidden'));
@@ -271,9 +271,12 @@ function renderLists(listas) {
     });
 }
 
-// Cargar Dashboard
+// Cargar Dashboard (Cierra vistas secundarias y modales)
 async function loadDashboard() {
     listView.classList.add('hidden');
+    movieDetailModal.classList.add('hidden');
+    searchModal.classList.add('hidden');
+    authModal.classList.add('hidden');
     dashboardView.classList.remove('hidden');
     
     listsContainer.innerHTML = '<div class="col-span-full py-20 text-center text-gray-500 animate-pulse">Cargando colecciones...</div>';
@@ -315,7 +318,7 @@ document.getElementById('btnNuevaLista').addEventListener('click', async () => {
     } catch (e) {}
 });
 
-// Abrir Lista y Detalle (con soporte de Vistos)
+// Abrir Lista y Detalle
 async function openList(id, title, ownerUsername) {
     currentListId = id;
     currentListOwner = ownerUsername;
@@ -374,12 +377,10 @@ async function openList(id, title, ownerUsername) {
             <div onclick="openMovieDetailModal(${info.id}, '${mediaType}', '${movieTitleEscaped}', '${posterUrl}', '${overviewEscaped}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer ${isWatched ? 'opacity-60 ring-2 ring-emerald-500/50' : ''}">
                 <img src="${posterUrl}" alt="${info.title || info.name}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
                 
-                <!-- Botón de Visto -->
                 <button onclick="toggleWatched(${info.id}, '${mediaType}', event)" title="Marcar como visto" class="absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 z-10 font-bold text-sm cursor-pointer ${isWatched ? 'bg-emerald-600 text-white shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-black/60 hover:bg-emerald-600 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100'}">
                     &#10003;
                 </button>
 
-                <!-- Botón de Eliminar de la lista -->
                 <button onclick="removeMovieFromList(${info.id}, event)" title="Quitar de la lista" class="absolute top-2 right-2 bg-black/70 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 font-bold text-lg cursor-pointer">
                     &times;
                 </button>
@@ -405,7 +406,6 @@ async function openMovieDetailModal(tmdb_id, media_type, title, posterUrl, overv
     modalReviewsList.innerHTML = '<p class="text-gray-500 text-sm text-center py-4 animate-pulse">Cargando reseñas...</p>';
     movieDetailModal.classList.remove('hidden');
 
-    // Cargar reseñas para este título específico
     try {
         const res = await fetch(`${MI_API_URL}?action=get_reviews&tmdb_id=${tmdb_id}&media_type=${media_type}`);
         const reviews = await res.json();
@@ -427,7 +427,6 @@ async function openMovieDetailModal(tmdb_id, media_type, title, posterUrl, overv
             </div>
         `).join('');
 
-        // Precargar la reseña propia si ya existe en el listado
         const myReview = reviews.find(r => r.username === currentUsername);
         if (myReview) {
             modalReviewInput.value = myReview.review_text;
@@ -456,7 +455,6 @@ document.getElementById('btnGuardarReviewModal').addEventListener('click', async
 
         const data = await res.json();
         if (data.success) {
-            // Recargar el modal de detalle para ver la reseña actualizada
             openMovieDetailModal(
                 currentSelectedMovie.tmdb_id, 
                 currentSelectedMovie.media_type, 
