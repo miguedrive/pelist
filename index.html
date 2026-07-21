@@ -39,7 +39,7 @@
                 <span id="userDisplay" class="text-sm text-gray-400 font-medium hidden"></span>
                 <button id="btnLogout" class="text-xs text-gray-500 hover:text-white hidden transition-colors">Cerrar sesión</button>
                 <button id="btnLoginNav" class="text-sm font-semibold text-white hover:text-brand transition-colors">Iniciar Sesión</button>
-                <button id="btnNuevaLista" class="bg-brand hover:bg-red-700 text-white px-5 py-2.5 rounded-md font-semibold text-sm transition-all shadow-[0_0_15px_rgba(229,9,20,0.3)] hover:shadow-[0_0_25px_rgba(229,9,20,0.5)]">
+                <button id="btnNuevaLista" class="bg-brand hover:bg-red-700 text-white px-5 py-2.5 rounded-md font-semibold text-sm transition-all shadow-[0_0_15px_rgba(229,9,20,0.3)] hover:shadow-[0_0_25px_rgba(229,9,20,0.5)] cursor-pointer">
                     + Nueva Lista
                 </button>
             </div>
@@ -87,10 +87,10 @@
                     <h2 id="currentListTitle" class="text-4xl font-extrabold text-white tracking-tight">Cargando...</h2>
                 </div>
                 <div class="flex items-center gap-3 flex-wrap">
-                    <button id="btnEliminarLista" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-4 py-3 rounded-xl font-semibold text-sm transition-colors hidden">
+                    <button id="btnEliminarLista" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-4 py-3 rounded-xl font-semibold text-sm transition-colors hidden cursor-pointer">
                         Eliminar Lista
                     </button>
-                    <button id="btnInvitar" class="bg-surface border border-white/10 hover:border-white/30 text-white px-4 py-3 rounded-xl font-semibold text-sm transition-colors hidden">
+                    <button id="btnInvitar" class="bg-surface border border-white/10 hover:border-white/30 text-white px-4 py-3 rounded-xl font-semibold text-sm transition-colors hidden cursor-pointer">
                         + Invitar
                     </button>
                     <button id="btnAbrirBuscador" class="bg-white text-black hover:bg-gray-200 px-6 py-3 rounded-xl font-bold transition-colors shadow-lg flex items-center gap-2 cursor-pointer">
@@ -106,7 +106,7 @@
     <footer class="bg-darker border-t border-white/10 py-8 px-6 text-center text-gray-500 text-sm">
         <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
             <p class="font-bold text-gray-400">PELIST<span class="text-brand">.</span> &copy; 2026 - Orbitech TM</p>
-            <p class="text-xs">Desarrollado para tener un tracking de pelis y series, y compartir :).</p>
+            <p class="text-xs">Desarrollado para tener un tracking de pelis y series, y compartir :)</p>
         </div>
     </footer>
 
@@ -141,7 +141,7 @@
         </div>
     </div>
 
-    <!-- MODAL DE CREAR LISTA (Público / Privado con Estilo) -->
+    <!-- MODAL DE CREAR LISTA -->
     <div id="createListModal" class="fixed inset-0 bg-black/95 backdrop-blur-md hidden flex justify-center items-center z-50 p-4">
         <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-md p-8 shadow-2xl relative">
             <button id="btnCerrarCreateModal" class="absolute top-4 right-4 text-gray-500 hover:text-white text-xl cursor-pointer">&times;</button>
@@ -186,7 +186,7 @@
         </div>
     </div>
 
-    <!-- MODAL DE DETALLE Y RESEÑAS DE LA PELÍCULA -->
+    <!-- MODAL DE DETALLE, PUNTUACIÓN Y RESEÑAS -->
     <div id="movieDetailModal" class="fixed inset-0 bg-black/95 backdrop-blur-md hidden flex justify-center items-center z-50 p-4 overflow-y-auto">
         <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl relative overflow-hidden">
             <button id="btnCerrarMovieModal" class="absolute top-4 right-4 bg-black/60 hover:bg-brand text-white w-10 h-10 rounded-full flex items-center justify-center text-xl transition-colors z-20 cursor-pointer">&times;</button>
@@ -197,23 +197,49 @@
                     <div class="flex flex-col">
                         <span id="modalMediaType" class="text-xs uppercase tracking-widest text-brand font-bold mb-1">Película</span>
                         <h3 id="modalTitle" class="text-3xl font-extrabold text-white mb-2">Título</h3>
-                        <p id="modalOverview" class="text-gray-400 text-sm leading-relaxed">Sinopsis...</p>
+                        
+                        <!-- Puntuación oficial de TMDB -->
+                        <div class="flex items-center gap-4 my-2">
+                            <div id="modalTmdbRating" class="bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
+                                ⭐ TMDB: --
+                            </div>
+                        </div>
+
+                        <p id="modalOverview" class="text-gray-400 text-sm leading-relaxed mt-1">Sinopsis...</p>
                     </div>
                 </div>
 
                 <hr class="border-white/10">
 
                 <div>
-                    <h4 class="text-xl font-bold text-white mb-4">Reseñas de la Comunidad</h4>
+                    <h4 class="text-xl font-bold text-white mb-4">Reseñas y Puntuaciones</h4>
+                    
+                    <!-- Formulario de reseña y nota del usuario -->
                     <div class="bg-darker border border-white/10 rounded-xl p-4 mb-6">
-                        <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Tu Reseña</label>
+                        <div class="flex items-center justify-between mb-3">
+                            <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold">Tu Puntuación Personal</label>
+                            <select id="modalUserRating" class="bg-surface border border-white/10 text-white text-xs rounded px-3 py-1.5 outline-none focus:border-brand cursor-pointer">
+                                <option value="0">Sin calificar</option>
+                                <option value="10">10 - Obra maestra</option>
+                                <option value="9">9 - Excelente</option>
+                                <option value="8">8 - Muy buena</option>
+                                <option value="7">7 - Buena</option>
+                                <option value="6">6 - Interesante</option>
+                                <option value="5">5 - Regular</option>
+                                <option value="4">4 - Mediocre</option>
+                                <option value="3">3 - Mala</option>
+                                <option value="2">2 - Muy mala</option>
+                                <option value="1">1 - Horrible</option>
+                            </select>
+                        </div>
                         <textarea id="modalReviewInput" rows="3" maxlength="300" class="w-full bg-surface border border-white/10 rounded-lg p-3 text-white outline-none focus:border-brand transition-colors placeholder-gray-600 text-sm resize-none" placeholder="Escribe tu opinión (máx. 300 caracteres)..."></textarea>
                         <div class="flex justify-end mt-2">
                             <button id="btnGuardarReviewModal" class="bg-brand hover:bg-red-700 text-white font-bold px-5 py-2 rounded-lg transition-colors text-xs shadow-lg cursor-pointer">
-                                Publicar Reseña
+                                Publicar Reseña y Nota
                             </button>
                         </div>
                     </div>
+
                     <div id="modalReviewsList" class="space-y-3">
                         <p class="text-gray-500 text-sm text-center py-4">Cargando reseñas...</p>
                     </div>

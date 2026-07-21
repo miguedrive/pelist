@@ -1,4 +1,4 @@
-const TMDB_API_KEY = 'e0c06cbb60f5b64f4da817e0520d0c27'; // <-- REEMPLAZAR
+const TMDB_API_KEY = 'e0c06cb60f5b64f4da817e0520d0c27'; // <-- Tu API Key activa
 const MI_API_URL = 'api/index.php';
 
 let currentListId = null;
@@ -162,7 +162,7 @@ async function fetchWithAuth(url, options = {}, requireLogin = false) {
     if (res.status === 401 && requireLogin) {
         localStorage.clear();
         updateHeaderUI();
-        authModal.classList.remove('hidden');
+        authModal.classList.add('hidden');
         throw new Error('No autorizado');
     }
     return res;
@@ -185,7 +185,7 @@ document.getElementById('btnAbrirBuscador').addEventListener('click', () => {
     setTimeout(() => searchInput.focus(), 100);
 });
 
-// Abrir Modal de Nueva Lista (Reemplaza el prompt anterior)
+// Abrir Modal de Nueva Lista
 document.getElementById('btnNuevaLista').addEventListener('click', () => {
     const token = localStorage.getItem('pelist_token');
     if (!token) {
@@ -193,7 +193,7 @@ document.getElementById('btnNuevaLista').addEventListener('click', () => {
         return;
     }
     newListTitleInput.value = '';
-    setListPrivacy(false); // Por defecto público
+    setListPrivacy(false);
     createListModal.classList.remove('hidden');
     setTimeout(() => newListTitleInput.focus(), 100);
 });
@@ -271,7 +271,38 @@ document.getElementById('btnEliminarLista').addEventListener('click', async () =
     }
 });
 
-// Renderizar Listas en el Dashboard (con etiqueta de Privada / Pública)
+// Dar / Quitar Like a una Lista
+async function toggleLike(listId, event) {
+    if (event) event.stopPropagation();
+
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        authModal.classList.remove('hidden');
+        return;
+    }
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=toggle_like`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: listId })
+        }, true);
+
+        const data = await res.json();
+        if (data.success) {
+            const targetList = allLists.find(l => l.id === listId);
+            if (targetList) {
+                targetList.likes_count = data.likes_count;
+                targetList.user_liked = data.liked;
+            }
+            renderLists(allLists);
+        }
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+// Renderizar Listas en el Dashboard (Con diseño limpio y ordenado)
 function renderLists(listas) {
     if (listas.length === 0) {
         listsContainer.innerHTML = '<p class="text-gray-500 col-span-full text-center py-10">No se encontraron colecciones.</p>';
@@ -299,29 +330,30 @@ function renderLists(listas) {
             ? `<span class="text-[10px] bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-0.5 rounded-full font-bold">🔒 Privada</span>` 
             : `<span class="text-[10px] bg-white/5 text-gray-400 border border-white/10 px-2 py-0.5 rounded-full font-bold">🌐 Pública</span>`;
         
+        const isLikedClass = lista.user_liked ? 'text-red-500 bg-red-500/10 border-red-500/30' : 'text-gray-400 bg-white/5 border-white/10 hover:text-white';
+        
         const escapedTitle = lista.title.replace(/'/g, "\\'");
         const escapedOwner = (lista.username || '').replace(/'/g, "\\'");
-        const isLikedClass = lista.user_liked ? 'text-red-500 bg-red-500/10 border-red-500/30' : 'text-gray-400 bg-white/5 border-white/10 hover:text-white';
+
         return `
             <div onclick="openList(${lista.id}, '${escapedTitle}', '${escapedOwner}')" class="group bg-surface border border-white/5 p-6 rounded-xl cursor-pointer hover:border-white/25 hover:bg-surface/80 transition-all shadow-lg hover:-translate-y-1 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold text-brand tracking-wide drop-shadow-[0_0_8px_rgba(229,9,20,0.4)]">
+                        <span class="text-xs font-semibold text-brand tracking-wide">
                             ${usernameText}
                         </span>
-                        ${privacyBadge}
+                        <div class="flex items-center gap-2">
+                            ${privacyBadge}
+                            <button onclick="toggleLike(${lista.id}, event)" class="flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${isLikedClass}">
+                                <span>❤️</span> <span>${lista.likes_count || 0}</span>
+                            </button>
+                        </div>
                     </div>
                     <h3 class="font-bold text-xl text-white group-hover:text-brand transition-colors">${lista.title}</h3>
                     <p class="text-xs text-gray-500 mt-1">Ver colección &rarr;</p>
                 </div>
                 ${postersHTML}
             </div>
-            <div class="flex items-center gap-2">
-    ${privacyBadge}
-    <button onclick="toggleLike(${lista.id}, event)" class="flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border transition-all cursor-pointer ${isLikedClass}">
-        <span>❤️</span> <span>${lista.likes_count || 0}</span>
-    </button>
-</div>
         `;
     }).join('');
 
@@ -446,7 +478,7 @@ async function openList(id, title, ownerUsername) {
     }).join('');
 }
 
-// Abrir Modal Detalle de Película y sus Reseñas
+// Abrir Modal Detalle de Película / Serie y sus Reseñas
 async function openMovieDetailModal(tmdb_id, media_type, title, posterUrl, overview) {
     currentSelectedMovie = { tmdb_id, media_type, title };
     
@@ -455,7 +487,21 @@ async function openMovieDetailModal(tmdb_id, media_type, title, posterUrl, overv
     modalOverview.innerText = overview;
     modalPosterContainer.innerHTML = `<img src="${posterUrl}" class="w-full h-full object-cover" alt="${title}">`;
     modalReviewInput.value = '';
+    document.getElementById('modalUserRating').value = '0';
     
+    // Obtener la puntuación global de TMDB en tiempo real
+    try {
+        const tmdbRes = await fetch(`https://api.themoviedb.org/3/${media_type}/${tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`);
+        const tmdbData = await tmdbRes.json();
+        if (tmdbData && tmdbData.vote_average) {
+            document.getElementById('modalTmdbRating').innerHTML = `⭐ TMDB: ${tmdbData.vote_average.toFixed(1)}/10`;
+        } else {
+            document.getElementById('modalTmdbRating').innerHTML = `⭐ TMDB: N/A`;
+        }
+    } catch (e) {
+        document.getElementById('modalTmdbRating').innerHTML = `⭐ TMDB: N/A`;
+    }
+
     modalReviewsList.innerHTML = '<p class="text-gray-500 text-sm text-center py-4 animate-pulse">Cargando reseñas...</p>';
     movieDetailModal.classList.remove('hidden');
 
@@ -473,7 +519,10 @@ async function openMovieDetailModal(tmdb_id, media_type, title, posterUrl, overv
         modalReviewsList.innerHTML = reviews.map(rev => `
             <div class="bg-darker border border-white/5 rounded-xl p-4">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="font-bold text-brand text-xs">@${rev.username}</span>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-brand text-xs">@${rev.username}</span>
+                        ${rev.rating ? `<span class="bg-yellow-500/10 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded border border-yellow-500/20">⭐ ${rev.rating}/10</span>` : ''}
+                    </div>
                     <span class="text-[10px] text-gray-500">${new Date(rev.updated_at).toLocaleDateString()}</span>
                 </div>
                 <p class="text-gray-200 text-sm leading-relaxed">${rev.review_text}</p>
@@ -483,6 +532,9 @@ async function openMovieDetailModal(tmdb_id, media_type, title, posterUrl, overv
         const myReview = reviews.find(r => r.username === currentUsername);
         if (myReview) {
             modalReviewInput.value = myReview.review_text;
+            if (myReview.rating) {
+                document.getElementById('modalUserRating').value = myReview.rating;
+            }
         }
 
     } catch (e) {
@@ -490,10 +542,11 @@ async function openMovieDetailModal(tmdb_id, media_type, title, posterUrl, overv
     }
 }
 
-// Guardar Reseña
+// Guardar Reseña y Puntuación Personal
 document.getElementById('btnGuardarReviewModal').addEventListener('click', async () => {
     if (!currentSelectedMovie) return;
     const review_text = modalReviewInput.value.trim();
+    const rating = parseInt(document.getElementById('modalUserRating').value) || null;
 
     try {
         const res = await fetchWithAuth(`${MI_API_URL}?action=save_review`, {
@@ -502,7 +555,8 @@ document.getElementById('btnGuardarReviewModal').addEventListener('click', async
             body: JSON.stringify({
                 tmdb_id: currentSelectedMovie.tmdb_id,
                 media_type: currentSelectedMovie.media_type,
-                review_text
+                review_text,
+                rating
             })
         }, true);
 
@@ -578,12 +632,7 @@ async function removeMovieFromList(tmdb_id, event) {
     } catch (e) {}
 }
 
-// Buscador de TMDB Mejorado (Soporte flexible para series locales/regionales)
-// Buscador de TMDB Mejorado y Robusto (Doble consulta multilingüe para evitar que falle con series regionales)
-// Buscador de TMDB Optimizado (Búsqueda independiente en endpoints de TV, Películas y Multi)
-// Buscador de TMDB Definitivo (Sin restricción de idioma en la búsqueda para encontrar todas las series regionales)
-// Buscador de TMDB Definitivo
-// Buscador de TMDB Definitivo (URL limpias y validadas)
+// Buscador de TMDB Definitivo (Sin cerrar buscador, con tilde verde y soporte adulto/regional)
 let timeoutBuscador;
 searchInput.addEventListener('input', (e) => {
     clearTimeout(timeoutBuscador);
@@ -594,7 +643,6 @@ searchInput.addEventListener('input', (e) => {
     
     timeoutBuscador = setTimeout(async () => {
         try {
-            // Construcción estricta de las URLs con api_key (con guion bajo y sin espacios)
             const urlTv = `https://api.themoviedb.org/3/search/tv?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=true`;
             const urlMovie = `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=true`;
 
@@ -634,21 +682,21 @@ searchInput.addEventListener('input', (e) => {
                 const esSerie = item.media_type === 'tv';
                 
                 return `
-<div class="flex items-center justify-between hover:bg-white/5 p-3 rounded-lg transition-colors border border-transparent hover:border-white/10 group">
-    <div class="flex items-center gap-4">
-        <div class="w-12 h-16 bg-darker rounded overflow-hidden flex-shrink-0">
-            <img src="${imagen}" class="w-full h-full object-cover" alt="${titulo}">
-        </div>
-        <div>
-            <p class="font-bold text-gray-200 group-hover:text-white transition-colors">${titulo} <span class="text-gray-500 font-normal text-sm">(${año})</span></p>
-            <p class="text-xs tracking-widest uppercase ${esSerie ? 'text-blue-400' : 'text-brand'} mt-1 font-semibold">${esSerie ? 'Serie' : 'Película'}</p>
-        </div>
-    </div>
-    <button onclick="addMovieToList(${item.id}, '${item.media_type}', this)" class="bg-white/10 hover:bg-white text-white hover:text-black w-10 h-10 rounded-full flex items-center justify-center font-bold transition-colors cursor-pointer">
-        +
-    </button>
-</div>
-`;
+                <div class="flex items-center justify-between hover:bg-white/5 p-3 rounded-lg transition-colors border border-transparent hover:border-white/10 group">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-16 bg-darker rounded overflow-hidden flex-shrink-0">
+                            <img src="${imagen}" class="w-full h-full object-cover" alt="${titulo}">
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-200 group-hover:text-white transition-colors">${titulo} <span class="text-gray-500 font-normal text-sm">(${año})</span></p>
+                            <p class="text-xs tracking-widest uppercase ${esSerie ? 'text-blue-400' : 'text-brand'} mt-1 font-semibold">${esSerie ? 'Serie' : 'Película'}</p>
+                        </div>
+                    </div>
+                    <button onclick="addMovieToList(${item.id}, '${item.media_type}', this)" class="bg-white/10 hover:bg-white text-white hover:text-black w-10 h-10 rounded-full flex items-center justify-center font-bold transition-colors cursor-pointer">
+                        +
+                    </button>
+                </div>
+                `;
             }).join('');
         } catch (err) {
             searchResults.innerHTML = '<p class="text-red-400 text-center py-4">Error al conectar con TMDB.</p>';
@@ -656,7 +704,7 @@ searchInput.addEventListener('input', (e) => {
     }, 400);
 });
 
-// Guardar Película o Serie en la lista (Sin cerrar el buscador y con feedback visual)
+// Guardar Película o Serie en la lista (Sin cerrar el buscador y con feedback de tilde verde)
 async function addMovieToList(tmdb_id, media_type, buttonElement) {
     if (!currentListId) return;
     
@@ -678,52 +726,13 @@ async function addMovieToList(tmdb_id, media_type, buttonElement) {
             return; 
         }
         
-        // En lugar de cerrar el buscador, damos feedback visual en el botón correspondiente
         if (buttonElement) {
-            const originalHTML = buttonElement.innerHTML;
-            buttonElement.innerHTML = '&#10003;'; // Tilde verde
+            buttonElement.innerHTML = '&#10003;';
             buttonElement.classList.remove('bg-white/10', 'hover:bg-white', 'text-white', 'hover:text-black');
             buttonElement.classList.add('bg-emerald-600', 'text-white', 'cursor-default');
             buttonElement.disabled = true;
-
-            // Opcional: restaurar después de unos segundos si desea agregarlo a otra cosa (o dejarlo marcado)
         }
 
-        // Si estás en la vista de detalle de la lista, actualizamos el fondo silenciosamente para que se vea el nuevo póster
-        // sin necesidad de redirigir al inicio.
-        // openList(currentListId, document.getElementById('currentListTitle').innerText, currentListOwner); // Opcional si prefieres refrescar el fondo en tiempo real
-
-    } catch (e) {
-        console.error(e);
-    }
-}
-// Función para dar o quitar Like
-async function toggleLike(listId, event) {
-    if (event) event.stopPropagation(); // Evita que se abra la lista al hacer clic en el corazón
-
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        authModal.classList.remove('hidden'); // Si no está logueado, pide iniciar sesión
-        return;
-    }
-
-    try {
-        const res = await fetchWithAuth(`${MI_API_URL}?action=toggle_like`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ list_id: listId })
-        }, true);
-
-        const data = await res.json();
-        if (data.success) {
-            // Actualizamos silenciosamente los datos locales de la lista y redibujamos
-            const targetList = allLists.find(l => l.id === listId);
-            if (targetList) {
-                targetList.likes_count = data.likes_count;
-                targetList.user_liked = data.liked;
-            }
-            renderLists(allLists);
-        }
     } catch (e) {
         console.error(e);
     }
