@@ -155,5 +155,67 @@
     </div>
 
     <script src="js/app.js"></script>
+    <!-- MODAL DE RESEÑA -->
+<div id="reviewModal" class="fixed inset-0 bg-black/95 backdrop-blur-md hidden flex justify-center items-center z-50 p-4">
+    <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-lg p-8 shadow-2xl relative">
+        <button id="btnCerrarReview" class="absolute top-4 right-4 text-gray-500 hover:text-white text-xl">&times;</button>
+        <h3 id="reviewMovieTitle" class="text-2xl font-extrabold text-white mb-1">Escribir Reseña</h3>
+        <p class="text-xs text-gray-400 mb-6">Comparte tu opinión estilo Letterboxd.</p>
+        
+        <textarea id="reviewTextInput" rows="5" maxlength="300" class="w-full bg-darker border border-white/10 rounded-xl p-4 text-white outline-none focus:border-brand transition-colors placeholder-gray-600 text-sm resize-none" placeholder="¿Qué te pareció esta película o serie?" (máx. 300 caracteres)></textarea>
+        
+        <div class="flex justify-end gap-3 mt-6">
+            <button id="btnGuardarReview" class="bg-brand hover:bg-red-700 text-white font-bold px-6 py-2.5 rounded-xl transition-colors shadow-lg text-sm">
+                Guardar Reseña
+            </button>
+        </div>
+    </div>
+</div>
+<!-- MODAL DE DETALLE Y RESEÑAS DE LA PELÍCULA -->
+<div id="movieDetailModal" class="fixed inset-0 bg-black/95 backdrop-blur-md hidden flex justify-center items-center z-50 p-4 overflow-y-auto">
+    <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl relative overflow-hidden">
+        
+        <!-- Cabecera del Modal con Botón Cerrar -->
+        <button id="btnCerrarMovieModal" class="absolute top-4 right-4 bg-black/60 hover:bg-brand text-white w-10 h-10 rounded-full flex items-center justify-center text-xl transition-colors z-20 cursor-pointer">&times;</button>
+        
+        <!-- Contenido scrolleable -->
+        <div class="overflow-y-auto p-6 md:p-8 flex flex-col gap-6">
+            
+            <!-- Info Principal de la Película -->
+            <div class="flex flex-col sm:flex-row gap-6 items-start">
+                <div id="modalPosterContainer" class="w-36 sm:w-44 aspect-[2/3] rounded-xl overflow-hidden shadow-lg bg-darker flex-shrink-0 border border-white/10"></div>
+                <div class="flex flex-col">
+                    <span id="modalMediaType" class="text-xs uppercase tracking-widest text-brand font-bold mb-1">Película</span>
+                    <h3 id="modalTitle" class="text-3xl font-extrabold text-white mb-2">Título</h3>
+                    <p id="modalOverview" class="text-gray-400 text-sm leading-relaxed line-clamp-4">Sinopsis...</p>
+                </div>
+            </div>
+
+            <hr class="border-white/10">
+
+            <!-- Sección de Reseñas -->
+            <div>
+                <h4 class="text-xl font-bold text-white mb-4">Reseñas de la Comunidad</h4>
+                
+                <!-- Formulario para dejar/editar reseña propia -->
+                <div class="bg-darker border border-white/10 rounded-xl p-4 mb-6">
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Tu Reseña</label>
+                    <textarea id="modalReviewInput" rows="3" maxlength="300" class="w-full bg-surface border border-white/10 rounded-lg p-3 text-white outline-none focus:border-brand transition-colors placeholder-gray-600 text-sm resize-none" placeholder="Escribe tu opinión (máx. 300 caracteres)..."></textarea>
+                    <div class="flex justify-end mt-2">
+                        <button id="btnGuardarReviewModal" class="bg-brand hover:bg-red-700 text-white font-bold px-5 py-2 rounded-lg transition-colors text-xs shadow-lg">
+                            Publicar Reseña
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Listado de Reseñas de otros usuarios -->
+                <div id="modalReviewsList" class="space-y-3">
+                    <p class="text-gray-500 text-sm text-center py-4">Cargando reseñas...</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
 </body>
 </html>

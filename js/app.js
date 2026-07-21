@@ -3,6 +3,7 @@ const MI_API_URL = 'api/index.php';
 
 let currentListId = null;
 let currentListOwner = '';
+let currentSelectedMovie = null; // Guarda { tmdb_id, media_type, title }
 let isRegistering = false;
 let allLists = [];
 
@@ -11,6 +12,7 @@ const dashboardView = document.getElementById('dashboardView');
 const listView = document.getElementById('listView');
 const searchModal = document.getElementById('searchModal');
 const authModal = document.getElementById('authModal');
+const movieDetailModal = document.getElementById('movieDetailModal');
 const listsContainer = document.getElementById('listsContainer');
 const moviesContainer = document.getElementById('moviesContainer');
 const searchInput = document.getElementById('searchInput');
@@ -27,6 +29,14 @@ const authError = document.getElementById('authError');
 const userDisplay = document.getElementById('userDisplay');
 const btnLogout = document.getElementById('btnLogout');
 const btnLoginNav = document.getElementById('btnLoginNav');
+
+// Elementos del Modal de Película
+const modalPosterContainer = document.getElementById('modalPosterContainer');
+const modalMediaType = document.getElementById('modalMediaType');
+const modalTitle = document.getElementById('modalTitle');
+const modalOverview = document.getElementById('modalOverview');
+const modalReviewInput = document.getElementById('modalReviewInput');
+const modalReviewsList = document.getElementById('modalReviewsList');
 
 // Inicialización
 updateHeaderUI();
@@ -46,18 +56,9 @@ function updateHeaderUI() {
     }
 }
 
-// Abrir/Cerrar Modal Auth
-btnLoginNav.addEventListener('click', () => {
-    isRegistering = false;
-    authTitle.innerText = "Iniciar Sesión";
-    authSubtitle.innerText = "Ingresa para crear o gestionar listas.";
-    authSubmitBtn.innerText = "Entrar";
-    authToggleMode.innerHTML = '¿No tienes cuenta? <span class="text-brand font-semibold">Regístrate aquí</span>';
-    authError.classList.add('hidden');
-    authModal.classList.remove('hidden');
-});
-
+// Modales Cierre
 document.getElementById('btnCerrarAuth').addEventListener('click', () => authModal.classList.add('hidden'));
+document.getElementById('btnCerrarMovieModal').addEventListener('click', () => movieDetailModal.classList.add('hidden'));
 
 // Alternar entre Login y Registro
 authToggleMode.addEventListener('click', () => {
@@ -253,7 +254,6 @@ function renderLists(listas) {
         `;
     }).join('');
 
-    // Cargar los pósters de los previews de forma asíncrona
     document.querySelectorAll('.poster-preview').forEach(async el => {
         const type = el.dataset.type;
         const id = el.dataset.id;
@@ -315,7 +315,7 @@ document.getElementById('btnNuevaLista').addEventListener('click', async () => {
     } catch (e) {}
 });
 
-// Abrir Lista y Detalle (con soporte de vistos)
+// Abrir Lista y Detalle (con soporte de Vistos)
 async function openList(id, title, ownerUsername) {
     currentListId = id;
     currentListOwner = ownerUsername;
@@ -338,7 +338,6 @@ async function openList(id, title, ownerUsername) {
 
     moviesContainer.innerHTML = '<div class="col-span-full py-20 text-center text-gray-500 animate-pulse">Sincronizando base de datos...</div>';
     
-    // Traer ítems de la lista y elementos vistos por el usuario en paralelo
     const [resItems, watchedRes] = await Promise.all([
         fetch(`${MI_API_URL}?action=get_items&list_id=${id}`),
         token ? fetchWithAuth(`${MI_API_URL}?action=get_watched`).then(r => r.json()).catch(() => []) : Promise.resolve([])
@@ -367,13 +366,16 @@ async function openList(id, title, ownerUsername) {
         if (!info) return '';
         const mediaType = info.name ? 'tv' : 'movie';
         const isWatched = watchedSet.has(`${mediaType}_${info.id}`);
+        const movieTitleEscaped = (info.title || info.name).replace(/'/g, "\\'");
+        const posterUrl = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
+        const overviewEscaped = (info.overview || 'Sin sinopsis disponible.').replace(/'/g, "\\'");
 
         return `
-            <div class="group relative aspect-[2/3] rounded-lg overflow-hidden shadow-lg bg-surface transition-all ${isWatched ? 'opacity-60 ring-2 ring-emerald-500/50' : ''}">
-                <img src="${info.poster_path ? 'https://image.tmdb.org/t/p/w500'+info.poster_path : 'https://via.placeholder.com/500x750?text=Sin+Imagen'}" alt="${info.title || info.name}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
+            <div onclick="openMovieDetailModal(${info.id}, '${mediaType}', '${movieTitleEscaped}', '${posterUrl}', '${overviewEscaped}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer ${isWatched ? 'opacity-60 ring-2 ring-emerald-500/50' : ''}">
+                <img src="${posterUrl}" alt="${info.title || info.name}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
                 
-                <!-- Botón de Visto (Check) -->
-                <button onclick="toggleWatched(${info.id}, '${mediaType}', event)" title="${isWatched ? 'Marcado como visto' : 'Marcar como visto'}" class="absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 z-10 font-bold text-sm cursor-pointer ${isWatched ? 'bg-emerald-600 text-white shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-black/60 hover:bg-emerald-600 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100'}">
+                <!-- Botón de Visto -->
+                <button onclick="toggleWatched(${info.id}, '${mediaType}', event)" title="Marcar como visto" class="absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 z-10 font-bold text-sm cursor-pointer ${isWatched ? 'bg-emerald-600 text-white shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-black/60 hover:bg-emerald-600 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100'}">
                     &#10003;
                 </button>
 
@@ -390,7 +392,87 @@ async function openList(id, title, ownerUsername) {
     }).join('');
 }
 
-// Función para alternar el estado de visto de una película/serie
+// Abrir Modal Detalle de Película y sus Reseñas
+async function openMovieDetailModal(tmdb_id, media_type, title, posterUrl, overview) {
+    currentSelectedMovie = { tmdb_id, media_type, title };
+    
+    modalTitle.innerText = title;
+    modalMediaType.innerText = media_type === 'movie' ? 'Película' : 'Serie';
+    modalOverview.innerText = overview;
+    modalPosterContainer.innerHTML = `<img src="${posterUrl}" class="w-full h-full object-cover" alt="${title}">`;
+    modalReviewInput.value = '';
+    
+    modalReviewsList.innerHTML = '<p class="text-gray-500 text-sm text-center py-4 animate-pulse">Cargando reseñas...</p>';
+    movieDetailModal.classList.remove('hidden');
+
+    // Cargar reseñas para este título específico
+    try {
+        const res = await fetch(`${MI_API_URL}?action=get_reviews&tmdb_id=${tmdb_id}&media_type=${media_type}`);
+        const reviews = await res.json();
+        
+        const currentUsername = localStorage.getItem('pelist_user');
+
+        if (reviews.length === 0) {
+            modalReviewsList.innerHTML = '<p class="text-gray-500 text-xs italic text-center py-4">Aún no hay reseñas para este título. ¡Sé el primero en dejar una!</p>';
+            return;
+        }
+
+        modalReviewsList.innerHTML = reviews.map(rev => `
+            <div class="bg-darker border border-white/5 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-bold text-brand text-xs">@${rev.username}</span>
+                    <span class="text-[10px] text-gray-500">${new Date(rev.updated_at).toLocaleDateString()}</span>
+                </div>
+                <p class="text-gray-200 text-sm leading-relaxed">${rev.review_text}</p>
+            </div>
+        `).join('');
+
+        // Precargar la reseña propia si ya existe en el listado
+        const myReview = reviews.find(r => r.username === currentUsername);
+        if (myReview) {
+            modalReviewInput.value = myReview.review_text;
+        }
+
+    } catch (e) {
+        modalReviewsList.innerHTML = '<p class="text-red-400 text-xs text-center py-4">Error al cargar reseñas.</p>';
+    }
+}
+
+// Guardar Reseña desde el Modal
+document.getElementById('btnGuardarReviewModal').addEventListener('click', async () => {
+    if (!currentSelectedMovie) return;
+    const review_text = modalReviewInput.value.trim();
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=save_review`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                tmdb_id: currentSelectedMovie.tmdb_id,
+                media_type: currentSelectedMovie.media_type,
+                review_text
+            })
+        }, true);
+
+        const data = await res.json();
+        if (data.success) {
+            // Recargar el modal de detalle para ver la reseña actualizada
+            openMovieDetailModal(
+                currentSelectedMovie.tmdb_id, 
+                currentSelectedMovie.media_type, 
+                currentSelectedMovie.title, 
+                modalPosterContainer.querySelector('img').src, 
+                modalOverview.innerText
+            );
+        } else {
+            alert(data.error || 'No se pudo guardar la reseña.');
+        }
+    } catch (e) {
+        console.error(e);
+    }
+});
+
+// Función para alternar el estado de visto
 async function toggleWatched(tmdb_id, media_type, event) {
     if(event) event.stopPropagation();
     

@@ -280,3 +280,67 @@ if ($action === 'toggle_watched' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     exit;
 }
+// GET /api/?action=get_reviews
+if ($action === 'get_reviews') {
+    $list_id = $_GET['list_id'] ?? 0;
+    $tmdb_id = $_GET['tmdb_id'] ?? 0;
+    $media_type = $_GET['media_type'] ?? '';
+
+    if (!empty($tmdb_id) && !empty($media_type)) {
+        // Traer reseñas específicas de una película/serie
+        $stmt = $pdo->prepare("
+            SELECT r.review_text, r.user_id, u.username, r.updated_at
+            FROM user_reviews r
+            JOIN users u ON r.user_id = u.id
+            WHERE r.tmdb_id = ? AND r.media_type = ?
+            ORDER BY r.updated_at DESC
+        ");
+        $stmt->execute([$tmdb_id, $media_type]);
+        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+    } else {
+        // Traer las de toda la lista (para el dashboard o previews si hiciera falta)
+        $stmt = $pdo->prepare("
+            SELECT r.tmdb_id, r.media_type, r.review_text, u.username, u.id as user_id
+            FROM user_reviews r
+            JOIN users u ON r.user_id = u.id
+            WHERE r.tmdb_id IN (SELECT tmdb_id FROM list_items WHERE list_id = ?)
+        ");
+        $stmt->execute([$list_id]);
+        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+    exit;
+}
+// POST /api/?action=save_review (Guardar o actualizar reseña)
+if ($action === 'save_review' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $user = requireAuth($pdo);
+    $data = json_decode(file_get_contents('php://input'), true);
+    
+    $tmdb_id = $data['tmdb_id'] ?? 0;
+    $media_type = $data['media_type'] ?? '';
+    $review_text = trim($data['review_text'] ?? '');
+
+    if (empty($tmdb_id) || empty($media_type)) {
+        echo json_encode(['success' => false, 'error' => 'Datos incompletos']);
+        exit;
+    }
+
+    try {
+        if (empty($review_text)) {
+            // Si el texto está vacío, borramos la reseña si existía
+            $stmt = $pdo->prepare("DELETE FROM user_reviews WHERE user_id = ? AND tmdb_id = ? AND media_type = ?");
+            $stmt->execute([$user['id'], $tmdb_id, $media_type]);
+        } else {
+            // Insertamos o actualizamos (MySQL ON DUPLICATE KEY UPDATE)
+            $stmt = $pdo->prepare("
+                INSERT INTO user_reviews (user_id, tmdb_id, media_type, review_text) 
+                VALUES (?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE review_text = VALUES(review_text)
+            ");
+            $stmt->execute([$user['id'], $tmdb_id, $media_type, $review_text]);
+        }
+        echo json_encode(['success' => true]);
+    } catch(PDOException $e) {
+        echo json_encode(['success' => false, 'error' => 'Error al guardar la reseña']);
+    }
+    exit;
+}
