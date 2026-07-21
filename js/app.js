@@ -574,6 +574,7 @@ async function removeMovieFromList(tmdb_id, event) {
 
 // Buscador de TMDB Mejorado (Soporte flexible para series locales/regionales)
 // Buscador de TMDB Mejorado y Robusto (Doble consulta multilingüe para evitar que falle con series regionales)
+// Buscador de TMDB Optimizado (Búsqueda independiente en endpoints de TV, Películas y Multi)
 let timeoutBuscador;
 searchInput.addEventListener('input', (e) => {
     clearTimeout(timeoutBuscador);
@@ -584,28 +585,37 @@ searchInput.addEventListener('input', (e) => {
     
     timeoutBuscador = setTimeout(async () => {
         try {
-            // Hacemos consultas en paralelo tanto en español como en inglés/global para capturar títulos regionales o alternativos
-            const [resEs, resEn] = await Promise.all([
-                fetch(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&language=es-ES&query=${encodeURIComponent(query)}&include_adult=false`),
-                fetch(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&language=en-US&query=${encodeURIComponent(query)}&include_adult=false`)
+            // Lanzamos peticiones independientes y paralelas a los endpoints específicos de TV y Películas además del multi
+            const [resTv, resMovie, resMulti] = await Promise.all([
+                fetch(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_API_KEY}&language=es-ES&query=${encodeURIComponent(query)}&include_adult=false`),
+                fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&language=es-ES&query=${encodeURIComponent(query)}&include_adult=false`),
+                fetch(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&language=es-ES&query=${encodeURIComponent(query)}&include_adult=false`)
             ]);
 
-            const dataEs = await resEs.json();
-            const dataEn = await resEn.json();
+            const dataTv = await resTv.json();
+            const dataMovie = await resMovie.json();
+            const dataMulti = await resMulti.json();
 
-            // Combinamos ambos resultados en un Map usando el id y media_type como clave única para evitar duplicados
             const mapResultados = new Map();
 
-            if (dataEn.results) {
-                dataEn.results.filter(i => i.media_type === 'movie' || i.media_type === 'tv').forEach(i => {
-                    mapResultados.set(`${i.media_type}_${i.id}`, i);
+            // Procesar resultados de series (TV) asegurando el media_type
+            if (dataTv.results) {
+                dataTv.results.forEach(item => {
+                    mapResultados.set(`tv_${item.id}`, { ...item, media_type: 'tv' });
                 });
             }
-            
-            // Priorizamos los resultados en español si están disponibles sobre los globales
-            if (dataEs.results) {
-                dataEs.results.filter(i => i.media_type === 'movie' || i.media_type === 'tv').forEach(i => {
-                    mapResultados.set(`${i.media_type}_${i.id}`, i);
+
+            // Procesar resultados de películas
+            if (dataMovie.results) {
+                dataMovie.results.forEach(item => {
+                    mapResultados.set(`movie_${item.id}`, { ...item, media_type: 'movie' });
+                });
+            }
+
+            // Procesar resultados multi generales
+            if (dataMulti.results) {
+                dataMulti.results.filter(i => i.media_type === 'movie' || i.media_type === 'tv').forEach(item => {
+                    mapResultados.set(`${item.media_type}_${item.id}`, item);
                 });
             }
 
