@@ -297,7 +297,7 @@ searchListsInput.addEventListener('input', (e) => {
     renderLists(filtradas);
 });
 
-// Crear Lista
+// Crear Lista (Pública o Privada)
 document.getElementById('btnNuevaLista').addEventListener('click', async () => {
     const token = localStorage.getItem('pelist_token');
     if (!token) {
@@ -308,11 +308,17 @@ document.getElementById('btnNuevaLista').addEventListener('click', async () => {
     const title = prompt('Nombre de la nueva colección:');
     if (!title || title.trim() === '') return;
 
+    // Preguntar si desea que sea privada
+    const isPrivate = confirm('¿Quieres que esta lista sea privada?\n(Solo tú y los usuarios que invites podrán verla y editarla).\n\nPresiona Aceptar para Privada, o Cancelar para Pública.');
+
     try {
         await fetchWithAuth(`${MI_API_URL}?action=create_list`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ title: title.trim() })
+            body: JSON.stringify({ 
+                title: title.trim(), 
+                is_private: isPrivate ? 1 : 0 
+            })
         }, true);
         loadDashboard();
     } catch (e) {}
@@ -595,3 +601,6 @@ async function addMovieToList(tmdb_id, media_type) {
         openList(currentListId, document.getElementById('currentListTitle').innerText, currentListOwner);
     } catch (e) {}
 }
+const privacyBadge = lista.is_private 
+    ? `<span class="text-[10px] bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-0.5 rounded-full font-bold">Privada 🔒</span>` 
+    : '';

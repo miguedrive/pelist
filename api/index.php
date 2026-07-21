@@ -35,6 +35,14 @@ function canEditList($pdo, $list_id, $user_id) {
 
     return false;
 }
+// Nueva función auxiliar para verificar si un usuario puede ver una lista
+function canViewList($pdo, $list, $user_id) {
+    if (!$list['is_private']) return true; // Si es pública, la ve cualquiera
+    if (!$user_id) return false;          // Si es privada y no está logueado, no la ve
+    
+    // Si es el dueño o colaborador, sí la ve
+    return canEditList($pdo, $list['id'], $user_id);
+}
 
 // POST /api/?action=register
 if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -83,18 +91,34 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // GET /api/?action=get_lists
 if ($action === 'get_lists') {
+    // Intentamos identificar si hay un usuario logueado mediante el token (opcional)
+    $current_user_id = null;
+    $headers = getallheaders();
+    $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+    if (preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
+        $stmtUser = $pdo->prepare("SELECT id FROM users WHERE api_token = ?");
+        $stmtUser->execute([$matches[1]]);
+        $uData = $stmtUser->fetch(PDO::FETCH_ASSOC);
+        if ($uData) $current_user_id = $uData['id'];
+    }
+
     $stmt = $pdo->query("
         SELECT lists.*, users.username 
         FROM lists 
         LEFT JOIN users ON lists.user_id = users.id 
         ORDER BY lists.id DESC
     ");
-    $lists = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $allLists = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
-    foreach ($lists as &$list) {
-        $itemStmt = $pdo->prepare("SELECT tmdb_id, media_type FROM list_items WHERE list_id = ? LIMIT 4");
-        $itemStmt->execute([$list['id']]);
-        $list['items'] = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
+    // Filtrar las privadas para que solo las vea el dueño o sus colaboradores
+    $lists = [];
+    foreach ($allLists as $list) {
+        if (canViewList($pdo, $list, $current_user_id)) {
+            $itemStmt = $pdo->prepare("SELECT tmdb_id, media_type FROM list_items WHERE list_id = ? LIMIT 4");
+            $itemStmt->execute([$list['id']]);
+            $list['items'] = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
+            $lists[] = $list;
+        }
     }
     
     echo json_encode($lists);
@@ -106,6 +130,7 @@ if ($action === 'create_list' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = requireAuth($pdo);
     $data = json_decode(file_get_contents('php://input'), true);
     $title = trim($data['title'] ?? '');
+    $is_private = !empty($data['is_private']) ? 1 : 0;
 
     if (empty($title)) {
         echo json_encode(['success' => false, 'error' => 'Título requerido']);
@@ -113,8 +138,8 @@ if ($action === 'create_list' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $stmt = $pdo->prepare("INSERT INTO lists (title, user_id) VALUES (?, ?)");
-        $stmt->execute([$title, $user['id']]);
+        $stmt = $pdo->prepare("INSERT INTO lists (title, user_id, is_private) VALUES (?, ?, ?)");
+        $stmt->execute([$title, $user['id'], $is_private]);
         echo json_encode(['success' => true, 'id' => $pdo->lastInsertId()]);
     } catch(PDOException $e) {
         echo json_encode(['success' => false, 'error' => 'Error al crear la lista']);
