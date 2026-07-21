@@ -576,6 +576,7 @@ async function removeMovieFromList(tmdb_id, event) {
 // Buscador de TMDB Mejorado y Robusto (Doble consulta multilingüe para evitar que falle con series regionales)
 // Buscador de TMDB Optimizado (Búsqueda independiente en endpoints de TV, Películas y Multi)
 // Buscador de TMDB Definitivo (Sin restricción de idioma en la búsqueda para encontrar todas las series regionales)
+// Buscador de TMDB Definitivo
 let timeoutBuscador;
 searchInput.addEventListener('input', (e) => {
     clearTimeout(timeoutBuscador);
@@ -586,10 +587,12 @@ searchInput.addEventListener('input', (e) => {
     
     timeoutBuscador = setTimeout(async () => {
         try {
-            // Quitamos language=es-ES de la búsqueda para que no filtre series regionales
+            const urlTv = `https://api.themoviedb.org/3/search/tv?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=false`;
+            const urlMovie = `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=false`;
+
             const [resTv, resMovie] = await Promise.all([
-                fetch(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=false`),
-                fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=false`)
+                fetch(urlTv),
+                fetch(urlMovie)
             ]);
 
             const dataTv = await resTv.json();
@@ -597,15 +600,13 @@ searchInput.addEventListener('input', (e) => {
 
             const mapResultados = new Map();
 
-            // Mapeamos las series encontradas
-            if (dataTv.results && dataTv.results.length > 0) {
+            if (dataTv.results) {
                 dataTv.results.forEach(item => {
                     mapResultados.set(`tv_${item.id}`, { ...item, media_type: 'tv' });
                 });
             }
 
-            // Mapeamos las películas encontradas
-            if (dataMovie.results && dataMovie.results.length > 0) {
+            if (dataMovie.results) {
                 dataMovie.results.forEach(item => {
                     mapResultados.set(`movie_${item.id}`, { ...item, media_type: 'movie' });
                 });
