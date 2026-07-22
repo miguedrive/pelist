@@ -17,9 +17,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 // ==========================================
 // ATENCIÓN: Cambia estos datos por los de tu servidor / phpMyAdmin
 $db_host = 'localhost';
-$db_name = 'pelist_db';
-$db_user = 'root';
-$db_pass = '';
+$db_name = 'l0090490_pelist';
+$db_user = 'l0090490_pelist';
+$db_pass = 'px*Eenm/ubr26gR';
 
 try {
     $pdo = new PDO("mysql:host=$db_host;dbname=$db_name;charset=utf8", $db_user, $db_pass);
