@@ -59,6 +59,33 @@
         <!-- ========================================== -->
         <div id="dashboardView" class="w-full">
             
+            <!-- BANNER DE BIENVENIDA / HERO SECTION -->
+            <div class="bg-surface border border-white/10 rounded-3xl p-8 mb-10 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
+                <div class="absolute -right-20 -top-20 w-80 h-80 bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="max-w-xl z-10">
+                    <span class="text-xs uppercase tracking-widest text-brand font-black bg-brand/10 px-3 py-1 rounded-full border border-brand/20">Comunidad de Cine & Series</span>
+                    <h2 class="text-3xl sm:text-5xl font-black text-white tracking-tight mt-4 mb-4">Descubre y comparte tus listas ideales.</h2>
+                    <p class="text-gray-400 text-sm leading-relaxed">Explora colecciones armadas por la comunidad, busca títulos, calcula los tiempos de tus maratones y organiza tus listas en un solo lugar.</p>
+                </div>
+                <!-- Tarjeta de Tendencia Destacada -->
+                <div id="heroTrendingCard" class="w-full md:w-80 bg-darker/80 border border-white/10 rounded-2xl p-4 shadow-xl relative z-10 flex flex-col justify-between overflow-hidden group">
+                    <div class="absolute inset-0 z-0 opacity-40 group-hover:scale-105 transition-transform duration-700">
+                        <img id="heroBackdrop" src="" class="w-full h-full object-cover" alt="Tendencia">
+                        <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-transparent"></div>
+                    </div>
+                    <div class="relative z-10">
+                        <span id="heroMediaType" class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">Tendencia</span>
+                    </div>
+                    <div class="relative z-10 mt-20">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <h4 id="heroTitle" class="text-white font-bold text-lg truncate">Cargando...</h4>
+                            <span id="heroRating" class="text-xs bg-yellow-500/20 text-yellow-400 font-bold px-2 py-0.5 rounded border border-yellow-500/30">★ 0.0</span>
+                        </div>
+                        <p id="heroOverview" class="text-xs text-gray-300 line-clamp-2 leading-relaxed">...</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- Barra de búsqueda principal -->
             <div class="mb-8">
                 <div class="relative max-w-2xl mx-auto">
