@@ -1,5 +1,5 @@
 const MI_API_URL = 'api/index.php';
-const TMDB_API_KEY = 'e0c06cbb60f5b64f4da817e0520d0c27'; // Reemplaza con tu clave de TMDB si es necesario
+const TMDB_API_KEY = 'e0c06cbb60f5b64f4da817e0520d0c27'; // Reemplaza con tu clave de TMDB
 
 let allLists = [];
 let currentTab = 'public';
@@ -7,14 +7,16 @@ let currentSelectedTag = 'Todos';
 let currentActiveListId = null;
 let activeListTitle = '';
 let activeListUsername = '';
+let isLoginMode = true;
 
 // ==========================================
-// INICIALIZACIÓN
+// INICIALIZACIÓN Y EVENTOS
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
     updateHeaderUI();
     loadDashboard();
     setupEventListeners();
+    checkUrlInviteParam();
 });
 
 function setupEventListeners() {
@@ -224,15 +226,15 @@ async function loadMiniPoster(tmdbId, mediaType, imgElementId) {
             imgEl.classList.remove('hidden');
         }
     } catch (e) {
-        // Silenciar error de mini poster
+        // Silenciar error
     }
 }
 
 // ==========================================
-// ABRIR VISTA DE DETALLE DE LISTA
+// DETALLE DE LISTA Y MARATONES
 // ==========================================
 async function openList(listId, title, username) {
-    currentActiveListId = listId; // Guardamos el ID activo para agregar contenido o invitar
+    currentActiveListId = listId;
     activeListTitle = title;
     activeListUsername = username;
 
@@ -247,22 +249,18 @@ async function openList(listId, title, username) {
     const titleEl = document.getElementById('currentListTitle');
     if (titleEl) titleEl.innerText = title;
     
-    // Comprobamos si el usuario actual es el dueño de la lista
     const currentUsername = localStorage.getItem('pelist_user');
     const btnEliminar = document.getElementById('btnEliminarLista');
-    const btnInvitar = document.getElementById('btnInvitar');
 
     if (currentUsername && currentUsername === username) {
         if (btnEliminar) btnEliminar.classList.remove('hidden');
-        if (btnInvitar) btnInvitar.classList.remove('hidden');
     } else {
-        // Si no es el dueño, ocultamos botón de eliminar pero dejamos visible el de invitar/colaborar si se requiere
         if (btnEliminar) btnEliminar.classList.add('hidden');
-        if (btnInvitar) btnInvitar.classList.remove('hidden');
     }
 
     await loadListItems(listId);
 }
+
 function reloadCurrentList() {
     if (currentActiveListId) {
         openList(currentActiveListId, activeListTitle, activeListUsername);
@@ -325,15 +323,13 @@ async function loadListItems(listId) {
             const year = (info.release_date || info.first_air_date || '').split('-')[0];
             const mediaType = items[idx].media_type;
             const tmdbId = items[idx].tmdb_id;
-            const overview = (info.overview || 'Sin sinopsis.').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-            const titleEscaped = title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
             return `
                 <div class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border border-white/10 hover:border-brand transition-all cursor-pointer">
                     <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-4">
                         <div class="flex justify-end">
-                            <button onclick="removeItemFromList(${listId}, ${tmdbId}, event)" class="bg-red-500/80 hover:bg-red-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow">&times;</button>
+                            <button onclick="removeItemFromList(${listId}, ${tmdbId}, event)" class="bg-red-500/80 hover:bg-red-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow cursor-pointer">&times;</button>
                         </div>
                         <div>
                             <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">${mediaType}</span>
@@ -418,8 +414,59 @@ function renderPublicUserLists(lists) {
 }
 
 // ==========================================
-// MODAL DE PERFIL Y SUBIDA DE AVATAR
+// AUTENTICACIÓN Y PERFIL PROPIO
 // ==========================================
+function openAuthModal() {
+    document.getElementById('authModal').classList.remove('hidden');
+}
+
+function closeAuthModal() {
+    document.getElementById('authModal').classList.add('hidden');
+}
+
+function toggleAuthMode() {
+    isLoginMode = !isLoginMode;
+    document.getElementById('authTitle').innerText = isLoginMode ? 'Iniciar Sesión' : 'Registro';
+    document.getElementById('authToggleText').innerText = isLoginMode ? '¿No tienes cuenta? Regístrate aquí' : '¿Ya tienes cuenta? Inicia sesión';
+}
+
+const authForm = document.getElementById('authForm');
+if (authForm) {
+    authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('authUsername').value.trim();
+        const password = document.getElementById('authPassword').value;
+        const action = isLoginMode ? 'login' : 'register';
+
+        try {
+            const res = await fetch(`${MI_API_URL}?action=${action}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            if (data.success) {
+                localStorage.setItem('pelist_token', data.token);
+                localStorage.setItem('pelist_user', data.username);
+                closeAuthModal();
+                updateHeaderUI();
+                loadDashboard();
+            } else {
+                alert(data.error || 'Ocurrió un error.');
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    });
+}
+
+function logout() {
+    localStorage.removeItem('pelist_token');
+    localStorage.removeItem('pelist_user');
+    updateHeaderUI();
+    loadDashboard();
+}
+
 async function openProfile() {
     const profileModal = document.getElementById('profileModal');
     if (!profileModal) return;
@@ -434,7 +481,6 @@ async function openProfile() {
         
         document.getElementById('profileBioInput').value = data.bio || '';
         document.getElementById('profileAvatarPreview').src = data.avatar_url ? data.avatar_url : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
-        
         const fileInput = document.getElementById('profileAvatarFile');
         if(fileInput) fileInput.value = '';
     } catch (e) {
@@ -446,13 +492,11 @@ const profileFormElement = document.getElementById('profileForm');
 if (profileFormElement) {
     profileFormElement.addEventListener('submit', async (e) => {
         e.preventDefault();
-        
         const bio = document.getElementById('profileBioInput').value.trim();
         const fileInput = document.getElementById('profileAvatarFile');
         
         const formData = new FormData();
         formData.append('bio', bio);
-        
         if (fileInput && fileInput.files.length > 0) {
             formData.append('avatar', fileInput.files[0]);
         }
@@ -464,7 +508,6 @@ if (profileFormElement) {
                 headers: { 'Authorization': `Bearer ${token}` },
                 body: formData
             });
-            
             const data = await res.json();
             if (data.success) {
                 if (data.avatar_url) {
@@ -479,109 +522,63 @@ if (profileFormElement) {
             }
         } catch (e) {
             console.error(e);
-            alert('Error de conexión al subir la imagen.');
+            alert('Error de conexión.');
         }
     });
 }
 
 // ==========================================
-// RECOMENDACIONES PERSONALIZADAS TMDB
+// CREAR NUEVA LISTA
 // ==========================================
-async function loadPersonalizedRecommendations() {
-    const section = document.getElementById('recommendationsSection');
-    const container = document.getElementById('recommendationsContainer');
+function openCreateListModal() {
     const token = localStorage.getItem('pelist_token');
-
-    if (!token || !section || !container) {
-        if(section) section.classList.add('hidden');
+    if (!token) {
+        alert('Debes iniciar sesión para crear una colección.');
+        openAuthModal();
         return;
     }
+    document.getElementById('createListModal').classList.remove('hidden');
+}
 
-    try {
-        const resLists = await fetch(`${MI_API_URL}?action=get_lists`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const lists = await resLists.json();
-        if (!Array.isArray(lists)) return;
+function closeCreateListModal() {
+    document.getElementById('createListModal').classList.add('hidden');
+}
 
-        const currentUsername = localStorage.getItem('pelist_user');
-        const userLists = lists.filter(l => l.username === currentUsername);
-        
-        if (userLists.length === 0) {
-            section.classList.add('hidden');
-            return;
-        }
+const createListForm = document.getElementById('createListForm');
+if (createListForm) {
+    createListForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('newListTitle').value.trim();
+        const tags = document.getElementById('newListTag').value;
+        const is_private = document.getElementById('newListPrivate').checked ? 1 : 0;
+        const allow_collaborate = document.getElementById('newListCollaborate').checked ? 1 : 0;
 
-        let userMovieIds = new Set();
-        let sampleTmdbId = null;
-        let sampleMediaType = 'movie';
-
-        for (const l of userLists) {
-            const resItems = await fetch(`${MI_API_URL}?action=get_items&list_id=${l.id}`);
-            const items = await resItems.json();
-            if (Array.isArray(items)) {
-                items.forEach(i => {
-                    userMovieIds.add(`${i.media_type}_${i.tmdb_id}`);
-                    if (!sampleTmdbId) {
-                        sampleTmdbId = i.tmdb_id;
-                        sampleMediaType = i.media_type;
-                    }
-                });
+        try {
+            const token = localStorage.getItem('pelist_token');
+            const res = await fetch(`${MI_API_URL}?action=create_list`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ title, tags, is_private, allow_collaborate })
+            });
+            const data = await res.json();
+            if (data.success) {
+                closeCreateListModal();
+                document.getElementById('newListTitle').value = '';
+                loadDashboard();
+            } else {
+                alert(data.error || 'No se pudo crear la lista.');
             }
+        } catch (e) {
+            console.error(e);
         }
-
-        if (!sampleTmdbId) {
-            section.classList.add('hidden');
-            return;
-        }
-
-        const resTmdb = await fetch(`https://api.themoviedb.org/3/${sampleMediaType}/${sampleTmdbId}/recommendations?api_key=${TMDB_API_KEY}&language=es-ES&page=1`);
-        const dataTmdb = await resTmdb.json();
-
-        if (!dataTmdb.results || dataTmdb.results.length === 0) {
-            section.classList.add('hidden');
-            return;
-        }
-
-        const recomendaciones = dataTmdb.results
-            .filter(item => !userMovieIds.has(`${sampleMediaType}_${item.id}`))
-            .slice(0, 6);
-
-        if (recomendaciones.length === 0) {
-            section.classList.add('hidden');
-            return;
-        }
-
-        section.classList.remove('hidden');
-        container.innerHTML = recomendaciones.map(item => {
-            const title = item.title || item.name;
-            const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
-            const mediaType = item.name ? 'tv' : 'movie';
-            const titleEscaped = title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-
-            // Si estamos dentro de una lista abierta, el clic agrega directamente. Si no, avisa.
-            const clickAction = currentActiveListId 
-                ? `addMovieDirectly(${currentActiveListId}, ${item.id}, '${mediaType}')` 
-                : `alert('Entra a una de tus listas para poder agregar contenido rápidamente desde las recomendaciones.')`;
-
-            return `
-                <div onclick="${clickAction}" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer border border-white/10 hover:border-brand">
-                    <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
-                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
-                        <span class="text-white text-xs font-bold truncate">${title}</span>
-                        <span class="text-[10px] text-brand font-semibold mt-1">+ Agregar a lista activa</span>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-    } catch (e) {
-        console.warn("No se pudieron cargar recomendaciones", e);
-    }
+    });
 }
 
 // ==========================================
-// MODAL DE BÚSQUEDA RÁPIDA (AGREGAR CONTENIDO)
+// MODAL DE BÚSQUEDA RÁPIDA Y ACCIONES DE LISTA
 // ==========================================
 function openAddContentModal() {
     if (!currentActiveListId) {
@@ -591,9 +588,15 @@ function openAddContentModal() {
     const modal = document.getElementById('addContentModal');
     if (modal) {
         modal.classList.remove('hidden');
-        document.getElementById('quickSearchInput').value = '';
-        document.getElementById('quickSearchResults').innerHTML = '<p class="text-xs text-gray-500 text-center py-6">Empieza a escribir para buscar en TMDB...</p>';
-        setTimeout(() => document.getElementById('quickSearchInput').focus(), 100);
+        const searchInput = document.getElementById('quickSearchInput');
+        if (searchInput) {
+            searchInput.value = '';
+            setTimeout(() => searchInput.focus(), 100);
+        }
+        const results = document.getElementById('quickSearchResults');
+        if (results) {
+            results.innerHTML = '<p class="text-xs text-gray-500 text-center py-6">Empieza a escribir para buscar en TMDB...</p>';
+        }
     }
 }
 
@@ -712,6 +715,68 @@ async function removeItemFromList(listId, tmdbId, event) {
     }
 }
 
+// ==========================================
+// COMPARTIR E INVITAR
+// ==========================================
+function openInviteModal() {
+    if (!currentActiveListId) {
+        alert('Error: No se ha identificado la lista actual.');
+        return;
+    }
+    const modal = document.getElementById('inviteModal');
+    const input = document.getElementById('inviteLinkInput');
+    const inviteUrl = `${window.location.origin}${window.location.pathname}?list=${currentActiveListId}`;
+    if (input) input.value = inviteUrl;
+    if (modal) modal.classList.remove('hidden');
+}
+
+function copyInviteLink() {
+    const input = document.getElementById('inviteLinkInput');
+    if (input) {
+        input.select();
+        navigator.clipboard.writeText(input.value);
+        alert('¡Enlace copiado al portapapeles!');
+    }
+}
+
+function shareList(listId, event) {
+    if (event) event.stopPropagation();
+    const shareUrl = `${window.location.origin}${window.location.pathname}?list=${listId}`;
+    navigator.clipboard.writeText(shareUrl).then(() => {
+        alert('¡Enlace de la lista copiado al portapapeles!');
+    }).catch(err => {
+        console.error('No se pudo copiar el enlace', err);
+    });
+}
+
+function shareCurrentList() {
+    if (currentActiveListId) {
+        shareList(currentActiveListId);
+    }
+}
+
+function checkUrlInviteParam() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const listIdToOpen = urlParams.get('list');
+    if (listIdToOpen) {
+        setTimeout(async () => {
+            try {
+                const res = await fetch(`${MI_API_URL}?action=get_lists`);
+                const lists = await res.json();
+                const targetList = lists.find(l => l.id == listIdToOpen);
+                if (targetList) {
+                    openList(targetList.id, targetList.title, targetList.username);
+                }
+            } catch (e) {
+                console.error("No se pudo abrir la lista por invitación", e);
+            }
+        }, 500);
+    }
+}
+
+// ==========================================
+// LIKES Y RECOMENDACIONES
+// ==========================================
 async function toggleLike(listId, event) {
     if (event) event.stopPropagation();
     const token = localStorage.getItem('pelist_token');
@@ -737,6 +802,97 @@ async function toggleLike(listId, event) {
     }
 }
 
+async function loadPersonalizedRecommendations() {
+    const section = document.getElementById('recommendationsSection');
+    const container = document.getElementById('recommendationsContainer');
+    const token = localStorage.getItem('pelist_token');
+
+    if (!token || !section || !container) {
+        if(section) section.classList.add('hidden');
+        return;
+    }
+
+    try {
+        const resLists = await fetch(`${MI_API_URL}?action=get_lists`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const lists = await resLists.json();
+        if (!Array.isArray(lists)) return;
+
+        const currentUsername = localStorage.getItem('pelist_user');
+        const userLists = lists.filter(l => l.username === currentUsername);
+        
+        if (userLists.length === 0) {
+            section.classList.add('hidden');
+            return;
+        }
+
+        let userMovieIds = new Set();
+        let sampleTmdbId = null;
+        let sampleMediaType = 'movie';
+
+        for (const l of userLists) {
+            const resItems = await fetch(`${MI_API_URL}?action=get_items&list_id=${l.id}`);
+            const items = await resItems.json();
+            if (Array.isArray(items)) {
+                items.forEach(i => {
+                    userMovieIds.add(`${i.media_type}_${i.tmdb_id}`);
+                    if (!sampleTmdbId) {
+                        sampleTmdbId = i.tmdb_id;
+                        sampleMediaType = i.media_type;
+                    }
+                });
+            }
+        }
+
+        if (!sampleTmdbId) {
+            section.classList.add('hidden');
+            return;
+        }
+
+        const resTmdb = await fetch(`https://api.themoviedb.org/3/${sampleMediaType}/${sampleTmdbId}/recommendations?api_key=${TMDB_API_KEY}&language=es-ES&page=1`);
+        const dataTmdb = await resTmdb.json();
+
+        if (!dataTmdb.results || dataTmdb.results.length === 0) {
+            section.classList.add('hidden');
+            return;
+        }
+
+        const recomendaciones = dataTmdb.results
+            .filter(item => !userMovieIds.has(`${sampleMediaType}_${item.id}`))
+            .slice(0, 6);
+
+        if (recomendaciones.length === 0) {
+            section.classList.add('hidden');
+            return;
+        }
+
+        section.classList.remove('hidden');
+        container.innerHTML = recomendaciones.map(item => {
+            const title = item.title || item.name;
+            const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
+            const mediaType = item.name ? 'tv' : 'movie';
+
+            const clickAction = currentActiveListId 
+                ? `addMovieDirectly(${currentActiveListId}, ${item.id}, '${mediaType}')` 
+                : `alert('Entra a una de tus listas para poder agregar contenido rápidamente desde las recomendaciones.')`;
+
+            return `
+                <div onclick="${clickAction}" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer border border-white/10 hover:border-brand">
+                    <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                        <span class="text-white text-xs font-bold truncate">${title}</span>
+                        <span class="text-[10px] text-brand font-semibold mt-1">+ Agregar a lista activa</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+    } catch (e) {
+        console.warn("No se pudieron cargar recomendaciones", e);
+    }
+}
+
 async function deleteCurrentList() {
     if (!currentActiveListId) return;
     if (!confirm('¿Estás seguro de eliminar por completo esta colección?')) return;
@@ -756,28 +912,5 @@ async function deleteCurrentList() {
         }
     } catch (e) {
         console.error(e);
-    }
-}
-
-function logout() {
-    localStorage.removeItem('pelist_token');
-    localStorage.removeItem('pelist_user');
-    updateHeaderUI();
-    loadDashboard();
-}
-function shareList(listId, event) {
-    if (event) event.stopPropagation();
-    const shareUrl = `${window.location.origin}${window.location.pathname}?list=${listId}`;
-    
-    navigator.clipboard.writeText(shareUrl).then(() => {
-        alert('¡Enlace de la lista copiado al portapapeles!');
-    }).catch(err => {
-        console.error('No se pudo copiar el enlace', err);
-    });
-}
-
-function shareCurrentList() {
-    if (currentActiveListId) {
-        shareList(currentActiveListId);
     }
 }
