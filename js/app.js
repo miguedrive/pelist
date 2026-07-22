@@ -1092,3 +1092,82 @@ if (tmdbGlobalInput && tmdbGlobalResults) {
         }
     });
 }
+// ==========================================
+// MODAL DE DETALLE Y SELECCIÓN DE LISTA
+// ==========================================
+let selectedMediaForAdd = null;
+
+async function promptAddRecommended(tmdbId, mediaType, title) {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión.');
+        openAuthModal();
+        return;
+    }
+
+    try {
+        // Obtenemos los detalles de TMDB para mostrar la reseña y puntuación
+        const resTmdb = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
+        const info = await resTmdb.json();
+
+        selectedMediaForAdd = { tmdbId, mediaType, title };
+
+        document.getElementById('detailModalTitle').innerText = info.title || info.name || title;
+        document.getElementById('detailModalOverview').innerText = info.overview || 'Sinopsis no disponible.';
+        document.getElementById('detailModalRating').innerText = `★ ${info.vote_average ? info.vote_average.toFixed(1) : '0.0'}`;
+        document.getElementById('detailModalYear').innerText = (info.release_date || info.first_air_date || '').split('-')[0];
+        document.getElementById('detailModalMediaType').innerText = mediaType === 'tv' ? 'Serie' : 'Película';
+        document.getElementById('detailModalPoster').src = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
+
+        // Cargamos las listas del usuario dentro del modal
+        await loadUserListsIntoModal(token);
+
+        document.getElementById('mediaDetailModal').classList.remove('hidden');
+    } catch (e) {
+        console.error("Error abriendo detalle", e);
+    }
+}
+
+async function loadUserListsIntoModal(token) {
+    const container = document.getElementById('detailModalListsContainer');
+    container.innerHTML = '<p class="text-xs text-gray-500 py-2 text-center animate-pulse">Cargando tus listas...</p>';
+
+    try {
+        const resLists = await fetch(`${MI_API_URL}?action=get_lists`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const lists = await resLists.json();
+        const currentUsername = localStorage.getItem('pelist_user');
+        const myLists = lists.filter(l => l.username === currentUsername);
+
+        if (myLists.length === 0) {
+            container.innerHTML = '<p class="text-xs text-gray-500 py-2 italic text-center">Aún no tienes colecciones creadas.</p>';
+            return;
+        }
+
+        container.innerHTML = myLists.map(lista => `
+            <div class="flex items-center justify-between bg-darker p-3 rounded-xl border border-white/5 hover:border-brand/40 transition-colors">
+                <div>
+                    <h4 class="text-white text-sm font-bold">${lista.title}</h4>
+                    <span class="text-[10px] text-gray-400 uppercase">${lista.tags || 'General'}</span>
+                </div>
+                <button onclick="addMovieDirectly(${lista.id}, ${selectedMediaForAdd.tmdbId}, '${selectedMediaForAdd.mediaType}'); closeMediaDetailModal();" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer">
+                    + Agregar
+                </button>
+            </div>
+        `).join('');
+
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function closeMediaDetailModal() {
+    document.getElementById('mediaDetailModal').classList.add('hidden');
+    selectedMediaForAdd = null;
+}
+
+function createListFromModal() {
+    closeMediaDetailModal();
+    openCreateListModal();
+}
