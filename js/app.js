@@ -1184,38 +1184,23 @@ function createListFromModal() {
 // ==========================================
 // MARCAR COMO VISTO / TILDAR PELÍCULA O SERIE
 // ==========================================
-async function toggleWatched(listId, tmdbId, event) {
+// ==========================================
+// MARCAR COMO VISTO (LOCAL Y AL INSTANTE)
+// ==========================================
+function toggleWatched(listId, tmdbId, event) {
     if (event) event.stopPropagation();
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión para marcar elementos como vistos.');
-        openAuthModal();
-        return;
-    }
-
-    try {
-        // Intentamos comunicarnos con la API del backend si existe
-        const res = await fetch(`${MI_API_URL}?action=toggle_watched`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({ list_id: listId, tmdb_id: tmdbId })
-        });
-        
-        const data = await res.json();
-        
-        if (data.success) {
-            reloadCurrentList();
-        } else {
-            // Si el backend no tiene implementado toggle_watched, lo manejamos de forma local al instante
-            fallbackToggleWatchedLocal(listId, tmdbId);
-        }
-    } catch (e) {
-        // Si hay error de red o backend, aplicamos el cambio localmente para que la UX no se rompa
-        fallbackToggleWatchedLocal(listId, tmdbId);
-    }
+    
+    const storageKey = `pelist_watched_${listId}`;
+    let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    
+    // Invertir el estado actual (si era true pasa a false, y viceversa)
+    watchedMap[tmdbId] = !watchedMap[tmdbId];
+    
+    // Guardar en el navegador
+    localStorage.setItem(storageKey, JSON.stringify(watchedMap));
+    
+    // Recargar los elementos de la lista al instante para actualizar el diseño
+    loadListItems(listId);
 }
 
 // Fallback local instantáneo usando localStorage para el tilde verde
