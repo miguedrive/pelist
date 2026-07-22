@@ -127,22 +127,20 @@ async function loadDashboard() {
 }
 
 function filterByTag(tag) {
-    // Si la etiqueta está vacía o es nula, por defecto usamos 'Todos'
     const selectedTag = tag ? tag.trim() : 'Todos';
 
-    // Actualizar estilos visuales: limpiar todos y marcar solo el seleccionado
+    // Cambiar clases visuales en todos los botones de la barra
     const buttons = document.querySelectorAll('.tag-filter-btn');
     buttons.forEach(btn => {
         const btnText = btn.innerText.trim();
-        // Comparamos de forma estricta ignorando mayúsculas/minúsculas
-        if (btnText.toUpperCase() === selectedTag.toUpperCase() || (selectedTag.toUpperCase() === 'TODOS' && btnText.toUpperCase() === 'TODOS')) {
+        if (btnText.toUpperCase() === selectedTag.toUpperCase()) {
             btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow cursor-pointer";
         } else {
             btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer";
         }
     });
 
-    // Filtrar el arreglo global de listas de forma segura
+    // Mostrar las listas correspondientes
     if (typeof globalCommunityLists !== 'undefined' && Array.isArray(globalCommunityLists)) {
         if (selectedTag.toUpperCase() === 'TODOS' || selectedTag.toUpperCase() === 'ALL') {
             renderLists(globalCommunityLists);

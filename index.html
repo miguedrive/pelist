@@ -116,27 +116,20 @@
                     🔒 Mis Listas Privadas
                 </button>
             </div>
-            <!-- FILTROS DE ETIQUETAS Y GÉNEROS -->
-            <div class="mb-6 flex flex-wrap items-center gap-2" id="tagFiltersContainer">
-                <span class="text-xs font-bold text-gray-400 uppercase mr-2">Filtrar por etiqueta:</span>
-                <button type="button" onclick="filterByTag('ALL')" class="tag-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-brand text-white shadow cursor-pointer" data-tag="ALL">
-                    Todas
-                </button>
-                <!-- Las demás etiquetas se generarán o se listarán dinámicamente aquí -->
-            </div>
+            
 
             <!-- Filtros de Géneros / Etiquetas -->
             <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-8 scrollbar-none" id="genreFiltersContainer">
-                <button onclick="filterByTag('Todos')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 whitespace-nowrap cursor-pointer hover:bg-white/20">Todos</button>
-                <button onclick="filterByTag('Terror')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Terror</button>
-                <button onclick="filterByTag('Sci-Fi')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Sci-Fi</button>
-                <button onclick="filterByTag('Acción')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Acción</button>
-                <button onclick="filterByTag('Comedia')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Comedia</button>
-                <button onclick="filterByTag('Drama')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Drama</button>
-                <button onclick="filterByTag('Romántico')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Romántico</button>
-                <button onclick="filterByTag('Animación')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Animación</button>
-                <button onclick="filterByTag('Clásicos')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Clásicos</button>
-            </div>
+    <button onclick="filterByTag('Todos')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow cursor-pointer">Todos</button>
+    <button onclick="filterByTag('Terror')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Terror</button>
+    <button onclick="filterByTag('Sci-Fi')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Sci-Fi</button>
+    <button onclick="filterByTag('Acción')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Acción</button>
+    <button onclick="filterByTag('Comedia')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Comedia</button>
+    <button onclick="filterByTag('Drama')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Drama</button>
+    <button onclick="filterByTag('Romántico')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Romántico</button>
+    <button onclick="filterByTag('Animación')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Animación</button>
+    <button onclick="filterByTag('Clásicos')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Clásicos</button>
+</div>
 
             <!-- Recomendaciones Personalizadas TMDB -->
             <div id="recommendationsSection" class="mb-12 hidden">
