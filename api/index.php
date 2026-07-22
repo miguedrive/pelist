@@ -343,15 +343,61 @@ try {
         exit;
     }
 
-    // --- 15. ACTUALIZAR PERFIL ---
+    // --- 15. ACTUALIZAR PERFIL CON SUBIDA SEGURA DE IMAGEN ---
     if ($action === 'update_profile' && $method === 'POST') {
         $user = requireAuth($pdo);
-        $avatar_url = trim($data['avatar_url'] ?? '');
-        $bio = trim($data['bio'] ?? '');
-        
-        $stmt = $pdo->prepare("UPDATE users SET avatar_url = ?, bio = ? WHERE id = ?");
-        $stmt->execute([$avatar_url, $bio, $user['id']]);
-        echo json_encode(['success' => true]);
+        $bio = trim($_POST['bio'] ?? '');
+        $avatar_url = null;
+
+        // Verificar si se subió un archivo de imagen
+        if (isset($_FILES['avatar']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
+            $file = $_FILES['avatar'];
+            
+            // Seguridad: Validar tamaño máximo (Ej: 2 Megabytes)
+            if ($file['size'] > 2 * 1024 * 1024) {
+                echo json_encode(['success' => false, 'error' => 'La imagen es demasiado pesada. Máximo 2MB.']);
+                exit;
+            }
+
+            // Seguridad: Validar tipo real de imagen (anti-bots / archivos falsos)
+            $allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mimeType = finfo_file($finfo, $file['tmp_name']);
+            finfo_close($finfo);
+
+            if (!in_array($mimeType, $allowedTypes)) {
+                echo json_encode(['success' => false, 'error' => 'Formato no válido. Solo se permiten JPG, PNG o WebP.']);
+                exit;
+            }
+
+            // Generar nombre único y seguro para evitar sobrescrituras
+            $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
+            $fileName = 'avatar_' . $user['id'] . '_' . time() . '.' . strtolower($extension);
+            $uploadDir = __DIR__ . '/../uploads/';
+            
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+
+            $destination = $uploadDir . $fileName;
+
+            if (move_uploaded_file($file['tmp_name'], $destination)) {
+                // Ruta relativa pública que se guarda en la base de datos
+                $avatar_url = 'uploads/' . $fileName;
+            }
+        }
+
+        // Actualizar en base de datos
+        if ($avatar_url) {
+            $stmt = $pdo->prepare("UPDATE users SET avatar_url = ?, bio = ? WHERE id = ?");
+            $stmt->execute([$avatar_url, $bio, $user['id']]);
+        } else {
+            // Si no subió foto nueva, solo actualizamos la bio
+            $stmt = $pdo->prepare("UPDATE users SET bio = ? WHERE id = ?");
+            $stmt->execute([$bio, $user['id']]);
+        }
+
+        echo json_encode(['success' => true, 'avatar_url' => $avatar_url]);
         exit;
     }
     // Acción no encontrada

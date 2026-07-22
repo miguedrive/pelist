@@ -825,3 +825,73 @@ if (document.getElementById('profileForm')) {
         }
     });
 }
+// ==========================================
+// PERFIL DE USUARIO
+// ==========================================
+async function openProfile() {
+    const profileModal = document.getElementById('profileModal');
+    if (!profileModal) return;
+    
+    const currentUsername = localStorage.getItem('pelist_user') || 'Usuario';
+    document.getElementById('profileUsernameDisplay').innerText = currentUsername;
+    profileModal.classList.remove('hidden');
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=get_profile`);
+        const data = await res.json();
+        
+        document.getElementById('profileBioInput').value = data.bio || '';
+        document.getElementById('profileAvatarPreview').src = data.avatar_url ? data.avatar_url : 'https://via.placeholder.com/150?text=Avatar';
+        
+        // Limpiar input file
+        if(document.getElementById('profileAvatarFile')) {
+            document.getElementById('profileAvatarFile').value = '';
+        }
+    } catch (e) {
+        console.error("Error cargando perfil", e);
+    }
+}
+
+const profileFormElement = document.getElementById('profileForm');
+if (profileFormElement) {
+    profileFormElement.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const bio = document.getElementById('profileBioInput').value.trim();
+        const fileInput = document.getElementById('profileAvatarFile');
+        
+        const formData = new FormData();
+        formData.append('bio', bio);
+        
+        if (fileInput.files.length > 0) {
+            formData.append('avatar', fileInput.files[0]);
+        }
+
+        try {
+            const token = localStorage.getItem('pelist_token');
+            const res = await fetch(`${MI_API_URL}?action=update_profile`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                    // Nota: No se pone 'Content-Type' cuando se usa FormData, el navegador lo calcula solo.
+                },
+                body: formData
+            });
+            
+            const data = await res.json();
+            if (data.success) {
+                if (data.avatar_url) {
+                    document.getElementById('profileAvatarPreview').src = data.avatar_url;
+                }
+                alert('¡Perfil actualizado con éxito!');
+                document.getElementById('profileModal').classList.add('hidden');
+                loadDashboard();
+            } else {
+                alert(data.error || 'No se pudo actualizar el perfil.');
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Error de conexión al subir la imagen.');
+        }
+    });
+}

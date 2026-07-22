@@ -31,15 +31,14 @@
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased overflow-x-hidden">
 
-    <!-- Navbar Superior -->
-    <header class="fixed top-0 w-full bg-darker/90 backdrop-blur-md border-b border-white/5 z-50 transition-all">
+    <!-- Navbar Superior (Levemente gris y elegante) -->
+    <header class="fixed top-0 w-full bg-[#141414]/90 backdrop-blur-md border-b border-white/10 z-50 transition-all">
         <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <h1 onclick="loadDashboard()" class="text-2xl font-black tracking-wider text-white cursor-pointer hover:scale-105 transition-transform">PELIST<span class="text-brand">.</span></h1>
             </div>
             <div class="flex items-center gap-4">
-                <span id="userDisplay" class="text-sm font-medium text-gray-300 hidden"></span>
-                <button id="btnLogout" onclick="logout()" class="text-xs text-gray-500 hover:text-white hidden transition-colors">Cerrar sesión</button>
+                <span id="userDisplay" onclick="openProfile()" class="text-sm font-bold text-white hover:text-brand cursor-pointer transition-colors hidden"></span>                <button id="btnLogout" onclick="logout()" class="text-xs text-gray-400 hover:text-white hidden transition-colors">Cerrar sesión</button>
                 <button id="btnLoginNav" class="bg-brand hover:bg-brand-dark text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
                     Iniciar Sesión
                 </button>
@@ -66,7 +65,7 @@
                 <div class="relative z-10 max-w-xl">
                     <span class="inline-block bg-brand/20 text-brand text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-4">Comunidad de Cine & Series</span>
                     <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-3">Descubre y comparte tus listas ideales.</h2>
-                    <p class="text-gray-400 text-sm md:text-base font-light leading-relaxed">Explora colecciones armadas por la comunidad, busca títulos  y organiza tus maratones en un solo lugar.</p>
+                    <p class="text-gray-400 text-sm md:text-base font-light leading-relaxed">Explora colecciones armadas por la comunidad, busca títulos y organiza tus maratones en un solo lugar.</p>
                 </div>
 
                 <!-- Carrusel Interactivo TMDB -->
@@ -84,7 +83,7 @@
             <div class="mb-12 relative z-30">
                 <div class="bg-darker border-2 border-white/10 rounded-2xl p-2 flex items-center shadow-2xl focus-within:border-brand transition-colors">
                     <span class="pl-4 text-2xl">🔍</span>
-                    <input type="text" id="globalSearchInput" placeholder="Busca cualquier película o serie para ver detalles o agregarla..." class="w-full bg-transparent text-white text-lg md:text-xl px-4 py-4 outline-none placeholder-gray-500">
+                    <input type="text" id="globalSearchInput" placeholder="Busca cualquier película o serie en TMDB para ver detalles o agregarla..." class="w-full bg-transparent text-white text-lg md:text-xl px-4 py-4 outline-none placeholder-gray-500">
                 </div>
                 <!-- Contenedor Resultados Buscador Global -->
                 <div id="globalSearchResults" class="absolute top-full left-0 w-full bg-surface border border-white/10 rounded-xl mt-2 shadow-[0_10px_40px_rgba(0,0,0,0.8)] max-h-[70vh] overflow-y-auto hidden flex-col divide-y divide-white/5 z-50">
@@ -140,9 +139,57 @@
 
     </main>
 
+    <!-- Footer (Levemente gris, logo a la izquierda y texto a la derecha) -->
+    <footer class="w-full bg-[#121212] border-t border-white/10 py-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-xl font-black tracking-wider text-white">
+                PELIST<span class="text-brand">.</span>
+            </div>
+            <div class="text-sm text-gray-500 text-center sm:text-right">
+                <p>&copy; 2026 PELIST. Todos los derechos reservados.</p>
+                <p class="text-xs mt-0.5">Descubre, guarda y comparte tus listas de cine y series!.</p>
+            </div>
+        </div>
+    </footer>
+
     <!-- ========================================== -->
     <!-- MODALES FLOTANTES -->
     <!-- ========================================== -->
+
+  <!-- Modal: Perfil de Usuario (Estilo Moderno / Streaming) -->
+    <div id="profileModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[100] flex items-center justify-center hidden p-4 animate-fade-in">
+        <div class="bg-gradient-to-b from-surface to-darker border border-white/10 rounded-2xl w-full max-w-lg p-8 shadow-2xl relative overflow-hidden">
+            <!-- Efecto lumínico de fondo -->
+            <div class="absolute -right-20 -top-20 w-60 h-60 bg-brand/15 rounded-full blur-3xl pointer-events-none"></div>
+
+            <button onclick="document.getElementById('profileModal').classList.add('hidden')" class="absolute top-4 right-4 bg-white/10 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer z-10">&times;</button>
+            
+            <div class="flex items-center gap-5 mb-8 relative z-10">
+                <div class="relative group cursor-pointer">
+                    <img id="profileAvatarPreview" src="https://via.placeholder.com/150?text=Avatar" class="w-20 h-20 rounded-full object-cover border-2 border-brand shadow-xl">
+                    <div class="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-bold text-white uppercase tracking-wider">Cambiar</div>
+                </div>
+                <div>
+                    <h3 id="profileUsernameDisplay" class="text-2xl font-black text-white tracking-tight"></h3>
+                    <span class="inline-block bg-brand/20 text-brand text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full mt-1">Miembro Verificado</span>
+                </div>
+            </div>
+
+            <form id="profileForm" class="space-y-5 relative z-10">
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Subir nueva foto de perfil (Máx 2MB)</label>
+                    <input type="file" id="profileAvatarFile" accept="image/png, image/jpeg, image/webp" class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-xs file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-brand file:text-white hover:file:bg-brand-dark cursor-pointer">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Biografía o Descripción</label>
+                    <textarea id="profileBioInput" rows="3" placeholder="Cuéntanos algo sobre tus gustos cinematográficos..." class="w-full bg-darker border border-white/10 rounded-lg p-4 text-white text-sm outline-none focus:border-brand transition-colors resize-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-brand/20 cursor-pointer">
+                    Guardar Perfil
+                </button>
+            </form>
+        </div>
+    </div>
 
     <!-- Modal: Detalle de Película / Serie y Reseñas -->
     <div id="movieDetailModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] flex items-center justify-center hidden p-4">
@@ -195,7 +242,6 @@
                     <input type="text" id="newListTitleInput" required class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-lg outline-none focus:border-brand transition-colors" placeholder="Ej. Películas para llorar">
                 </div>
                 
-                <!-- Selector de Tags / Géneros -->
                 <div>
                     <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Género / Etiqueta</label>
                     <select id="newListTagInput" class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-brand transition-colors cursor-pointer">
@@ -225,7 +271,7 @@
                             <input type="radio" name="listVisibility" value="private" class="peer sr-only">
                             <div class="border border-white/10 rounded-lg p-3 text-center peer-checked:border-brand peer-checked:bg-brand/10 transition-colors">
                                 <span class="block text-white font-medium mb-1">🔒 Privada</span>
-                                <span class="text-[10px] text-gray-500">Solo para vos y amigos</span>
+                                <span class="text-[10px] text-gray-500">Solo para ti y amigos</span>
                             </div>
                         </label>
                     </div>
@@ -236,35 +282,7 @@
             </form>
         </div>
     </div>
-<!-- Modal: Perfil de Usuario -->
-    <div id="profileModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center hidden p-4">
-        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-md p-8 shadow-2xl relative">
-            <button onclick="document.getElementById('profileModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-500 hover:text-white">&times;</button>
-            <h2 class="text-2xl font-bold text-white mb-6">Mi Perfil</h2>
-            
-            <div class="flex items-center gap-4 mb-6">
-                <img id="profileAvatarPreview" src="https://via.placeholder.com/100?text=+" class="w-20 h-20 rounded-full object-cover border-2 border-brand">
-                <div>
-                    <h3 id="profileUsernameDisplay" class="text-xl font-bold text-white"></h3>
-                    <p class="text-xs text-brand uppercase tracking-wider">Miembro de PELIST.</p>
-                </div><span id="userDisplay" onclick="openProfile()" class="text-sm font-bold text-brand cursor-pointer hover:underline hidden"></span>
-            </div>
 
-            <form id="profileForm" class="space-y-4">
-                <div>
-                    <label class="block text-xs uppercase text-gray-400 mb-2">URL Foto de Perfil</label>
-                    <input type="text" id="profileAvatarInput" placeholder="https://ejemplo.com/mifoto.jpg" class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-brand">
-                </div>
-                <div>
-                    <label class="block text-xs uppercase text-gray-400 mb-2">Sobre mi</label>
-                    <textarea id="profileBioInput" rows="3" placeholder="Amante del cine independiente..." class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-brand"></textarea>
-                </div>
-                <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-lg transition-colors">
-                    Guardar Cambios
-                </button>
-            </form>
-        </div>
-    </div>
     <!-- Modal: Autenticación (Login/Registro) -->
     <div id="authModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
         <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-sm p-8 shadow-2xl relative">
@@ -289,10 +307,5 @@
     </div>
 
     <script src="js/app.js"></script>
-    <!-- Footer -->
-        <footer class="mt-20 pt-8 border-t border-white/10 text-center text-sm text-gray-500">
-            <p>&copy; 2026 PELIST. Todos los derechos reservados.</p>
-            <p class="mt-1 text-xs">Descubre, guarda y comparte.</p>
-        </footer>
 </body>
 </html>
