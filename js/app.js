@@ -970,3 +970,70 @@ function prevTrending(event) {
     currentTrendingIndex = (currentTrendingIndex - 1 + trendingItems.length) % trendingItems.length;
     updateHeroCard();
 }
+// ==========================================
+// BUSCADOR GLOBAL DE TMDB
+// ==========================================
+let globalSearchTimeout = null;
+const tmdbGlobalInput = document.getElementById('tmdbGlobalSearchInput');
+const tmdbGlobalResults = document.getElementById('tmdbGlobalSearchResults');
+
+if (tmdbGlobalInput && tmdbGlobalResults) {
+    tmdbGlobalInput.addEventListener('input', (e) => {
+        clearTimeout(globalSearchTimeout);
+        const query = e.target.value.trim();
+
+        if (query.length < 2) {
+            tmdbGlobalResults.classList.add('hidden');
+            tmdbGlobalResults.innerHTML = '';
+            return;
+        }
+
+        globalSearchTimeout = setTimeout(async () => {
+            try {
+                const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&language=es-ES&query=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                
+                const validResults = (data.results || []).filter(item => item.media_type === 'movie' || item.media_type === 'tv');
+
+                if (validResults.length === 0) {
+                    tmdbGlobalResults.innerHTML = '<p class="text-xs text-gray-500 text-center py-4">No se encontraron resultados.</p>';
+                    tmdbGlobalResults.classList.remove('hidden');
+                    return;
+                }
+
+                tmdbGlobalResults.innerHTML = validResults.map(item => {
+                    const title = item.title || item.name;
+                    const year = (item.release_date || item.first_air_date || '').split('-')[0];
+                    const poster = item.poster_path ? `https://image.tmdb.org/t/p/w92${item.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=92&auto=format&fit=crop&q=60';
+                    const mediaType = item.media_type;
+
+                    return `
+                        <div class="flex items-center justify-between bg-darker p-3 rounded-xl border border-white/5 hover:border-brand/40 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <img src="${poster}" class="w-10 h-14 object-cover rounded shadow" alt="Poster">
+                                <div>
+                                    <h4 class="text-white text-sm font-bold">${title} <span class="text-gray-500 text-xs font-normal">(${year})</span></h4>
+                                    <span class="text-[10px] bg-white/5 text-gray-400 px-2 py-0.5 rounded uppercase font-semibold">${mediaType}</span>
+                                </div>
+                            </div>
+                            <button onclick="openAddContentModal(); document.getElementById('quickSearchInput').value='${title.replace(/'/g, "\\'")}'; document.getElementById('quickSearchInput').dispatchEvent(new Event('input'));" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors cursor-pointer">
+                                + Agregar a lista
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+
+                tmdbGlobalResults.classList.remove('hidden');
+            } catch (err) {
+                console.error("Error en buscador global TMDB", err);
+            }
+        }, 350);
+    });
+
+    // Ocultar resultados al hacer clic fuera
+    document.addEventListener('click', (e) => {
+        if (!tmdbGlobalInput.contains(e.target) && !tmdbGlobalResults.contains(e.target)) {
+            tmdbGlobalResults.classList.add('hidden');
+        }
+    });
+}
