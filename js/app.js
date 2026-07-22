@@ -8,6 +8,7 @@ let currentActiveListId = null;
 let activeListTitle = '';
 let activeListUsername = '';
 let isLoginMode = true;
+let globalCommunityLists = [];
 
 // ==========================================
 // INICIALIZACIÓN Y EVENTOS
@@ -375,23 +376,30 @@ async function loadListItems(listId) {
 // ABRIR Y CARGAR PERFIL PÚBLICO DE UN USUARIO
 // ==========================================
 async function openPublicProfile(username, event) {
-    if (event) event.stopPropagation(); // <-- Esto previene que se abra la lista
+    if (event) event.stopPropagation();
 
     const dashboardView = document.getElementById('dashboardView');
     const listView = document.getElementById('listView');
     const publicProfileView = document.getElementById('publicProfileView');
+    const savedBio = localStorage.getItem(`pelist_bio_${username}`);
+    const savedAvatar = localStorage.getItem(`pelist_avatar_${username}`);
+
+if (bioEl) bioEl.innerText = savedBio || 'Entusiasta del cine y creador de listas en Pelist.';
+if (avatarEl && savedAvatar) avatarEl.src = savedAvatar;
 
     if (dashboardView) dashboardView.classList.add('hidden');
     if (listView) listView.classList.add('hidden');
     if (publicProfileView) publicProfileView.classList.remove('hidden');
 
     const nameEl = document.getElementById('publicUserName');
-    const bioEl = document.getElementById('publicUserBio');
     const container = document.getElementById('publicUserListsContainer');
+    const statListsEl = document.getElementById('statUserListsCount');
+    const statItemsEl = document.getElementById('statUserItemsCount');
 
     if (nameEl) nameEl.innerText = username;
-    if (bioEl) bioEl.innerText = 'Entusiasta del cine y creador de listas en Pelist.';
     if (container) container.innerHTML = '<p class="text-xs text-gray-500 py-4">Cargando colecciones del usuario...</p>';
+    if (statListsEl) statListsEl.innerText = '...';
+    if (statItemsEl) statItemsEl.innerText = '...';
 
     try {
         const res = await fetch(`${MI_API_URL}?action=get_lists`);
@@ -399,11 +407,28 @@ async function openPublicProfile(username, event) {
 
         if (Array.isArray(lists)) {
             const userLists = lists.filter(l => l.username === username);
+            if (statListsEl) statListsEl.innerText = userLists.length;
 
             if (userLists.length === 0) {
                 container.innerHTML = '<p class="text-xs text-gray-500 italic py-4">Este usuario aún no tiene colecciones públicas.</p>';
+                if (statItemsEl) statItemsEl.innerText = '0';
                 return;
             }
+
+            // Contar el total de elementos sumando todas sus listas
+            let totalItemsCount = 0;
+            for (const lista of userLists) {
+                try {
+                    const resItems = await fetch(`${MI_API_URL}?action=get_items&list_id=${lista.id}`);
+                    const items = await resItems.json();
+                    if (Array.isArray(items)) {
+                        totalItemsCount += items.length;
+                    }
+                } catch (err) {
+                    // Ignorar errores individuales de items
+                }
+            }
+            if (statItemsEl) statItemsEl.innerText = totalItemsCount;
 
             container.innerHTML = userLists.map(lista => `
                 <div onclick="openList(${lista.id}, '${lista.title.replace(/'/g, "\\'")}', '${lista.username}')" class="bg-surface border border-white/10 rounded-2xl p-6 shadow-xl hover:border-brand transition-all cursor-pointer flex flex-col justify-between group">
@@ -1292,4 +1317,49 @@ function updateListProgress(listId, totalItems) {
     fill.style.width = `${percentage}%`;
     text.innerText = `${percentage}% visto (${watchedCount}/${totalItems})`;
     container.classList.remove('hidden');
+}
+function openEditProfileModal() {
+    const currentUsername = localStorage.getItem('pelist_user');
+    if (!currentUsername) return;
+
+    const savedBio = localStorage.getItem(`pelist_bio_${currentUsername}`) || '';
+    const savedAvatar = localStorage.getItem(`pelist_avatar_${currentUsername}`) || '';
+
+    document.getElementById('editBioInput').value = savedBio;
+    document.getElementById('editAvatarInput').value = savedAvatar;
+    document.getElementById('editProfileModal').classList.remove('hidden');
+}
+
+function closeEditProfileModal() {
+    document.getElementById('editProfileModal').classList.add('hidden');
+}
+
+function saveUserProfile() {
+    const currentUsername = localStorage.getItem('pelist_user');
+    if (!currentUsername) return;
+
+    const bio = document.getElementById('editBioInput').value;
+    const avatar = document.getElementById('editAvatarInput').value;
+
+    localStorage.setItem(`pelist_bio_${currentUsername}`, bio);
+    localStorage.setItem(`pelist_avatar_${currentUsername}`, avatar);
+
+    alert('¡Perfil actualizado con éxito!');
+    closeEditProfileModal();
+}
+function showPopularLists() {
+    // Cambiar estilos activos de pestañas
+    document.getElementById('btnTabPopulares').className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand";
+    document.getElementById('btnTabPublicas').className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30";
+    
+    // Ordenar de mayor a menor según los likes
+    const sortedLists = [...globalCommunityLists].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
+    renderLists(sortedLists);
+}
+
+function showPublicLists() {
+    document.getElementById('btnTabPublicas').className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand";
+    document.getElementById('btnTabPopulares').className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30";
+    
+    renderLists(globalCommunityLists);
 }
