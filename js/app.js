@@ -402,12 +402,19 @@ async function loadDashboard() {
         const token = localStorage.getItem('pelist_token');
         const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
         const res = await fetch(`${MI_API_URL}?action=get_lists`, { headers });
-        allLists = await res.json();
+
+        const data = await res.json();
+
+        // Si data NO es un array (es decir, devolvió un error), detenemos el proceso
+        if (!Array.isArray(data)) {
+            throw new Error(data.error || 'El servidor no devolvió una lista válida.');
+        }
+
+        allLists = data;
         applyFiltersAndRender();
     } catch (e) {
-        listsContainer.innerHTML = '<p class="text-red-500 col-span-full text-center py-10">Error al sincronizar con el servidor.</p>';
+        listsContainer.innerHTML = `<p class="text-red-500 col-span-full text-center py-10">Error del servidor: ${e.message}</p>`;
     }
-}
 
 // Función maestra para aplicar filtros (Pestañas + Buscador de texto)
 function applyFiltersAndRender() {
