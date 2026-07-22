@@ -69,16 +69,34 @@ document.addEventListener('DOMContentLoaded', () => {
     loadDashboard();
 });
 
-function updateHeaderUI() {
+async function updateHeaderUI() {
     const username = localStorage.getItem('pelist_user');
+    const userContainer = document.getElementById('userDisplayContainer');
+    const userDisplay = document.getElementById('userDisplay');
+    const headerAvatar = document.getElementById('headerAvatarImg');
+
     if (username) {
-        userDisplay.innerText = `Hola, ${username}`;
-        userDisplay.classList.remove('hidden');
+        userDisplay.innerText = username;
+        if (userContainer) userContainer.classList.remove('hidden');
         btnLogout.classList.remove('hidden');
         if (btnLoginNav) btnLoginNav.classList.add('hidden');
         if (btnTabPrivadas) btnTabPrivadas.classList.remove('hidden');
+
+        // Intentar cargar la foto de perfil en el header
+        try {
+            const res = await fetchWithAuth(`${MI_API_URL}?action=get_profile`);
+            const data = await res.json();
+            if (data && data.avatar_url) {
+                headerAvatar.src = data.avatar_url;
+            } else {
+                headerAvatar.src = 'https://via.placeholder.com/100?text=U';
+            }
+        } catch (e) {
+            headerAvatar.src = 'https://via.placeholder.com/100?text=U';
+        }
+
     } else {
-        userDisplay.classList.add('hidden');
+        if (userContainer) userContainer.classList.add('hidden');
         btnLogout.classList.add('hidden');
         if (btnLoginNav) btnLoginNav.classList.remove('hidden');
         if (btnTabPrivadas) btnTabPrivadas.classList.add('hidden');
@@ -805,23 +823,42 @@ async function openProfile() {
 if (document.getElementById('profileForm')) {
     document.getElementById('profileForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const avatar_url = document.getElementById('profileAvatarInput').value.trim();
+        
         const bio = document.getElementById('profileBioInput').value.trim();
+        const fileInput = document.getElementById('profileAvatarFile');
+        
+        const formData = new FormData();
+        formData.append('bio', bio);
+        
+        if (fileInput.files.length > 0) {
+            formData.append('avatar', fileInput.files[0]);
+        }
 
         try {
-            const res = await fetchWithAuth(`${MI_API_URL}?action=update_profile`, {
+            const token = localStorage.getItem('pelist_token');
+            const res = await fetch(`${MI_API_URL}?action=update_profile`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ avatar_url, bio })
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+                body: formData
             });
+            
             const data = await res.json();
             if (data.success) {
-                document.getElementById('profileAvatarPreview').src = avatar_url || 'https://via.placeholder.com/100?text=+';
-                alert('Perfil actualizado correctamente.');
+                if (data.avatar_url) {
+                    document.getElementById('profileAvatarPreview').src = data.avatar_url;
+                }
+                alert('¡Perfil actualizado con éxito!');
                 document.getElementById('profileModal').classList.add('hidden');
+                updateHeaderUI(); // Actualiza la foto miniatura del header al instante
+                loadDashboard();
+            } else {
+                alert(data.error || 'No se pudo actualizar el perfil.');
             }
         } catch (e) {
             console.error(e);
+            alert('Error de conexión al subir la imagen.');
         }
     });
 }

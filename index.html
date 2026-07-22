@@ -38,7 +38,13 @@
                 <h1 onclick="loadDashboard()" class="text-2xl font-black tracking-wider text-white cursor-pointer hover:scale-105 transition-transform">PELIST<span class="text-brand">.</span></h1>
             </div>
             <div class="flex items-center gap-4">
-                <span id="userDisplay" onclick="openProfile()" class="text-sm font-bold text-white hover:text-brand cursor-pointer transition-colors hidden"></span>                <button id="btnLogout" onclick="logout()" class="text-xs text-gray-400 hover:text-white hidden transition-colors">Cerrar sesión</button>
+                <!-- Contenedor del Perfil de Usuario con Avatar -->
+                <div id="userDisplayContainer" onclick="openProfile()" class="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity hidden">
+                    <img id="headerAvatarImg" src="" alt="Avatar" class="w-8 h-8 rounded-full object-cover border border-brand/50 shadow">
+                    <span id="userDisplay" class="text-sm font-bold text-white"></span>
+                </div>
+
+                <button id="btnLogout" onclick="logout()" class="text-xs text-gray-400 hover:text-white hidden transition-colors">Cerrar sesión</button>
                 <button id="btnLoginNav" class="bg-brand hover:bg-brand-dark text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
                     Iniciar Sesión
                 </button>
