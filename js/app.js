@@ -127,23 +127,27 @@ async function loadDashboard() {
 }
 
 function filterByTag(tag) {
-    // Actualizar estilos visuales de los botones de género
+    // Si la etiqueta está vacía o es nula, por defecto usamos 'Todos'
+    const selectedTag = tag ? tag.trim() : 'Todos';
+
+    // Actualizar estilos visuales: limpiar todos y marcar solo el seleccionado
     const buttons = document.querySelectorAll('.tag-filter-btn');
     buttons.forEach(btn => {
         const btnText = btn.innerText.trim();
-        if (btnText.toUpperCase() === tag.toUpperCase()) {
-            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow";
+        // Comparamos de forma estricta ignorando mayúsculas/minúsculas
+        if (btnText.toUpperCase() === selectedTag.toUpperCase() || (selectedTag.toUpperCase() === 'TODOS' && btnText.toUpperCase() === 'TODOS')) {
+            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow cursor-pointer";
         } else {
             btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer";
         }
     });
 
-    // Filtrar las listas globales de manera segura
+    // Filtrar el arreglo global de listas de forma segura
     if (typeof globalCommunityLists !== 'undefined' && Array.isArray(globalCommunityLists)) {
-        if (!tag || tag === 'Todos' || tag === 'ALL') {
+        if (selectedTag.toUpperCase() === 'TODOS' || selectedTag.toUpperCase() === 'ALL') {
             renderLists(globalCommunityLists);
         } else {
-            const filtered = globalCommunityLists.filter(l => l.tags && l.tags.toUpperCase() === tag.toUpperCase());
+            const filtered = globalCommunityLists.filter(l => l.tags && l.tags.trim().toUpperCase() === selectedTag.toUpperCase());
             renderLists(filtered);
         }
     }
