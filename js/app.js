@@ -74,31 +74,35 @@ async function updateHeaderUI() {
     const userContainer = document.getElementById('userDisplayContainer');
     const userDisplay = document.getElementById('userDisplay');
     const headerAvatar = document.getElementById('headerAvatarImg');
-    headerAvatar.src = (data && data.avatar_url) ? data.avatar_url : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60';
 
     if (username) {
-        userDisplay.innerText = username;
+        if (userDisplay) userDisplay.innerText = username;
         if (userContainer) userContainer.classList.remove('hidden');
-        btnLogout.classList.remove('hidden');
+        if (btnLogout) btnLogout.classList.remove('hidden');
         if (btnLoginNav) btnLoginNav.classList.add('hidden');
         if (btnTabPrivadas) btnTabPrivadas.classList.remove('hidden');
 
-        // Intentar cargar la foto de perfil en el header
+        // Cargar la foto de perfil en el header de forma segura
         try {
             const res = await fetchWithAuth(`${MI_API_URL}?action=get_profile`);
-            const data = await res.json();
-            if (data && data.avatar_url) {
-                headerAvatar.src = data.avatar_url;
-            } else {
-                headerAvatar.src = 'https://via.placeholder.com/100?text=U';
+            const profileData = await res.json(); // <-- Variable corregida (ya no usa 'data' global)
+            
+            if (headerAvatar) {
+                if (profileData && profileData.avatar_url) {
+                    headerAvatar.src = profileData.avatar_url;
+                } else {
+                    headerAvatar.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60';
+                }
             }
         } catch (e) {
-            headerAvatar.src = 'https://via.placeholder.com/100?text=U';
+            if (headerAvatar) {
+                headerAvatar.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60';
+            }
         }
 
     } else {
         if (userContainer) userContainer.classList.add('hidden');
-        btnLogout.classList.add('hidden');
+        if (btnLogout) btnLogout.classList.add('hidden');
         if (btnLoginNav) btnLoginNav.classList.remove('hidden');
         if (btnTabPrivadas) btnTabPrivadas.classList.add('hidden');
         setTab('public');
