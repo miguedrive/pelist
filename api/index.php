@@ -330,7 +330,26 @@ try {
         echo json_encode(['success' => true]);
         exit;
     }
+// --- 14. OBTENER PERFIL ---
+    if ($action === 'get_profile' && $method === 'GET') {
+        $user = requireAuth($pdo);
+        $stmt = $pdo->prepare("SELECT username, avatar_url, bio FROM users WHERE id = ?");
+        $stmt->execute([$user['id']]);
+        echo json_encode($stmt->fetch(PDO::FETCH_ASSOC));
+        exit;
+    }
 
+    // --- 15. ACTUALIZAR PERFIL ---
+    if ($action === 'update_profile' && $method === 'POST') {
+        $user = requireAuth($pdo);
+        $avatar_url = trim($data['avatar_url'] ?? '');
+        $bio = trim($data['bio'] ?? '');
+        
+        $stmt = $pdo->prepare("UPDATE users SET avatar_url = ?, bio = ? WHERE id = ?");
+        $stmt->execute([$avatar_url, $bio, $user['id']]);
+        echo json_encode(['success' => true]);
+        exit;
+    }
     // Acción no encontrada
     http_response_code(404);
     echo json_encode(['success' => false, 'error' => 'Endpoint no válido']);

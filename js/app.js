@@ -8,6 +8,34 @@ let allLists = [];
 let currentListId = null;
 let currentListOwner = null;
 let currentTab = 'public';
+// Caché de miniaturas para no saturar TMDB
+const posterCache = {};
+
+async function loadMiniPoster(tmdb_id, media_type, imgId) {
+    const cacheKey = `${mediaType}_${tmdb_id}`;
+    const imgElement = document.getElementById(imgId);
+    
+    if (!imgElement) return;
+
+    if (posterCache[cacheKey]) {
+        imgElement.src = posterCache[cacheKey];
+        imgElement.classList.remove('hidden');
+        imgElement.nextElementSibling.classList.add('hidden'); // Oculta el "?"
+        return;
+    }
+
+    try {
+        const res = await fetch(`https://api.themoviedb.org/3/${media_type}/${tmdb_id}?api_key=${TMDB_API_KEY}`);
+        const data = await res.json();
+        if (data.poster_path) {
+            const url = `https://image.tmdb.org/t/p/w92${data.poster_path}`;
+            posterCache[cacheKey] = url;
+            imgElement.src = url;
+            imgElement.classList.remove('hidden');
+            imgElement.nextElementSibling.classList.add('hidden'); // Oculta el "?"
+        }
+    } catch(e) {}
+}
 
 // ==========================================
 // REFERENCIAS DOM
@@ -249,11 +277,19 @@ function renderLists(lists) {
         const titleEscaped = lista.title.replace(/'/g, "\\'");
         const userEscaped = username.replace(/'/g, "\\'");
 
-        // Placeholder para los mini-posters ya que dependemos de un futuro fetch a TMDB
+        // Generar mini-posters asíncronos
         let miniPosters = '';
         if (lista.items && lista.items.length > 0) {
             miniPosters = lista.items.slice(0, 4).map(item => {
-                return `<div class="w-10 h-14 bg-surface rounded overflow-hidden flex-shrink-0 border border-white/5 shadow flex items-center justify-center text-[10px] text-gray-500">?</div>`;
+                const imgId = `mini_${lista.id}_${item.tmdb_id}`;
+                // Disparamos la búsqueda de la imagen en segundo plano
+                setTimeout(() => loadMiniPoster(item.tmdb_id, item.media_type, imgId), 50);
+                
+                return `
+                <div class="w-10 h-14 bg-darker rounded overflow-hidden flex-shrink-0 border border-white/5 shadow relative flex items-center justify-center">
+                    <img id="${imgId}" src="" class="w-full h-full object-cover hidden absolute inset-0 z-10" alt="Poster">
+                    <span class="text-[10px] text-gray-600 relative z-0">?</span>
+                </div>`;
             }).join('');
         } else {
             miniPosters = `<span class="text-xs text-gray-500 italic">Sin elementos aún</span>`;
@@ -449,9 +485,10 @@ async function openMovieDetailModal(tmdbId, mediaType, title, posterUrl, overvie
     if (!movieDetailModal) return;
     movieDetailModal.classList.remove('hidden');
     
-    document.getElementById('modalMovieTitle').innerText = title;
+   // Inyectar datos básicas mientras carga el resto
+    document.getElementById('modalMovieTitle').textContent = title;
     document.getElementById('modalMoviePoster').src = posterUrl;
-    document.getElementById('modalMovieOverview').innerText = overview;
+    document.getElementById('modalMovieOverview').textContent = overview || 'Sin sinopsis disponible en español.';
     
     const reviewsContainer = document.getElementById('modalReviewsContainer');
     if (reviewsContainer) reviewsContainer.innerHTML = '<p class="text-gray-500 text-xs animate-pulse">Cargando reseñas...</p>';
@@ -748,4 +785,49 @@ function stopHeroInterval() {
         clearInterval(heroInterval);
         heroInterval = null;
     }
+}
+// ==========================================
+// PERFIL DE USUARIO
+// ==========================================
+async function openProfile() {
+    const profileModal = document.getElementById('profileModal');
+    if (!profileModal) return;
+    
+    document.getElementById('profileUsernameDisplay').innerText = localStorage.getItem('pelist_user');
+    profileModal.classList.remove('hidden');
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=get_profile`);
+        const data = await res.json();
+        
+        document.getElementById('profileAvatarInput').value = data.avatar_url || '';
+        document.getElementById('profileBioInput').value = data.bio || '';
+        document.getElementById('profileAvatarPreview').src = data.avatar_url || 'https://via.placeholder.com/100?text=+';
+    } catch (e) {
+        console.error("Error cargando perfil");
+    }
+}
+
+if (document.getElementById('profileForm')) {
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const avatar_url = document.getElementById('profileAvatarInput').value.trim();
+        const bio = document.getElementById('profileBioInput').value.trim();
+
+        try {
+            const res = await fetchWithAuth(`${MI_API_URL}?action=update_profile`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ avatar_url, bio })
+            });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('profileAvatarPreview').src = avatar_url || 'https://via.placeholder.com/100?text=+';
+                alert('Perfil actualizado correctamente.');
+                document.getElementById('profileModal').classList.add('hidden');
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    });
 }

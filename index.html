@@ -236,7 +236,35 @@
             </form>
         </div>
     </div>
+<!-- Modal: Perfil de Usuario -->
+    <div id="profileModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center hidden p-4">
+        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-md p-8 shadow-2xl relative">
+            <button onclick="document.getElementById('profileModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-500 hover:text-white">&times;</button>
+            <h2 class="text-2xl font-bold text-white mb-6">Mi Perfil</h2>
+            
+            <div class="flex items-center gap-4 mb-6">
+                <img id="profileAvatarPreview" src="https://via.placeholder.com/100?text=+" class="w-20 h-20 rounded-full object-cover border-2 border-brand">
+                <div>
+                    <h3 id="profileUsernameDisplay" class="text-xl font-bold text-white"></h3>
+                    <p class="text-xs text-brand uppercase tracking-wider">Miembro de PELIST.</p>
+                </div><span id="userDisplay" onclick="openProfile()" class="text-sm font-bold text-brand cursor-pointer hover:underline hidden"></span>
+            </div>
 
+            <form id="profileForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs uppercase text-gray-400 mb-2">URL Foto de Perfil</label>
+                    <input type="text" id="profileAvatarInput" placeholder="https://ejemplo.com/mifoto.jpg" class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-brand">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase text-gray-400 mb-2">Sobre mi</label>
+                    <textarea id="profileBioInput" rows="3" placeholder="Amante del cine independiente..." class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-brand"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-lg transition-colors">
+                    Guardar Cambios
+                </button>
+            </form>
+        </div>
+    </div>
     <!-- Modal: Autenticación (Login/Registro) -->
     <div id="authModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
         <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-sm p-8 shadow-2xl relative">
@@ -261,5 +289,10 @@
     </div>
 
     <script src="js/app.js"></script>
+    <!-- Footer -->
+        <footer class="mt-20 pt-8 border-t border-white/10 text-center text-sm text-gray-500">
+            <p>&copy; 2026 PELIST. Todos los derechos reservados.</p>
+            <p class="mt-1 text-xs">Descubre, guarda y comparte.</p>
+        </footer>
 </body>
 </html>
