@@ -7,6 +7,7 @@ let currentSelectedMovie = null;
 let isRegistering = false;
 let isNewListPrivate = false;
 let allLists = [];
+let currentTab = 'public'; // Puede ser 'public' o 'private'
 
 // Referencias DOM
 const dashboardView = document.getElementById('dashboardView');
@@ -21,6 +22,10 @@ const searchInput = document.getElementById('searchInput');
 const searchResults = document.getElementById('searchResults');
 const searchListsInput = document.getElementById('searchListsInput');
 const newListTitleInput = document.getElementById('newListTitleInput');
+const globalSearchInput = document.getElementById('globalSearchInput');
+const globalSearchResults = document.getElementById('globalSearchResults');
+const btnTabPublicas = document.getElementById('btnTabPublicas');
+const btnTabPrivadas = document.getElementById('btnTabPrivadas');
 
 // Elementos de Auth
 const authForm = document.getElementById('authForm');
@@ -52,10 +57,16 @@ function updateHeaderUI() {
         userDisplay.classList.remove('hidden');
         btnLogout.classList.remove('hidden');
         btnLoginNav.classList.add('hidden');
+        // Mostramos la pestaña de privadas porque está logueado
+        if (btnTabPrivadas) btnTabPrivadas.classList.remove('hidden');
     } else {
         userDisplay.classList.add('hidden');
         btnLogout.classList.add('hidden');
         btnLoginNav.classList.remove('hidden');
+        // Ocultamos la pestaña de privadas porque es un invitado
+        if (btnTabPrivadas) btnTabPrivadas.classList.add('hidden');
+        // Si cierra sesión, forzamos a que vuelva a ver las públicas
+        setTab('public');
     }
 }
 
@@ -376,6 +387,8 @@ function renderLists(listas) {
 
 // Cargar Dashboard
 async function loadDashboard() {
+    globalSearchInput.value = '';
+    globalSearchResults.classList.add('hidden');
     listView.classList.add('hidden');
     movieDetailModal.classList.add('hidden');
     searchModal.classList.add('hidden');
@@ -390,18 +403,61 @@ async function loadDashboard() {
         const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
         const res = await fetch(`${MI_API_URL}?action=get_lists`, { headers });
         allLists = await res.json();
-        renderLists(allLists);
+        applyFiltersAndRender();
     } catch (e) {
         listsContainer.innerHTML = '<p class="text-red-500 col-span-full text-center py-10">Error al sincronizar con el servidor.</p>';
     }
 }
 
+// Función maestra para aplicar filtros (Pestañas + Buscador de texto)
+function applyFiltersAndRender() {
+    const query = searchListsInput.value.toLowerCase();
+    const currentUsername = localStorage.getItem('pelist_user');
+
+    let listasFiltradas = allLists.filter(lista => {
+        // 1. Filtrar por pestaña (Pública o Privada)
+        let pasaFiltroPestana = false;
+        if (currentTab === 'public') {
+            pasaFiltroPestana = (lista.is_private == 0 || lista.is_private === false);
+        } else if (currentTab === 'private') {
+            pasaFiltroPestana = (lista.is_private == 1 || lista.is_private === true) && (lista.username === currentUsername);
+        }
+
+        // 2. Filtrar por texto del buscador
+        let pasaFiltroTexto = lista.title.toLowerCase().includes(query);
+
+        return pasaFiltroPestana && pasaFiltroTexto;
+    });
+
+    renderLists(listasFiltradas);
+}
+
 // Buscador local de listas
-searchListsInput.addEventListener('input', (e) => {
-    const query = e.target.value.toLowerCase();
-    const filtradas = allLists.filter(lista => lista.title.toLowerCase().includes(query));
-    renderLists(filtradas);
+searchListsInput.addEventListener('input', applyFiltersAndRender);
+
+// Cambiar a pestaña Públicas
+btnTabPublicas.addEventListener('click', () => {
+    setTab('public');
+    applyFiltersAndRender();
 });
+
+// Cambiar a pestaña Privadas
+btnTabPrivadas.addEventListener('click', () => {
+    setTab('private');
+    applyFiltersAndRender();
+});
+
+// Función para cambiar los estilos visuales de los botones
+function setTab(tab) {
+    currentTab = tab;
+    if (tab === 'public') {
+        btnTabPublicas.className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand";
+        btnTabPrivadas.className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30";
+    } else {
+        btnTabPrivadas.className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand";
+        btnTabPublicas.className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30";
+    }
+}
 
 // Abrir Lista y Detalle
 async function openList(id, title, ownerUsername) {
@@ -737,3 +793,150 @@ async function addMovieToList(tmdb_id, media_type, buttonElement) {
         console.error(e);
     }
 }
+// ==========================================
+// LÓGICA DEL BUSCADOR GLOBAL GIGANTE
+// ==========================================
+let globalSearchTimeout;
+
+globalSearchInput.addEventListener('input', (e) => {
+    clearTimeout(globalSearchTimeout);
+    const query = e.target.value.trim();
+    
+    if (query.length < 2) {
+        globalSearchResults.classList.add('hidden');
+        return;
+    }
+    
+    globalSearchResults.classList.remove('hidden');
+    globalSearchResults.innerHTML = '<div class="p-8 text-center text-gray-500 animate-pulse">Buscando en TMDB...</div>';
+    
+    globalSearchTimeout = setTimeout(async () => {
+        try {
+            // Buscamos en TMDB
+            const urlTv = `https://api.themoviedb.org/3/search/tv?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=true`;
+            const urlMovie = `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=true`;
+
+            const [resTv, resMovie] = await Promise.all([fetch(urlTv), fetch(urlMovie)]);
+            const dataTv = await resTv.json();
+            const dataMovie = await resMovie.json();
+
+            const mapResultados = new Map();
+            if (dataTv.results) dataTv.results.forEach(item => mapResultados.set(`tv_${item.id}`, { ...item, media_type: 'tv' }));
+            if (dataMovie.results) dataMovie.results.forEach(item => mapResultados.set(`movie_${item.id}`, { ...item, media_type: 'movie' }));
+
+            const listaResultados = Array.from(mapResultados.values())
+                .sort((a, b) => b.popularity - a.popularity) // Ordenar por popularidad
+                .slice(0, 10); // Mostrar los 10 mejores resultados
+
+            if (listaResultados.length === 0) {
+                globalSearchResults.innerHTML = '<div class="p-8 text-center text-gray-500">No se encontraron películas ni series.</div>';
+                return;
+            }
+
+            // Filtrar mis listas (las que he creado yo) para el desplegable
+            const currentUsername = localStorage.getItem('pelist_user');
+            const misListas = allLists.filter(l => l.username === currentUsername);
+            let opcionesListas = '<option value="">Selecciona tu lista...</option>';
+            misListas.forEach(l => {
+                opcionesListas += `<option value="${l.id}">${l.title}</option>`;
+            });
+
+            globalSearchResults.innerHTML = listaResultados.map(item => {
+                const titulo = item.title || item.name;
+                const año = (item.release_date || item.first_air_date || '').split('-')[0];
+                const imagen = item.poster_path ? `https://image.tmdb.org/t/p/w154${item.poster_path}` : 'https://via.placeholder.com/154x231?text=Sin+Imagen';
+                const esSerie = item.media_type === 'tv';
+                const sinopsis = item.overview ? (item.overview.substring(0, 120) + '...') : 'No hay sinopsis disponible en TMDB.';
+                const nota = item.vote_average ? item.vote_average.toFixed(1) : 'N/A';
+                
+                return `
+                <div class="flex flex-col sm:flex-row gap-4 p-4 hover:bg-white/5 transition-colors">
+                    <!-- Póster -->
+                    <div class="w-24 h-36 bg-darker rounded shadow-lg overflow-hidden flex-shrink-0">
+                        <img src="${imagen}" class="w-full h-full object-cover" alt="${titulo}">
+                    </div>
+                    
+                    <!-- Información -->
+                    <div class="flex-grow flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="font-bold text-lg text-white">${titulo} <span class="text-gray-500 font-normal text-sm">(${año})</span></h4>
+                                <span class="bg-yellow-500/10 text-yellow-400 border border-yellow-500/30 text-[10px] font-bold px-2 py-1 rounded whitespace-nowrap">⭐ ${nota}</span>
+                            </div>
+                            <span class="text-[10px] tracking-widest uppercase ${esSerie ? 'text-blue-400' : 'text-brand'} font-bold">${esSerie ? 'Serie' : 'Película'}</span>
+                            <p class="text-sm text-gray-400 mt-2 leading-relaxed">${sinopsis}</p>
+                        </div>
+                        
+                        <!-- Acciones -->
+                        <div class="mt-4 flex items-center gap-2">
+                            ${currentUsername ? `
+                                <select id="select_global_${item.id}" class="bg-darker border border-white/10 text-white text-xs rounded-lg px-2 py-2 outline-none focus:border-brand flex-grow max-w-[250px]">
+                                    ${opcionesListas}
+                                </select>
+                                <button onclick="addFromGlobal(${item.id}, '${item.media_type}', this)" class="bg-white/10 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap">
+                                    + Añadir
+                                </button>
+                            ` : `
+                                <span class="text-xs text-brand font-semibold italic">Inicia sesión para agregar a tus listas.</span>
+                            `}
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        } catch (err) {
+            globalSearchResults.innerHTML = '<div class="p-8 text-center text-red-400">Error al conectar con TMDB.</div>';
+        }
+    }, 500);
+});
+
+// Función para guardar directamente desde el buscador global
+async function addFromGlobal(tmdb_id, media_type, btnElement) {
+    const selectElement = document.getElementById(`select_global_${tmdb_id}`);
+    const list_id = selectElement.value;
+
+    if (!list_id) {
+        alert("Por favor, selecciona a qué lista quieres agregarlo.");
+        return;
+    }
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=add_item`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: parseInt(list_id), tmdb_id, media_type })
+        }, true);
+        
+        const data = await res.json();
+        
+        if (!data.success) {
+            if (data.error === 'duplicate') alert('¡Este título ya está en esa lista!');
+            else alert(data.error || 'No tienes permisos.');
+            return; 
+        }
+        
+        // Feedback visual de éxito
+        btnElement.innerHTML = '&#10003; Añadido';
+        btnElement.classList.remove('bg-white/10', 'hover:bg-brand');
+        btnElement.classList.add('bg-emerald-600', 'cursor-default');
+        btnElement.disabled = true;
+
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+// Cerrar resultados globales si hacemos clic fuera de la barra
+document.addEventListener('click', (e) => {
+    if (!globalSearchInput.contains(e.target) && !globalSearchResults.contains(e.target)) {
+        globalSearchResults.classList.add('hidden');
+    }
+});
+
+// Volver a abrir resultados si hacemos clic en la barra y hay texto
+globalSearchInput.addEventListener('focus', () => {
+    if (globalSearchInput.value.trim().length >= 2) {
+        globalSearchResults.classList.remove('hidden');
+    }
+});
+// ==========================================

@@ -61,6 +61,18 @@
                     <p class="text-gray-400 text-base md:text-lg font-light leading-relaxed">Explora colecciones armadas por la comunidad, guarda tus títulos favoritos y organiza tus maratones en un solo lugar.</p>
                 </div>
             </div>
+            <!-- BUSCADOR GLOBAL GIGANTE -->
+            <div class="mb-12 relative z-30">
+                <div class="bg-darker border-2 border-white/10 rounded-2xl p-2 flex items-center shadow-2xl focus-within:border-brand transition-colors">
+                    <span class="pl-4 text-2xl">🔍</span>
+                    <input type="text" id="globalSearchInput" placeholder="Busca cualquier película o serie en TMDB para ver detalles o agregarla..." class="w-full bg-transparent text-white text-lg md:text-xl px-4 py-4 outline-none placeholder-gray-500">
+                </div>
+                
+                <!-- Contenedor de Resultados del Buscador Global -->
+                <div id="globalSearchResults" class="absolute top-full left-0 w-full bg-surface border border-white/10 rounded-xl mt-2 shadow-[0_10px_40px_rgba(0,0,0,0.8)] max-h-[70vh] overflow-y-auto hidden flex-col divide-y divide-white/5 z-50">
+                    <!-- Aquí se inyectarán los resultados de JS -->
+                </div>
+            </div>
 
             <!-- Sección de Exploración y Buscador -->
             <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4 border-b border-white/10 pb-6">
@@ -72,7 +84,15 @@
                     <input type="text" id="searchListsInput" placeholder="Buscar listas por nombre..." class="w-full bg-surface border border-white/10 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-brand transition-colors placeholder-gray-500 shadow-inner">
                 </div>
             </div>
-
+<!-- Filtros de Listas (Públicas / Privadas) -->
+            <div class="flex items-center gap-3 mb-6" id="listFiltersContainer">
+                <button id="btnTabPublicas" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand">
+                    🌐 Listas Públicas
+                </button>
+                <button id="btnTabPrivadas" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white hidden cursor-pointer hover:border-white/30">
+                    🔒 Mis Listas Privadas
+                </button>
+            </div>
             <!-- Grid de Listas -->
             <div id="listsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-12"></div>
         </main>
