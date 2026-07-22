@@ -68,22 +68,28 @@
                     <p class="text-gray-400 text-sm leading-relaxed">Explora colecciones armadas por la comunidad, busca títulos, calcula los tiempos de tus maratones y organiza tus listas en un solo lugar.</p>
                 </div>
                 <!-- Tarjeta de Tendencia Destacada -->
-                <div id="heroTrendingCard" class="w-full md:w-80 bg-darker/80 border border-white/10 rounded-2xl p-4 shadow-xl relative z-10 flex flex-col justify-between overflow-hidden group">
-                    <div class="absolute inset-0 z-0 opacity-40 group-hover:scale-105 transition-transform duration-700">
-                        <img id="heroBackdrop" src="" class="w-full h-full object-cover" alt="Tendencia">
-                        <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-transparent"></div>
-                    </div>
-                    <div class="relative z-10">
-                        <span id="heroMediaType" class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">Tendencia</span>
-                    </div>
-                    <div class="relative z-10 mt-20">
-                        <div class="flex items-center justify-between gap-2 mb-1">
-                            <h4 id="heroTitle" class="text-white font-bold text-lg truncate">Cargando...</h4>
-                            <span id="heroRating" class="text-xs bg-yellow-500/20 text-yellow-400 font-bold px-2 py-0.5 rounded border border-yellow-500/30">★ 0.0</span>
-                        </div>
-                        <p id="heroOverview" class="text-xs text-gray-300 line-clamp-2 leading-relaxed">...</p>
-                    </div>
-                </div>
+                <!-- Tarjeta de Tendencia Destacada con Flechas -->
+<div id="heroTrendingCard" class="w-full md:w-96 bg-darker/80 border border-white/10 rounded-2xl p-4 shadow-xl relative z-10 flex flex-col justify-between overflow-hidden group">
+    
+    <!-- FLECHAS DE NAVEGACIÓN -->
+    <button onclick="prevTrending(event)" class="absolute left-2 top-1/2 -translate-y-1/2 z-20 bg-black/60 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer opacity-0 group-hover:opacity-100">&larr;</button>
+    <button onclick="nextTrending(event)" class="absolute right-2 top-1/2 -translate-y-1/2 z-20 bg-black/60 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer opacity-0 group-hover:opacity-100">&rarr;</button>
+
+    <div class="absolute inset-0 z-0 opacity-40 group-hover:scale-105 transition-transform duration-700">
+        <img id="heroBackdrop" src="" class="w-full h-full object-cover" alt="Tendencia">
+        <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-transparent"></div>
+    </div>
+    <div class="relative z-10">
+        <span id="heroMediaType" class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">Tendencia</span>
+    </div>
+    <div class="relative z-10 mt-16">
+        <div class="flex items-center justify-between gap-2 mb-1">
+            <h4 id="heroTitle" class="text-white font-bold text-lg truncate">Cargando...</h4>
+            <span id="heroRating" class="text-xs bg-yellow-500/20 text-yellow-400 font-bold px-2 py-0.5 rounded border border-yellow-500/30">★ 0.0</span>
+        </div>
+        <p id="heroOverview" class="text-xs text-gray-300 line-clamp-2 leading-relaxed">...</p>
+    </div>
+</div>
             </div>
 
             <!-- Barra de búsqueda principal -->

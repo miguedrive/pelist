@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadDashboard();
     setupEventListeners();
     checkUrlInviteParam();
+    loadHeroTrending();
 });
 
 function setupEventListeners() {
@@ -918,4 +919,54 @@ async function deleteCurrentList() {
         console.error(e);
         alert('Error de conexión.');
     }
+}
+// ==========================================
+// CARRUSEL DE TENDENCIAS EN HERO
+// ==========================================
+let trendingItems = [];
+let currentTrendingIndex = 0;
+
+async function loadHeroTrending() {
+    try {
+        const res = await fetch(`https://api.themoviedb.org/3/trending/all/day?api_key=${TMDB_API_KEY}&language=es-ES`);
+        const data = await res.json();
+        if (data.results && data.results.length > 0) {
+            trendingItems = data.results.filter(item => item.backdrop_path);
+            currentTrendingIndex = 0;
+            updateHeroCard();
+        }
+    } catch (e) {
+        console.error("Error cargando tendencias", e);
+    }
+}
+
+function updateHeroCard() {
+    if (trendingItems.length === 0) return;
+    const item = trendingItems[currentTrendingIndex];
+    
+    const title = item.title || item.name || 'Sin título';
+    const overview = item.overview || 'Sin sinopsis disponible.';
+    const rating = item.vote_average ? item.vote_average.toFixed(1) : '0.0';
+    const backdrop = `https://image.tmdb.org/t/p/w780${item.backdrop_path}`;
+    const mediaType = item.media_type === 'tv' ? 'Serie' : 'Película';
+
+    document.getElementById('heroTitle').innerText = title;
+    document.getElementById('heroOverview').innerText = overview;
+    document.getElementById('heroRating').innerText = `★ ${rating}`;
+    document.getElementById('heroBackdrop').src = backdrop;
+    document.getElementById('heroMediaType').innerText = mediaType;
+}
+
+function nextTrending(event) {
+    if (event) event.stopPropagation();
+    if (trendingItems.length === 0) return;
+    currentTrendingIndex = (currentTrendingIndex + 1) % trendingItems.length;
+    updateHeroCard();
+}
+
+function prevTrending(event) {
+    if (event) event.stopPropagation();
+    if (trendingItems.length === 0) return;
+    currentTrendingIndex = (currentTrendingIndex - 1 + trendingItems.length) % trendingItems.length;
+    updateHeroCard();
 }
