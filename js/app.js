@@ -387,8 +387,7 @@ function renderLists(listas) {
 
 // Cargar Dashboard
 async function loadDashboard() {
-    globalSearchInput.value = '';
-    globalSearchResults.classList.add('hidden');
+    // 1. Ocultar vistas secundarias
     listView.classList.add('hidden');
     movieDetailModal.classList.add('hidden');
     searchModal.classList.add('hidden');
@@ -396,25 +395,41 @@ async function loadDashboard() {
     createListModal.classList.add('hidden');
     dashboardView.classList.remove('hidden');
     
+    // 2. Limpiar buscador global
+    if (typeof globalSearchInput !== 'undefined') {
+        globalSearchInput.value = '';
+        globalSearchResults.classList.add('hidden');
+    }
+
+    // 3. Mostrar mensaje de carga
     listsContainer.innerHTML = '<div class="col-span-full py-20 text-center text-gray-500 animate-pulse">Cargando colecciones...</div>';
     
+    // 4. Hacer la petición al servidor
     try {
         const token = localStorage.getItem('pelist_token');
         const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
         const res = await fetch(`${MI_API_URL}?action=get_lists`, { headers });
-
+        
         const data = await res.json();
-
-        // Si data NO es un array (es decir, devolvió un error), detenemos el proceso
+        
+        // Si data NO es un array (ej. devolvió un error de base de datos), detenemos el proceso
         if (!Array.isArray(data)) {
             throw new Error(data.error || 'El servidor no devolvió una lista válida.');
         }
 
         allLists = data;
-        applyFiltersAndRender();
+        
+        // Dependiendo de si ya declaramos applyFiltersAndRender o usamos renderLists directo
+        if (typeof applyFiltersAndRender === 'function') {
+            applyFiltersAndRender();
+        } else {
+            renderLists(allLists);
+        }
+
     } catch (e) {
         listsContainer.innerHTML = `<p class="text-red-500 col-span-full text-center py-10">Error del servidor: ${e.message}</p>`;
     }
+}
 
 // Función maestra para aplicar filtros (Pestañas + Buscador de texto)
 function applyFiltersAndRender() {
