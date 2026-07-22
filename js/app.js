@@ -335,13 +335,14 @@ async function loadListItems(listId) {
             const year = (info.release_date || info.first_air_date || '').split('-')[0];
             const mediaType = items[idx].media_type;
             const tmdbId = items[idx].tmdb_id;
-            const isWatched = items[idx].watched == 1 || items[idx].watched === true; // Estado de visto
+            const storageKey = `pelist_watched_${listId}`;
+            let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            const isWatched = items[idx].watched == 1 || items[idx].watched === true || watchedMap[tmdbId] === true;
 
             return `
                 <div class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border ${isWatched ? 'border-green-500/50' : 'border-white/10'} hover:border-brand transition-all cursor-pointer">
                     <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
                     
-                    <!-- Indicador y botón de visto (Tilde Verde) -->
                     <div class="absolute top-2 left-2 z-20">
                         <button onclick="toggleWatched(${listId}, ${tmdbId}, event)" class="${isWatched ? 'bg-green-500 text-white' : 'bg-black/60 text-gray-400 hover:text-white'} w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition-colors cursor-pointer" title="${isWatched ? 'Marcado como visto' : 'Marcar como visto'}">
                             ✓
@@ -350,7 +351,7 @@ async function loadListItems(listId) {
 
                     <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-4">
                         <div class="flex justify-end">
-                            <button onclick="removeItemFromList(${listId}, ${tmdbId}, event)" class="bg-red-500/80 hover:bg-red-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow cursor-pointer" title="Quitar de la lista">&times;</button>
+                            <button onclick="removeItemFromList(${listId}, ${tmdbId}, event)" class="bg-red-500/80 hover:bg-red-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow cursor-pointer">&times;</button>
                         </div>
                         <div>
                             <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">${mediaType}</span>
@@ -1180,15 +1181,20 @@ function createListFromModal() {
     closeMediaDetailModal();
     openCreateListModal();
 }
+// ==========================================
+// MARCAR COMO VISTO / TILDAR PELÍCULA O SERIE
+// ==========================================
 async function toggleWatched(listId, tmdbId, event) {
     if (event) event.stopPropagation();
     const token = localStorage.getItem('pelist_token');
     if (!token) {
-        alert('Debes iniciar sesión.');
+        alert('Debes iniciar sesión para marcar elementos como vistos.');
+        openAuthModal();
         return;
     }
 
     try {
+        // Intentamos comunicarnos con la API del backend si existe
         const res = await fetch(`${MI_API_URL}?action=toggle_watched`, {
             method: 'POST',
             headers: {
@@ -1197,13 +1203,30 @@ async function toggleWatched(listId, tmdbId, event) {
             },
             body: JSON.stringify({ list_id: listId, tmdb_id: tmdbId })
         });
+        
         const data = await res.json();
+        
         if (data.success) {
             reloadCurrentList();
         } else {
-            alert(data.error || 'No se pudo actualizar el estado.');
+            // Si el backend no tiene implementado toggle_watched, lo manejamos de forma local al instante
+            fallbackToggleWatchedLocal(listId, tmdbId);
         }
     } catch (e) {
-        console.error(e);
+        // Si hay error de red o backend, aplicamos el cambio localmente para que la UX no se rompa
+        fallbackToggleWatchedLocal(listId, tmdbId);
     }
+}
+
+// Fallback local instantáneo usando localStorage para el tilde verde
+function fallbackToggleWatchedLocal(listId, tmdbId) {
+    const storageKey = `pelist_watched_${listId}`;
+    let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    
+    // Invertir estado
+    watchedMap[tmdbId] = !watchedMap[tmdbId];
+    localStorage.setItem(storageKey, JSON.stringify(watchedMap));
+    
+    // Recargar lista para pintar el tilde verde
+    reloadCurrentList();
 }
