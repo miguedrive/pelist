@@ -999,53 +999,107 @@ globalSearchInput.addEventListener('focus', () => {
 // ==========================================
 let heroInterval = null;
 
+// ==========================================
+// CARRUSEL INTERACTIVO CON FLECHAS Y MODAL (TMDB)
+// ==========================================
+let heroItems = [];
+let currentHeroIndex = 0;
+let heroInterval = null;
+
 async function initHeroCarousel() {
     const container = document.getElementById('heroCarouselContainer');
-    if (!container) return;
+    const wrapper = document.getElementById('heroCarouselWrapper');
+    if (!container || !wrapper) return;
 
     try {
         const res = await fetch(`https://api.themoviedb.org/3/trending/all/week?api_key=${TMDB_API_KEY}&language=es-ES`);
         const data = await res.json();
-        
+
         if (!data.results || data.results.length === 0) return;
 
-        // Tomamos los primeros 5 elementos con backdrop (imagen horizontal)
-        const items = data.results.filter(item => item.backdrop_path).slice(0, 5);
-        if (items.length === 0) return;
+        // Guardamos los ítems globales que tengan backdrop
+        heroItems = data.results.filter(item => item.backdrop_path).slice(0, 6);
+        if (heroItems.length === 0) return;
 
-        let currentIndex = 0;
+        currentHeroIndex = 0;
+        renderHeroSlide();
+        startHeroInterval();
 
-        function renderSlide() {
-            const item = items[currentIndex];
-            const title = item.title || item.name;
-            const backdrop = `https://image.tmdb.org/t/p/w780${item.backdrop_path}`;
-            const overview = item.overview ? (item.overview.substring(0, 90) + '...') : '';
-            const nota = item.vote_average ? item.vote_average.toFixed(1) : 'N/A';
-            const mediaType = item.media_type === 'tv' ? 'Serie' : 'Película';
-
-            container.innerHTML = `
-                <div class="absolute inset-0 transition-opacity duration-1000">
-                    <img src="${backdrop}" class="w-full h-full object-cover opacity-40 group-hover:scale-105 transition-transform duration-700" alt="${title}">
-                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-transparent"></div>
-                    
-                    <div class="absolute bottom-0 left-0 right-0 p-4 flex flex-col justify-end">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] uppercase font-bold text-brand tracking-wider">Tendencia • ${mediaType}</span>
-                            <span class="bg-yellow-500/20 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded border border-yellow-500/30">⭐ ${nota}</span>
-                        </div>
-                        <h4 class="text-white font-bold text-base truncate">${title}</h4>
-                        <p class="text-gray-400 text-xs mt-1 line-clamp-1">${overview}</p>
-                    </div>
-                </div>
-            `;
-            currentIndex = (currentIndex + 1) % items.length;
-        }
-
-        renderSlide();
-        if (heroInterval) clearInterval(heroInterval);
-        heroInterval = setInterval(renderSlide, 4500); // Cambia cada 4.5 segundos
+        // Pausar rotación automática cuando el mouse está encima
+        wrapper.addEventListener('mouseenter', stopHeroInterval);
+        wrapper.addEventListener('mouseleave', startHeroInterval);
 
     } catch (e) {
         container.innerHTML = `<div class="text-gray-600 text-xs text-center">No se pudieron cargar tendencias.</div>`;
     }
 }
+
+function renderHeroSlide() {
+    const container = document.getElementById('heroCarouselContainer');
+    if (!container || heroItems.length === 0) return;
+
+    const item = heroItems[currentHeroIndex];
+    const title = item.title || item.name;
+    const backdrop = `https://image.tmdb.org/t/p/w780${item.backdrop_path}`;
+    const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
+    const overview = item.overview || 'Sin sinopsis disponible.';
+    const nota = item.vote_average ? item.vote_average.toFixed(1) : 'N/A';
+    const mediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+    const mediaLabel = item.media_type === 'tv' ? 'Serie' : 'Película';
+
+    const titleEscaped = title.replace(/'/g, "\\'");
+    const overviewEscaped = overview.replace(/'/g, "\\'").substring(0, 150) + '...';
+
+    // Al hacer clic en el slide, abrimos el modal de detalle existente
+    container.onclick = () => {
+        openMovieDetailModal(item.id, mediaType, titleEscaped, poster, overviewEscaped);
+    };
+
+    container.innerHTML = `
+        <div class="absolute inset-0 transition-opacity duration-700">
+            <img src="${backdrop}" class="w-full h-full object-cover opacity-40 hover:opacity-50 transition-opacity" alt="${title}">
+            <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-transparent"></div>
+
+            <div class="absolute bottom-0 left-0 right-0 p-4 flex flex-col justify-end pointer-events-none">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] uppercase font-bold text-brand tracking-wider">Tendencia • ${mediaLabel}</span>
+                    <span class="bg-yellow-500/20 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded border border-yellow-500/30">⭐ ${nota}</span>
+                </div>
+                <h4 class="text-white font-bold text-base truncate pointer-events-auto hover:text-brand transition-colors">${title}</h4>
+                <p class="text-gray-400 text-xs mt-1 line-clamp-1">${overview}</p>
+            </div>
+        </div>
+    `;
+}
+
+function nextHeroSlide(e) {
+    e.stopPropagation();
+    if (heroItems.length === 0) return;
+    currentHeroIndex = (currentHeroIndex + 1) % heroItems.length;
+    renderHeroSlide();
+}
+
+function prevHeroSlide(e) {
+    e.stopPropagation();
+    if (heroItems.length === 0) return;
+    currentHeroIndex = (currentHeroIndex - 1 + heroItems.length) % heroItems.length;
+    renderHeroSlide();
+}
+
+function startHeroInterval() {
+    stopHeroInterval();
+    heroInterval = setInterval(() => {
+        if (heroItems.length > 0) {
+            currentHeroIndex = (currentHeroIndex + 1) % heroItems.length;
+            renderHeroSlide();
+        }
+    }, 5000);
+}
+
+function stopHeroInterval() {
+    if (heroInterval) {
+        clearInterval(heroInterval);
+        heroInterval = null;
+    }
+}
+// ==========================================

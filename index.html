@@ -63,12 +63,22 @@
                     <p class="text-gray-400 text-sm md:text-base font-light leading-relaxed">Explora colecciones armadas por la comunidad, busca títulos y organiza tus maratones en un solo lugar.</p>
                 </div>
 
-                <!-- Carrusel / Mini Banner Dinámico (Trending TMDB) -->
-                <div class="relative z-10 w-full lg:w-96 h-52 bg-darker rounded-xl overflow-hidden border border-white/10 shadow-2xl flex-shrink-0 group">
-                    <div id="heroCarouselContainer" class="w-full h-full relative flex items-center justify-center">
-                        <div class="text-gray-500 text-xs animate-pulse">Cargando destacados...</div>
-                    </div>
-                </div>
+               <!-- Carrusel / Mini Banner Dinámico con Flechas -->
+             <div class="relative z-10 w-full lg:w-96 h-52 bg-darker rounded-xl overflow-hidden border border-white/10 shadow-2xl flex-shrink-0 group" id="heroCarouselWrapper">
+                 <div id="heroCarouselContainer" class="w-full h-full relative flex items-center justify-center cursor-pointer">
+                     <div class="text-gray-500 text-xs animate-pulse">Cargando destacados...</div>
+                 </div>
+
+                 <!-- Flecha Izquierda -->
+                 <button onclick="prevHeroSlide(event)" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer text-sm font-bold shadow-lg">
+                     &larr;
+                 </button>
+
+                 <!-- Flecha Derecha -->
+                 <button onclick="nextHeroSlide(event)" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer text-sm font-bold shadow-lg">
+                     &rarr;
+                 </button>
+             </div>
             </div>
             <!-- BUSCADOR GLOBAL GIGANTE -->
             <div class="mb-12 relative z-30">
