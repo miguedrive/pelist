@@ -898,9 +898,13 @@ async function deleteCurrentList() {
     if (!confirm('¿Estás seguro de eliminar por completo esta colección?')) return;
 
     try {
+        const token = localStorage.getItem('pelist_token');
         const res = await fetch(`${MI_API_URL}?action=delete_list`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}` 
+            },
             body: JSON.stringify({ list_id: currentActiveListId })
         });
         const data = await res.json();
@@ -912,5 +916,6 @@ async function deleteCurrentList() {
         }
     } catch (e) {
         console.error(e);
+        alert('Error de conexión.');
     }
 }
