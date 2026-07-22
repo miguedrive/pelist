@@ -485,7 +485,6 @@ function setTab(tab) {
     }
 }
 
-// Abrir Lista y Detalle
 async function openList(id, title, ownerUsername) {
     currentListId = id;
     currentListOwner = ownerUsername;
@@ -508,56 +507,76 @@ async function openList(id, title, ownerUsername) {
 
     moviesContainer.innerHTML = '<div class="col-span-full py-20 text-center text-gray-500 animate-pulse">Sincronizando base de datos...</div>';
     
-    const [resItems, watchedRes] = await Promise.all([
-        fetch(`${MI_API_URL}?action=get_items&list_id=${id}`),
-        token ? fetchWithAuth(`${MI_API_URL}?action=get_watched`).then(r => r.json()).catch(() => []) : Promise.resolve([])
-    ]);
+    try {
+        // 1. Pedir los ítems de la lista
+        const resItems = await fetch(`${MI_API_URL}?action=get_items&list_id=${id}`);
+        const items = await resItems.json();
+        
+        if (!Array.isArray(items)) {
+            throw new Error(items.error || 'Error al obtener los ítems de la lista.');
+        }
 
-    const items = await resItems.json();
-    const watchedSet = new Set(watchedRes.map(w => `${w.media_type}_${w.tmdb_id}`));
-    
-    if (items.length === 0) {
-        moviesContainer.innerHTML = `
-            <div class="col-span-full py-20 flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-xl">
-                <p class="text-gray-400 mb-4 text-lg">Esta colección está vacía.</p>
-            </div>`;
-        return;
-    }
-    
-    const promesasTMDB = items.map(item => 
-        fetch(`https://api.themoviedb.org/3/${item.media_type}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`)
-        .then(res => res.json())
-        .catch(() => null)
-    );
-    
-    const detallesTMDB = await Promise.all(promesasTMDB);
-    
-    moviesContainer.innerHTML = detallesTMDB.map(info => {
-        if (!info) return '';
-        const mediaType = info.name ? 'tv' : 'movie';
-        const isWatched = watchedSet.has(`${mediaType}_${info.id}`);
-        const movieTitleEscaped = (info.title || info.name).replace(/'/g, "\\'");
-        const posterUrl = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
-        const overviewEscaped = (info.overview || 'Sin sinopsis disponible.').replace(/'/g, "\\'");
+        // 2. Pedir los vistos solo si hay token, asegurando que devuelva un array seguro
+        let watchedSet = new Set();
+        if (token) {
+            try {
+                const watchedRes = await fetchWithAuth(`${MI_API_URL}?action=get_watched`);
+                const watchedData = await watchedRes.json();
+                if (Array.isArray(watchedData)) {
+                    watchedSet = new Set(watchedData.map(w => `${w.media_type}_${w.tmdb_id}`));
+                }
+            } catch (err) {
+                // Si falla el token, simplemente no marcamos nada como visto pero dejamos cargar la lista
+                console.warn('No se pudieron cargar los marcados como vistos.');
+            }
+        }
+        
+        if (items.length === 0) {
+            moviesContainer.innerHTML = `
+                <div class="col-span-full py-20 flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-xl">
+                    <p class="text-gray-400 mb-4 text-lg">Esta colección está vacía.</p>
+                </div>`;
+            return;
+        }
+        
+        const promesasTMDB = items.map(item => 
+            fetch(`https://api.themoviedb.org/3/${item.media_type}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`)
+            .then(res => res.json())
+            .catch(() => null)
+        );
+        
+        const detallesTMDB = await Promise.all(promesasTMDB);
+        
+        moviesContainer.innerHTML = detallesTMDB.map(info => {
+            if (!info || !info.id) return '';
+            const mediaType = info.name ? 'tv' : 'movie';
+            const isWatched = watchedSet.has(`${mediaType}_${info.id}`);
+            const movieTitleEscaped = (info.title || info.name).replace(/'/g, "\\'");
+            const posterUrl = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
+            const overviewEscaped = (info.overview || 'Sin sinopsis disponible.').replace(/'/g, "\\'");
 
-        return `
-            <div onclick="openMovieDetailModal(${info.id}, '${mediaType}', '${movieTitleEscaped}', '${posterUrl}', '${overviewEscaped}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer ${isWatched ? 'opacity-60 ring-2 ring-emerald-500/50' : ''}">
-                <img src="${posterUrl}" alt="${info.title || info.name}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
-                
-                <button onclick="toggleWatched(${info.id}, '${mediaType}', event)" title="Marcar como visto" class="absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 z-10 font-bold text-sm cursor-pointer ${isWatched ? 'bg-emerald-600 text-white shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-black/60 hover:bg-emerald-600 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100'}">
-                    &#10003;
-                </button>
+            return `
+                <div onclick="openMovieDetailModal(${info.id}, '${mediaType}', '${movieTitleEscaped}', '${posterUrl}', '${overviewEscaped}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer ${isWatched ? 'opacity-60 ring-2 ring-emerald-500/50' : ''}">
+                    <img src="${posterUrl}" alt="${info.title || info.name}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
+                    
+                    <button onclick="toggleWatched(${info.id}, '${mediaType}', event)" title="Marcar como visto" class="absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 z-10 font-bold text-sm cursor-pointer ${isWatched ? 'bg-emerald-600 text-white shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-black/60 hover:bg-emerald-600 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100'}">
+                        &#10003;
+                    </button>
 
-                <button onclick="removeMovieFromList(${info.id}, event)" title="Quitar de la lista" class="absolute top-2 right-2 bg-black/70 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 font-bold text-lg cursor-pointer">
-                    &times;
-                </button>
+                    <button onclick="removeMovieFromList(${info.id}, event)" title="Quitar de la lista" class="absolute top-2 right-2 bg-black/70 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10 font-bold text-lg cursor-pointer">
+                        &times;
+                    </button>
 
-                <div class="absolute inset-0 flex items-center justify-center p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                    <h4 class="text-white font-bold text-center text-lg drop-shadow-md">${info.title || info.name}</h4>
+                    <div class="absolute inset-0 flex items-center justify-center p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                        <h4 class="text-white font-bold text-center text-lg drop-shadow-md">${info.title || info.name}</h4>
+                    </div>
                 </div>
-            </div>
-        `;
-    }).join('');
+            `;
+        }).join('');
+
+    } catch (e) {
+        moviesContainer.innerHTML = `<p class="text-red-500 col-span-full text-center py-10">Error al cargar la lista: ${e.message}</p>`;
+    }
 }
 
 // Abrir Modal Detalle de Película / Serie y sus Reseñas
