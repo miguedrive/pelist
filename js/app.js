@@ -14,6 +14,7 @@ let globalCommunityLists = [];
 // INICIALIZACIÓN Y EVENTOS
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
+    updateNavUserUI();
     updateHeaderUI();
     loadDashboard();
     setupEventListeners();
@@ -375,28 +376,45 @@ async function loadListItems(listId) {
 // ==========================================
 // ABRIR Y CARGAR PERFIL PÚBLICO DE UN USUARIO
 // ==========================================
+// 1. Corregir función openPublicProfile (soluciona el error de bioEl y gestiona el botón de editar propio)
 async function openPublicProfile(username, event) {
     if (event) event.stopPropagation();
 
     const dashboardView = document.getElementById('dashboardView');
     const listView = document.getElementById('listView');
     const publicProfileView = document.getElementById('publicProfileView');
-    const savedBio = localStorage.getItem(`pelist_bio_${username}`);
-    const savedAvatar = localStorage.getItem(`pelist_avatar_${username}`);
-
-if (bioEl) bioEl.innerText = savedBio || 'Entusiasta del cine y creador de listas en Pelist.';
-if (avatarEl && savedAvatar) avatarEl.src = savedAvatar;
 
     if (dashboardView) dashboardView.classList.add('hidden');
     if (listView) listView.classList.add('hidden');
     if (publicProfileView) publicProfileView.classList.remove('hidden');
 
     const nameEl = document.getElementById('publicUserName');
+    const bioEl = document.getElementById('publicUserBio'); // <-- Variable correctamente definida aquí
+    const avatarEl = document.getElementById('publicUserAvatar');
     const container = document.getElementById('publicUserListsContainer');
     const statListsEl = document.getElementById('statUserListsCount');
     const statItemsEl = document.getElementById('statUserItemsCount');
+    const btnEdit = document.getElementById('btnEditProfileInView');
 
     if (nameEl) nameEl.innerText = username;
+    
+    // Cargar biografía y avatar personalizados si existen
+    const savedBio = localStorage.getItem(`pelist_bio_${username}`);
+    const savedAvatar = localStorage.getItem(`pelist_avatar_${username}`);
+    
+    if (bioEl) bioEl.innerText = savedBio || 'Entusiasta del cine y creador de listas en Pelist.';
+    if (avatarEl && savedAvatar) avatarEl.src = savedAvatar;
+
+    // Mostrar el botón de editar perfil solo si estás viendo tu propio perfil
+    const currentLoggedUser = localStorage.getItem('pelist_user');
+    if (btnEdit) {
+        if (currentLoggedUser === username) {
+            btnEdit.classList.remove('hidden');
+        } else {
+            btnEdit.classList.add('hidden');
+        }
+    }
+
     if (container) container.innerHTML = '<p class="text-xs text-gray-500 py-4">Cargando colecciones del usuario...</p>';
     if (statListsEl) statListsEl.innerText = '...';
     if (statItemsEl) statItemsEl.innerText = '...';
@@ -415,7 +433,6 @@ if (avatarEl && savedAvatar) avatarEl.src = savedAvatar;
                 return;
             }
 
-            // Contar el total de elementos sumando todas sus listas
             let totalItemsCount = 0;
             for (const lista of userLists) {
                 try {
@@ -424,9 +441,7 @@ if (avatarEl && savedAvatar) avatarEl.src = savedAvatar;
                     if (Array.isArray(items)) {
                         totalItemsCount += items.length;
                     }
-                } catch (err) {
-                    // Ignorar errores individuales de items
-                }
+                } catch (err) {}
             }
             if (statItemsEl) statItemsEl.innerText = totalItemsCount;
 
@@ -447,6 +462,22 @@ if (avatarEl && savedAvatar) avatarEl.src = savedAvatar;
         }
     } catch (e) {
         console.error("Error cargando perfil público", e);
+    }
+}
+
+// 2. Función para actualizar la barra superior con el nombre de usuario real
+function updateNavUserUI() {
+    const currentUsername = localStorage.getItem('pelist_user');
+    const nameDisplay = document.getElementById('navUsernameDisplay');
+    const avatarDisplay = document.getElementById('navUserAvatar');
+
+    if (currentUsername) {
+        if (nameDisplay) nameDisplay.innerText = currentUsername;
+        
+        const savedAvatar = localStorage.getItem(`pelist_avatar_${currentUsername}`);
+        if (avatarDisplay && savedAvatar) {
+            avatarDisplay.src = savedAvatar;
+        }
     }
 }
 
@@ -518,6 +549,7 @@ if (authForm) {
                 localStorage.setItem('pelist_user', data.username);
                 closeAuthModal();
                 updateHeaderUI();
+                updateNavUserUI();
                 loadDashboard();
             } else {
                 alert(data.error || 'Ocurrió un error.');
