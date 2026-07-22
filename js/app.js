@@ -1187,31 +1187,48 @@ function createListFromModal() {
 // ==========================================
 // MARCAR COMO VISTO (LOCAL Y AL INSTANTE)
 // ==========================================
+// ==========================================
+// MARCAR COMO VISTO AL INSTANTE (SIN RECARGA VISUAL)
+// ==========================================
 function toggleWatched(listId, tmdbId, event) {
     if (event) event.stopPropagation();
     
     const storageKey = `pelist_watched_${listId}`;
     let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
     
-    // Invertir el estado actual (si era true pasa a false, y viceversa)
-    watchedMap[tmdbId] = !watchedMap[tmdbId];
-    
-    // Guardar en el navegador
-    localStorage.setItem(storageKey, JSON.stringify(watchedMap));
-    
-    // Recargar los elementos de la lista al instante para actualizar el diseño
-    loadListItems(listId);
-}
-
-// Fallback local instantáneo usando localStorage para el tilde verde
-function fallbackToggleWatchedLocal(listId, tmdbId) {
-    const storageKey = `pelist_watched_${listId}`;
-    let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
-    
     // Invertir estado
-    watchedMap[tmdbId] = !watchedMap[tmdbId];
+    const newState = !watchedMap[tmdbId];
+    watchedMap[tmdbId] = newState;
     localStorage.setItem(storageKey, JSON.stringify(watchedMap));
     
-    // Recargar lista para pintar el tilde verde
-    reloadCurrentList();
+    // Buscar la tarjeta actual en el DOM para actualizar sus clases visuales al instante
+    const card = event.currentTarget.closest('.group');
+    if (card) {
+        const btn = event.currentTarget;
+        const yearSpan = card.querySelector('span.text-xs.text-gray-400');
+        
+        if (newState) {
+            // Activar estado visto
+            card.classList.remove('border-white/10');
+            card.classList.add('border-green-500/50');
+            
+            btn.className = "w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition-colors cursor-pointer bg-green-500 text-white";
+            btn.title = "Marcado como visto";
+            
+            if (yearSpan && !yearSpan.innerHTML.includes('Visto')) {
+                yearSpan.innerHTML += ' <span class="text-green-400 font-semibold">• Visto</span>';
+            }
+        } else {
+            // Desactivar estado visto
+            card.classList.remove('border-green-500/50');
+            card.classList.add('border-white/10');
+            
+            btn.className = "w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition-colors cursor-pointer bg-black/60 text-gray-400 hover:text-white";
+            btn.title = "Marcar como visto";
+            
+            if (yearSpan) {
+                yearSpan.innerHTML = yearSpan.innerHTML.replace(' <span class="text-green-400 font-semibold">• Visto</span>', '');
+            }
+        }
+    }
 }
