@@ -153,6 +153,12 @@
                     </button>
                     <h2 id="currentListTitle" class="text-3xl md:text-5xl font-black text-white tracking-tight mb-2"></h2>
                     <p id="listStatsText" class="text-xs text-brand font-bold tracking-wider uppercase"></p>
+                    <div id="listProgressBarContainer" class="flex items-center gap-3 mt-2 hidden">
+                        <div class="w-48 bg-surface border border-white/10 rounded-full h-2.5 overflow-hidden">
+                            <div id="listProgressBarFill" class="bg-green-500 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <span id="listProgressText" class="text-xs text-gray-400 font-semibold">0% visto</span>
+                    </div>
                 </div>
                 
                 <!-- Botones de Acción (Se muestran u ocultan dinámicamente según permisos) -->

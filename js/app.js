@@ -362,7 +362,7 @@ async function loadListItems(listId) {
                 </div>
             `;
         }).join('');
-
+    updateListProgress(listId, items.length);
     } catch (e) {
         console.error("Error cargando items de lista", e);
     }
@@ -1229,6 +1229,46 @@ function toggleWatched(listId, tmdbId, event) {
             if (yearSpan) {
                 yearSpan.innerHTML = yearSpan.innerHTML.replace(' <span class="text-green-400 font-semibold">• Visto</span>', '');
             }
+            
+            // Actualizar barra de progreso al vuelo
+    const totalCards = document.querySelectorAll('#moviesContainer > div').length;
+    updateListProgress(listId, totalCards);
         }
     }
+}
+// ==========================================
+// CALCULAR Y ACTUALIZAR PROGRESO DE VISTA
+// ==========================================
+function updateListProgress(listId, totalItems) {
+    const container = document.getElementById('listProgressBarContainer');
+    const fill = document.getElementById('listProgressBarFill');
+    const text = document.getElementById('listProgressText');
+
+    if (!container || !fill || !text) return;
+
+    if (!totalItems || totalItems === 0) {
+        container.classList.add('hidden');
+        return;
+    }
+
+    const storageKey = `pelist_watched_${listId}`;
+    let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
+
+    // Contar cuántos elementos de esta lista específica están marcados como vistos
+    let watchedCount = 0;
+    // Recorremos las tarjetas actuales en el DOM o el mapa local
+    const cards = document.querySelectorAll('#moviesContainer > div');
+    
+    // Si tenemos elementos en pantalla, contamos cuántos tienen el borde verde de visto
+    cards.forEach(card => {
+        if (card.classList.contains('border-green-500/50')) {
+            watchedCount++;
+        }
+    });
+
+    const percentage = Math.round((watchedCount / totalItems) * 100);
+
+    fill.style.width = `${percentage}%`;
+    text.innerText = `${percentage}% visto (${watchedCount}/${totalItems})`;
+    container.classList.remove('hidden');
 }
