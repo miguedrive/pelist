@@ -127,21 +127,20 @@ async function loadDashboard() {
 }
 
 function filterByTag(tag) {
-    // Actualizar estilos visuales de los botones existentes en el HTML
+    // Actualizar estilos visuales de los botones de género
     const buttons = document.querySelectorAll('.tag-filter-btn');
     buttons.forEach(btn => {
-        // Comparamos el texto del botón o el argumento recibido
         const btnText = btn.innerText.trim();
-        if (btnText.toUpperCase() === tag.toUpperCase() || (tag === 'ALL' && btnText === 'Todos')) {
+        if (btnText.toUpperCase() === tag.toUpperCase()) {
             btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow";
         } else {
-            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white";
+            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer";
         }
     });
 
-    // Filtrar las listas globales según el género seleccionado
+    // Filtrar las listas globales de manera segura
     if (typeof globalCommunityLists !== 'undefined' && Array.isArray(globalCommunityLists)) {
-        if (tag === 'Todos' || tag === 'ALL') {
+        if (!tag || tag === 'Todos' || tag === 'ALL') {
             renderLists(globalCommunityLists);
         } else {
             const filtered = globalCommunityLists.filter(l => l.tags && l.tags.toUpperCase() === tag.toUpperCase());
