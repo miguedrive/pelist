@@ -2,12 +2,12 @@
 // CONFIGURACIÓN GLOBAL
 // ==========================================
 const MI_API_URL = 'api/index.php';
-const TMDB_API_KEY = 'e0c06cbb60f5b64f4da817e0520d0c27'; // Reemplaza esto con tu API Key real de TMDB si no la tienes global
+const TMDB_API_KEY = 'e0c06cbb60f5b64f4da817e0520d0c27'; 
 
 let allLists = [];
 let currentListId = null;
 let currentListOwner = null;
-let currentTab = 'public'; // 'public' o 'private'
+let currentTab = 'public';
 
 // ==========================================
 // REFERENCIAS DOM
@@ -16,8 +16,6 @@ const dashboardView = document.getElementById('dashboardView');
 const listView = document.getElementById('listView');
 const listsContainer = document.getElementById('listsContainer');
 const moviesContainer = document.getElementById('moviesContainer');
-const searchInput = document.getElementById('searchInput');
-const searchResults = document.getElementById('searchResults');
 const searchListsInput = document.getElementById('searchListsInput');
 const newListTitleInput = document.getElementById('newListTitleInput');
 const createListModal = document.getElementById('createListModal');
@@ -40,47 +38,93 @@ document.addEventListener('DOMContentLoaded', () => {
     loadDashboard();
 });
 
-// Actualizar barra de navegación según sesión
+// Manejo de Interfaz de Usuario Logueado/Deslogueado
 function updateHeaderUI() {
     const username = localStorage.getItem('pelist_user');
     if (username) {
         userDisplay.innerText = `Hola, ${username}`;
         userDisplay.classList.remove('hidden');
         btnLogout.classList.remove('hidden');
-        btnLoginNav.classList.add('hidden');
+        if (btnLoginNav) btnLoginNav.classList.add('hidden');
         if (btnTabPrivadas) btnTabPrivadas.classList.remove('hidden');
     } else {
         userDisplay.classList.add('hidden');
         btnLogout.classList.add('hidden');
-        btnLoginNav.classList.remove('hidden');
+        if (btnLoginNav) btnLoginNav.classList.remove('hidden');
         if (btnTabPrivadas) btnTabPrivadas.classList.add('hidden');
         setTab('public');
     }
 }
 
-// Abrir modal de Login
+// Abrir Modal de Login
 if (btnLoginNav) {
     btnLoginNav.addEventListener('click', (e) => {
         e.preventDefault();
-        if (typeof globalSearchResults !== 'undefined') {
-            globalSearchResults.classList.add('hidden');
-        }
+        if (globalSearchResults) globalSearchResults.classList.add('hidden');
         if (authModal) authModal.classList.remove('hidden');
     });
 }
 
+// Cerrar sesión
+function logout() {
+    localStorage.removeItem('pelist_token');
+    localStorage.removeItem('pelist_user');
+    updateHeaderUI();
+    loadDashboard();
+}
+
+// Función auxiliar para Fetch con Token
+async function fetchWithAuth(url, options = {}) {
+    const token = localStorage.getItem('pelist_token');
+    const headers = options.headers || {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    options.headers = headers;
+    return fetch(url, options);
+}
+
+// Manejo de Login/Registro Formulario
+async function handleAuth(action) {
+    const username = document.getElementById('authUsername').value.trim();
+    const password = document.getElementById('authPassword').value;
+
+    if (!username || !password) {
+        alert("Comienza escribiendo tu usuario y contraseña.");
+        return;
+    }
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            localStorage.setItem('pelist_token', data.token);
+            localStorage.setItem('pelist_user', data.username);
+            authModal.classList.add('hidden');
+            updateHeaderUI();
+            loadDashboard();
+        } else {
+            alert(data.error || 'Error de autenticación.');
+        }
+    } catch (e) {
+        alert("Error de conexión con el servidor.");
+    }
+}
+
 // ==========================================
-// CARGAR DASHBOARD Y FILTROS DE LISTAS
+// DASHBOARD: CARGA, FILTROS Y TABS
 // ==========================================
 async function loadDashboard() {
     listView.classList.add('hidden');
     if (movieDetailModal) movieDetailModal.classList.add('hidden');
-    if (searchModal) searchModal.classList.add('hidden');
     if (authModal) authModal.classList.add('hidden');
     if (createListModal) createListModal.classList.add('hidden');
     dashboardView.classList.remove('hidden');
     
-    if (typeof globalSearchInput !== 'undefined' && globalSearchInput) {
+    if (globalSearchInput) {
         globalSearchInput.value = '';
         if (globalSearchResults) globalSearchResults.classList.add('hidden');
     }
@@ -107,7 +151,6 @@ async function loadDashboard() {
     }
 }
 
-// Función maestra para aplicar filtros (Pestañas Públicas/Privadas + Buscador local de texto)
 function applyFiltersAndRender() {
     if (!searchListsInput) return;
     const query = searchListsInput.value.toLowerCase();
@@ -120,7 +163,6 @@ function applyFiltersAndRender() {
         } else if (currentTab === 'private') {
             pasaFiltroPestana = (lista.is_private == 1 || lista.is_private === true) && (lista.username === currentUsername);
         }
-
         let pasaFiltroTexto = lista.title.toLowerCase().includes(query);
         return pasaFiltroPestana && pasaFiltroTexto;
     });
@@ -128,9 +170,7 @@ function applyFiltersAndRender() {
     renderLists(listasFiltradas);
 }
 
-if (searchListsInput) {
-    searchListsInput.addEventListener('input', applyFiltersAndRender);
-}
+if (searchListsInput) searchListsInput.addEventListener('input', applyFiltersAndRender);
 
 if (btnTabPublicas) {
     btnTabPublicas.addEventListener('click', () => {
@@ -158,7 +198,38 @@ function setTab(tab) {
     }
 }
 
-// Renderizar las tarjetas de listas en el Dashboard
+// Crear nueva Lista
+if (document.getElementById('createListForm')) {
+    document.getElementById('createListForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = newListTitleInput.value.trim();
+        const tags = document.getElementById('newListTagInput').value;
+        const visibilityRadios = document.getElementsByName('listVisibility');
+        let isPrivate = 0;
+        for (const radio of visibilityRadios) {
+            if (radio.checked && radio.value === 'private') isPrivate = 1;
+        }
+
+        try {
+            const res = await fetchWithAuth(`${MI_API_URL}?action=create_list`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, is_private: isPrivate, tags })
+            });
+            const data = await res.json();
+            if (data.success) {
+                createListModal.classList.add('hidden');
+                loadDashboard();
+            } else {
+                alert(data.error || 'No se pudo crear la lista');
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    });
+}
+
+// Renderizar tarjetas de listas
 function renderLists(lists) {
     if (lists.length === 0) {
         listsContainer.innerHTML = `
@@ -175,16 +246,18 @@ function renderLists(lists) {
         const tagBadge = lista.tags ? `<span class="text-[10px] bg-brand/10 text-brand border border-brand/20 px-2 py-0.5 rounded-full font-bold">${lista.tags}</span>` : '';
         const privacyBadge = isPrivate ? '<span class="text-[10px] bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-0.5 rounded-full font-bold">Privada</span>' : '<span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold">Pública</span>';
         
-        let miniPosters = '';
-        if (lista.items && lista.items.length > 0) {
-            miniPosters = lista.items.map(item => {
-                // Generamos un placeholder o URL si se requiere
-                return `<div class="bg-darker h-full"></div>`;
-            }).join('');
-        }
-
         const titleEscaped = lista.title.replace(/'/g, "\\'");
         const userEscaped = username.replace(/'/g, "\\'");
+
+        // Placeholder para los mini-posters ya que dependemos de un futuro fetch a TMDB
+        let miniPosters = '';
+        if (lista.items && lista.items.length > 0) {
+            miniPosters = lista.items.slice(0, 4).map(item => {
+                return `<div class="w-10 h-14 bg-surface rounded overflow-hidden flex-shrink-0 border border-white/5 shadow flex items-center justify-center text-[10px] text-gray-500">?</div>`;
+            }).join('');
+        } else {
+            miniPosters = `<span class="text-xs text-gray-500 italic">Sin elementos aún</span>`;
+        }
 
         return `
             <div onclick="openList(${lista.id}, '${titleEscaped}', '${userEscaped}')" class="bg-surface border border-white/10 rounded-2xl p-6 hover:border-brand/50 transition-all duration-300 shadow-xl cursor-pointer group flex flex-col justify-between">
@@ -203,6 +276,7 @@ function renderLists(lists) {
                 </div>
                 
                 <div class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-500">
+                    <div class="flex gap-1">${miniPosters}</div>
                     <span>Ver colección &rarr;</span>
                 </div>
             </div>
@@ -210,8 +284,31 @@ function renderLists(lists) {
     }).join('');
 }
 
+// Toggle Like
+async function toggleLike(listId, event) {
+    event.stopPropagation();
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión para dar "Me gusta".');
+        return;
+    }
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=toggle_like`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: listId })
+        });
+        const data = await res.json();
+        if (data.success) {
+            loadDashboard();
+        }
+    } catch (e) {
+        console.error('Error al dar like:', e);
+    }
+}
+
 // ==========================================
-// ABRIR LISTA Y VER SUS ÍTEMS
+// ABRIR LISTA Y DETALLES DE PELÍCULAS
 // ==========================================
 async function openList(id, title, ownerUsername) {
     currentListId = id;
@@ -239,21 +336,15 @@ async function openList(id, title, ownerUsername) {
         const resItems = await fetch(`${MI_API_URL}?action=get_items&list_id=${id}`);
         const items = await resItems.json();
         
-        if (!Array.isArray(items)) {
-            throw new Error(items.error || 'Error al obtener los ítems de la lista.');
-        }
+        if (!Array.isArray(items)) throw new Error(items.error || 'Error al obtener los ítems.');
 
         let watchedSet = new Set();
         if (token) {
             try {
                 const watchedRes = await fetchWithAuth(`${MI_API_URL}?action=get_watched`);
                 const watchedData = await watchedRes.json();
-                if (Array.isArray(watchedData)) {
-                    watchedSet = new Set(watchedData.map(w => `${w.media_type}_${w.tmdb_id}`));
-                }
-            } catch (err) {
-                console.warn('No se pudieron cargar los marcados como vistos.');
-            }
+                if (Array.isArray(watchedData)) watchedSet = new Set(watchedData.map(w => `${w.media_type}_${w.tmdb_id}`));
+            } catch (err) { console.warn('Error al cargar marcados como vistos.'); }
         }
         
         if (items.length === 0) {
@@ -298,14 +389,124 @@ async function openList(id, title, ownerUsername) {
                 </div>
             `;
         }).join('');
-
     } catch (e) {
         moviesContainer.innerHTML = `<p class="text-red-500 col-span-full text-center py-10">Error al cargar la lista: ${e.message}</p>`;
     }
 }
 
+// Eliminar Lista (Dueño)
+async function deleteCurrentList() {
+    if (!currentListId) return;
+    if (!confirm('¿Estás seguro de que quieres eliminar esta lista para siempre?')) return;
+    
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=delete_list`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: currentListId })
+        });
+        const data = await res.json();
+        if (data.success) loadDashboard();
+        else alert(data.error || 'No tienes permisos.');
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+// Eliminar ítem
+async function removeMovieFromList(tmdbId, event) {
+    event.stopPropagation();
+    if (!confirm("¿Quitar de la lista?")) return;
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=remove_item`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: currentListId, tmdb_id: tmdbId })
+        });
+        const data = await res.json();
+        if (data.success) openList(currentListId, document.getElementById('currentListTitle').innerText, currentListOwner);
+        else alert(data.error || 'Sin permisos');
+    } catch (e) { console.error(e); }
+}
+
+// Marcar como Visto
+async function toggleWatched(tmdbId, mediaType, event) {
+    event.stopPropagation();
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=toggle_watched`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType })
+        });
+        const data = await res.json();
+        if (data.success) openList(currentListId, document.getElementById('currentListTitle').innerText, currentListOwner);
+    } catch (e) { console.error(e); }
+}
+
+// Modal de Detalles y Reseñas
+async function openMovieDetailModal(tmdbId, mediaType, title, posterUrl, overview) {
+    if (!movieDetailModal) return;
+    movieDetailModal.classList.remove('hidden');
+    
+    document.getElementById('modalMovieTitle').innerText = title;
+    document.getElementById('modalMoviePoster').src = posterUrl;
+    document.getElementById('modalMovieOverview').innerText = overview;
+    
+    const reviewsContainer = document.getElementById('modalReviewsContainer');
+    if (reviewsContainer) reviewsContainer.innerHTML = '<p class="text-gray-500 text-xs animate-pulse">Cargando reseñas...</p>';
+
+    try {
+        const resReviews = await fetch(`${MI_API_URL}?action=get_reviews&tmdb_id=${tmdbId}&media_type=${mediaType}`);
+        const reviews = await resReviews.json();
+
+        if (reviewsContainer) {
+            if (!Array.isArray(reviews) || reviews.length === 0) {
+                reviewsContainer.innerHTML = '<p class="text-gray-500 text-xs italic">Aún no hay reseñas para este título. ¡Sé el primero en opinar!</p>';
+            } else {
+                reviewsContainer.innerHTML = reviews.map(r => `
+                    <div class="bg-darker p-3 rounded-lg border border-white/5 mb-2">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-bold text-xs text-brand">${r.username}</span>
+                            <span class="text-yellow-400 text-xs">${r.rating ? '⭐ ' + r.rating + '/10' : ''}</span>
+                        </div>
+                        <p class="text-gray-300 text-xs leading-relaxed">${r.review_text || '<span class="italic text-gray-500">Solo calificación.</span>'}</p>
+                    </div>
+                `).join('');
+            }
+        }
+
+        const reviewForm = document.getElementById('modalReviewForm');
+        if (reviewForm) {
+            reviewForm.onsubmit = async (e) => {
+                e.preventDefault();
+                const reviewText = document.getElementById('modalReviewInput').value.trim();
+                const rating = document.getElementById('modalRatingSelect').value;
+                try {
+                    const res = await fetchWithAuth(`${MI_API_URL}?action=save_review`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType, review_text: reviewText, rating: rating ? parseInt(rating) : null })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        alert('¡Reseña guardada!');
+                        openMovieDetailModal(tmdbId, mediaType, title, posterUrl, overview);
+                    } else alert(data.error);
+                } catch (err) { console.error(err); }
+            };
+        }
+    } catch (e) {
+        if (reviewsContainer) reviewsContainer.innerHTML = '<p class="text-red-400 text-xs">Error al cargar reseñas.</p>';
+    }
+}
+
+function closeMovieDetailModal() {
+    if (movieDetailModal) movieDetailModal.classList.add('hidden');
+}
+
 // ==========================================
-// BUSCADOR GLOBAL GIGANTE CON ALTA DIRECTA Y CREACIÓN AL VUELO
+// BUSCADOR GLOBAL GIGANTE CON ALTA DIRECTA
 // ==========================================
 let globalSearchTimeout;
 
@@ -365,7 +566,6 @@ if (globalSearchInput) {
                         <div class="w-24 h-36 bg-darker rounded shadow-lg overflow-hidden flex-shrink-0">
                             <img src="${imagen}" class="w-full h-full object-cover" alt="${titulo}">
                         </div>
-                        
                         <div class="flex-grow flex flex-col justify-between">
                             <div>
                                 <div class="flex items-start justify-between gap-2">
@@ -375,7 +575,6 @@ if (globalSearchInput) {
                                 <span class="text-[10px] tracking-widest uppercase ${esSerie ? 'text-blue-400' : 'text-brand'} font-bold">${esSerie ? 'Serie' : 'Película'}</span>
                                 <p class="text-sm text-gray-400 mt-2 leading-relaxed">${sinopsis}</p>
                             </div>
-                            
                             <div class="mt-4 flex items-center gap-2">
                                 ${currentUsername ? `
                                     <select id="select_global_${item.id}" class="bg-darker border border-white/10 text-white text-xs rounded-lg px-2 py-2 outline-none focus:border-brand flex-grow max-w-[250px]">
@@ -425,7 +624,6 @@ async function addFromGlobal(tmdb_id, media_type, btnElement) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ list_id: parseInt(list_id), tmdb_id, media_type })
         }, true);
-        
         const data = await res.json();
         
         if (!data.success) {
@@ -433,15 +631,11 @@ async function addFromGlobal(tmdb_id, media_type, btnElement) {
             else alert(data.error || 'No tienes permisos.');
             return; 
         }
-        
         btnElement.innerHTML = '&#10003; Añadido';
         btnElement.classList.remove('bg-white/10', 'hover:bg-brand');
         btnElement.classList.add('bg-emerald-600', 'cursor-default');
         btnElement.disabled = true;
-
-    } catch (e) {
-        console.error(e);
-    }
+    } catch (e) { console.error(e); }
 }
 
 document.addEventListener('click', (e) => {
@@ -454,14 +648,12 @@ document.addEventListener('click', (e) => {
 
 if (globalSearchInput) {
     globalSearchInput.addEventListener('focus', () => {
-        if (globalSearchInput.value.trim().length >= 2) {
-            globalSearchResults.classList.remove('hidden');
-        }
+        if (globalSearchInput.value.trim().length >= 2) globalSearchResults.classList.remove('hidden');
     });
 }
 
 // ==========================================
-// CARRUSEL INTERACTIVO CON FLECHAS Y MODAL (TMDB)
+// CARRUSEL INTERACTIVO (TMDB)
 // ==========================================
 let heroItems = [];
 let currentHeroIndex = 0;
@@ -487,7 +679,6 @@ async function initHeroCarousel() {
 
         wrapper.addEventListener('mouseenter', stopHeroInterval);
         wrapper.addEventListener('mouseleave', startHeroInterval);
-
     } catch (e) {
         container.innerHTML = `<div class="text-gray-600 text-xs text-center">No se pudieron cargar tendencias.</div>`;
     }
@@ -509,9 +700,7 @@ function renderHeroSlide() {
     const titleEscaped = title.replace(/'/g, "\\'");
     const overviewEscaped = overview.replace(/'/g, "\\'").substring(0, 150) + '...';
 
-    container.onclick = () => {
-        openMovieDetailModal(item.id, mediaType, titleEscaped, poster, overviewEscaped);
-    };
+    container.onclick = () => { openMovieDetailModal(item.id, mediaType, titleEscaped, poster, overviewEscaped); };
 
     container.innerHTML = `
         <div class="absolute inset-0 transition-opacity duration-700">
@@ -558,38 +747,5 @@ function stopHeroInterval() {
     if (heroInterval) {
         clearInterval(heroInterval);
         heroInterval = null;
-    }
-}
-
-// ==========================================
-// FUNCIONES AUXILIARES DE AUTH Y PETICIONES
-// ==========================================
-async function fetchWithAuth(url, options = {}, isJson = false) {
-    const token = localStorage.getItem('pelist_token');
-    const headers = options.headers || {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    options.headers = headers;
-    return fetch(url, options);
-}
-
-async function toggleLike(listId, event) {
-    event.stopPropagation();
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión para dar "Me gusta".');
-        return;
-    }
-    try {
-        const res = await fetchWithAuth(`${MI_API_URL}?action=toggle_like`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ list_id: listId })
-        });
-        const data = await res.json();
-        if (data.success) {
-            loadDashboard();
-        }
-    } catch (e) {
-        console.error('Error al dar like:', e);
     }
 }
