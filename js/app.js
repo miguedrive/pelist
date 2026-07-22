@@ -1168,3 +1168,126 @@ function filterByTag(tag) {
 
     applyFiltersAndRender();
 }
+let currentActiveListId = null;
+
+// Modificamos ligeramente openList para recordar qué ID de lista está abierto actualmente
+const originalOpenList = window.openList; // Si ya existe, aseguramos capturar el ID
+function openList(listId, title, username) {
+    currentActiveListId = listId; // Guardamos el ID activo
+    // ... aquí continúa todo lo que ya hacía tu función openList original ...
+}
+
+function openAddContentModal() {
+    if (!currentActiveListId) {
+        alert('Error: No se ha identificado la lista actual.');
+        return;
+    }
+    const modal = document.getElementById('addContentModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        document.getElementById('quickSearchInput').value = '';
+        document.getElementById('quickSearchResults').innerHTML = '<p class="text-xs text-gray-500 text-center py-6">Empieza a escribir para buscar en TMDB...</p>';
+        setTimeout(() => document.getElementById('quickSearchInput').focus(), 100);
+    }
+}
+
+function closeAddContentModal() {
+    const modal = document.getElementById('addContentModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+// Búsqueda en tiempo real dentro del modal
+let quickSearchTimeout = null;
+const quickSearchInput = document.getElementById('quickSearchInput');
+if (quickSearchInput) {
+    quickSearchInput.addEventListener('input', (e) => {
+        clearTimeout(quickSearchTimeout);
+        const query = e.target.value.trim();
+        
+        if (query.length < 2) {
+            document.getElementById('quickSearchResults').innerHTML = '<p class="text-xs text-gray-500 text-center py-6">Escribe al menos 2 caracteres...</p>';
+            return;
+        }
+
+        quickSearchTimeout = setTimeout(async () => {
+            try {
+                const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&language=es-ES&query=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                
+                const resultsContainer = document.getElementById('quickSearchResults');
+                const validResults = (data.results || []).filter(item => item.media_type === 'movie' || item.media_type === 'tv');
+
+                if (validResults.length === 0) {
+                    resultsContainer.innerHTML = '<p class="text-xs text-gray-500 text-center py-6">No se encontraron resultados.</p>';
+                    return;
+                }
+
+                resultsContainer.innerHTML = validResults.map(item => {
+                    const title = item.title || item.name;
+                    const year = (item.release_date || item.first_air_date || '').split('-')[0];
+                    const poster = item.poster_path ? `https://image.tmdb.org/t/p/w92${item.poster_path}` : 'https://via.placeholder.com/92x138?text=Sin+Img';
+                    const mediaType = item.media_type;
+
+                    return `
+                        <div class="flex items-center justify-between bg-darker p-3 rounded-xl border border-white/5 hover:border-brand/40 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <img src="${poster}" class="w-10 h-14 object-cover rounded shadow" alt="Poster">
+                                <div>
+                                    <h4 class="text-white text-sm font-bold">${title} <span class="text-gray-500 text-xs font-normal">(${year})</span></h4>
+                                    <span class="text-[10px] bg-white/5 text-gray-400 px-2 py-0.5 rounded uppercase font-semibold">${mediaType}</span>
+                                </div>
+                            </div>
+                            <button onclick="addMovieDirectly(${currentActiveListId}, ${item.id}, '${mediaType}')" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors cursor-pointer">
+                                + Agregar
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+
+            } catch (err) {
+                console.error("Error buscando en TMDB", err);
+            }
+        }, 350);
+    });
+}
+
+async function addMovieDirectly(listId, tmdbId, mediaType) {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión.');
+        return;
+    }
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=add_item`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ list_id: listId, tmdb_id: tmdbId, media_type: mediaType })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+            alert('¡Título agregado con éxito!');
+            closeAddContentModal();
+            // Recargamos la vista de la lista actual
+            // (Asegúrate de pasar el título y username con los que abriste la lista, o recargar tu función openList)
+            if (typeof reloadCurrentList === 'function') {
+                reloadCurrentList();
+            } else {
+                loadDashboard();
+            }
+        } else {
+            if (data.error === 'duplicate') {
+                alert('Este título ya se encuentra en esta colección.');
+            } else {
+                alert(data.error || 'No se pudo agregar el contenido.');
+            }
+        }
+    } catch (e) {
+        console.error(e);
+        alert('Error de conexión.');
+    }
+}
