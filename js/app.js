@@ -890,19 +890,17 @@ async function loadPersonalizedRecommendations() {
         section.classList.remove('hidden');
         container.innerHTML = recomendaciones.map(item => {
             const title = item.title || item.name;
-            const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
+            const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
             const mediaType = item.name ? 'tv' : 'movie';
+            const titleEscaped = (title || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
-            const clickAction = currentActiveListId 
-                ? `addMovieDirectly(${currentActiveListId}, ${item.id}, '${mediaType}')` 
-                : `alert('Entra a una de tus listas para poder agregar contenido rápidamente desde las recomendaciones.')`;
-
+            // Al hacer clic, si estás en el inicio, te pedirá elegir entre tus listas o abrir una tuya
             return `
-                <div onclick="${clickAction}" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer border border-white/10 hover:border-brand">
+                <div onclick="promptAddRecommended(${item.id}, '${mediaType}', '${titleEscaped}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer border border-white/10 hover:border-brand">
                     <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
                         <span class="text-white text-xs font-bold truncate">${title}</span>
-                        <span class="text-[10px] text-brand font-semibold mt-1">+ Agregar a lista activa</span>
+                        <span class="text-[10px] text-brand font-semibold mt-1">+ Agregar a una lista</span>
                     </div>
                 </div>
             `;
@@ -910,6 +908,44 @@ async function loadPersonalizedRecommendations() {
 
     } catch (e) {
         console.warn("No se pudieron cargar recomendaciones", e);
+    }
+}
+
+// Función auxiliar para seleccionar a qué lista tuya agregar la recomendación
+async function promptAddRecommended(tmdbId, mediaType, title) {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión.');
+        return;
+    }
+
+    try {
+        const resLists = await fetch(`${MI_API_URL}?action=get_lists`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const lists = await resLists.json();
+        const currentUsername = localStorage.getItem('pelist_user');
+        const myLists = lists.filter(l => l.username === currentUsername);
+
+        if (myLists.length === 0) {
+            alert('No tienes listas creadas para agregar contenido.');
+            return;
+        }
+
+        let listaNombres = myLists.map((l, index) => `${index + 1}. ${l.title}`).join('\n');
+        let seleccion = prompt(`¿A qué lista deseas agregar "${title}"?\n\nEscribe el número de tu lista:\n${listaNombres}`);
+        
+        if (!seleccion) return;
+        let indexSeleccionado = parseInt(seleccion) - 1;
+
+        if (myLists[indexSeleccionado]) {
+            const targetListId = myLists[indexSeleccionado].id;
+            addMovieDirectly(targetListId, tmdbId, mediaType);
+        } else {
+            alert('Selección inválida.');
+        }
+    } catch (e) {
+        console.error(e);
     }
 }
 
