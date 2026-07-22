@@ -404,7 +404,7 @@ async function loadDashboard() {
         globalSearchInput.value = '';
         globalSearchResults.classList.add('hidden');
     }
-
+    initHeroCarousel();
     // 3. Mostrar mensaje de carga
     listsContainer.innerHTML = '<div class="col-span-full py-20 text-center text-gray-500 animate-pulse">Cargando colecciones...</div>';
     
@@ -994,3 +994,58 @@ globalSearchInput.addEventListener('focus', () => {
     }
 });
 // ==========================================
+// ==========================================
+// CARRUSEL / BANNER DINÁMICO DE TENDENCIAS (TMDB)
+// ==========================================
+let heroInterval = null;
+
+async function initHeroCarousel() {
+    const container = document.getElementById('heroCarouselContainer');
+    if (!container) return;
+
+    try {
+        const res = await fetch(`https://api.themoviedb.org/3/trending/all/week?api_key=${TMDB_API_KEY}&language=es-ES`);
+        const data = await res.json();
+        
+        if (!data.results || data.results.length === 0) return;
+
+        // Tomamos los primeros 5 elementos con backdrop (imagen horizontal)
+        const items = data.results.filter(item => item.backdrop_path).slice(0, 5);
+        if (items.length === 0) return;
+
+        let currentIndex = 0;
+
+        function renderSlide() {
+            const item = items[currentIndex];
+            const title = item.title || item.name;
+            const backdrop = `https://image.tmdb.org/t/p/w780${item.backdrop_path}`;
+            const overview = item.overview ? (item.overview.substring(0, 90) + '...') : '';
+            const nota = item.vote_average ? item.vote_average.toFixed(1) : 'N/A';
+            const mediaType = item.media_type === 'tv' ? 'Serie' : 'Película';
+
+            container.innerHTML = `
+                <div class="absolute inset-0 transition-opacity duration-1000">
+                    <img src="${backdrop}" class="w-full h-full object-cover opacity-40 group-hover:scale-105 transition-transform duration-700" alt="${title}">
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-transparent"></div>
+                    
+                    <div class="absolute bottom-0 left-0 right-0 p-4 flex flex-col justify-end">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] uppercase font-bold text-brand tracking-wider">Tendencia • ${mediaType}</span>
+                            <span class="bg-yellow-500/20 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded border border-yellow-500/30">⭐ ${nota}</span>
+                        </div>
+                        <h4 class="text-white font-bold text-base truncate">${title}</h4>
+                        <p class="text-gray-400 text-xs mt-1 line-clamp-1">${overview}</p>
+                    </div>
+                </div>
+            `;
+            currentIndex = (currentIndex + 1) % items.length;
+        }
+
+        renderSlide();
+        if (heroInterval) clearInterval(heroInterval);
+        heroInterval = setInterval(renderSlide, 4500); // Cambia cada 4.5 segundos
+
+    } catch (e) {
+        container.innerHTML = `<div class="text-gray-600 text-xs text-center">No se pudieron cargar tendencias.</div>`;
+    }
+}

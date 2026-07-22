@@ -52,20 +52,29 @@
         <!-- VISTA 1: Dashboard -->
         <main id="dashboardView" class="max-w-6xl mx-auto w-full px-6 py-8">
             
-            <!-- Hero / Banner de Bienvenida -->
-            <div class="relative bg-gradient-to-r from-surface to-darker border border-white/10 rounded-2xl p-8 md:p-12 mb-12 overflow-hidden shadow-2xl">
+            <!-- Hero / Banner Destacado Estilo Streaming -->
+            <div class="relative bg-gradient-to-r from-surface via-surface to-darker border border-white/10 rounded-2xl p-6 md:p-10 mb-12 overflow-hidden shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-8">
                 <div class="absolute -right-10 -bottom-10 w-80 h-80 bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
-                <div class="relative z-10 max-w-2xl">
+                
+                <!-- Texto de Bienvenida -->
+                <div class="relative z-10 max-w-xl">
                     <span class="inline-block bg-brand/20 text-brand text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-4">Comunidad de Cine & Series</span>
-                    <h2 class="text-3xl md:text-5xl font-extrabold text-white tracking-tight mb-4">Descubre y comparte tus listas ideales.</h2>
-                    <p class="text-gray-400 text-base md:text-lg font-light leading-relaxed">Explora colecciones armadas por la comunidad, guarda tus títulos favoritos y organiza tus maratones en un solo lugar.</p>
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-3">Descubre y comparte tus listas ideales.</h2>
+                    <p class="text-gray-400 text-sm md:text-base font-light leading-relaxed">Explora colecciones armadas por la comunidad, busca títulos y organiza tus maratones en un solo lugar.</p>
+                </div>
+
+                <!-- Carrusel / Mini Banner Dinámico (Trending TMDB) -->
+                <div class="relative z-10 w-full lg:w-96 h-52 bg-darker rounded-xl overflow-hidden border border-white/10 shadow-2xl flex-shrink-0 group">
+                    <div id="heroCarouselContainer" class="w-full h-full relative flex items-center justify-center">
+                        <div class="text-gray-500 text-xs animate-pulse">Cargando destacados...</div>
+                    </div>
                 </div>
             </div>
             <!-- BUSCADOR GLOBAL GIGANTE -->
             <div class="mb-12 relative z-30">
                 <div class="bg-darker border-2 border-white/10 rounded-2xl p-2 flex items-center shadow-2xl focus-within:border-brand transition-colors">
                     <span class="pl-4 text-2xl">🔍</span>
-                    <input type="text" id="globalSearchInput" placeholder="Busca cualquier película o serie en TMDB para ver detalles o agregarla..." class="w-full bg-transparent text-white text-lg md:text-xl px-4 py-4 outline-none placeholder-gray-500">
+                    <input type="text" id="globalSearchInput" placeholder="Busca cualquier película o serie para ver detalles o agregarla..." class="w-full bg-transparent text-white text-lg md:text-xl px-4 py-4 outline-none placeholder-gray-500">
                 </div>
                 
                 <!-- Contenedor de Resultados del Buscador Global -->
