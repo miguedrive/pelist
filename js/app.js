@@ -2,20 +2,17 @@
 // CONFIGURACIÓN GLOBAL
 // ==========================================
 const MI_API_URL = 'api/index.php';
-const TMDB_API_KEY = 'e0c06cbb60f5b64f4da817e0520d0c27'; 
+const TMDB_API_KEY = 'e0c06cbb60f5b64f4da817e0520d0c27'; // Tu API Key
 
 let allLists = [];
 let currentListId = null;
 let currentListOwner = null;
 let currentTab = 'public';
-// Caché de miniaturas para no saturar TMDB
-const posterCache = {};
 
 // Caché de miniaturas para no saturar TMDB
 const posterCache = {};
 
 async function loadMiniPoster(tmdb_id, media_type, imgId) {
-    // FIX: Corrección del nombre de la variable a media_type
     const cacheKey = `${media_type}_${tmdb_id}`;
     const imgElement = document.getElementById(imgId);
     
@@ -24,7 +21,7 @@ async function loadMiniPoster(tmdb_id, media_type, imgId) {
     if (posterCache[cacheKey]) {
         imgElement.src = posterCache[cacheKey];
         imgElement.classList.remove('hidden');
-        imgElement.nextElementSibling.classList.add('hidden'); // Oculta el "?"
+        if(imgElement.nextElementSibling) imgElement.nextElementSibling.classList.add('hidden');
         return;
     }
 
@@ -36,7 +33,7 @@ async function loadMiniPoster(tmdb_id, media_type, imgId) {
             posterCache[cacheKey] = url;
             imgElement.src = url;
             imgElement.classList.remove('hidden');
-            imgElement.nextElementSibling.classList.add('hidden'); // Oculta el "?"
+            if(imgElement.nextElementSibling) imgElement.nextElementSibling.classList.add('hidden');
         }
     } catch(e) {
         console.warn("No se pudo cargar miniatura:", e);
@@ -65,14 +62,13 @@ const btnTabPublicas = document.getElementById('btnTabPublicas');
 const btnTabPrivadas = document.getElementById('btnTabPrivadas');
 
 // ==========================================
-// INICIALIZACIÓN
+// INICIALIZACIÓN Y AUTH
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
     updateHeaderUI();
     loadDashboard();
 });
 
-// Manejo de Interfaz de Usuario Logueado/Deslogueado
 function updateHeaderUI() {
     const username = localStorage.getItem('pelist_user');
     if (username) {
@@ -90,7 +86,6 @@ function updateHeaderUI() {
     }
 }
 
-// Abrir Modal de Login
 if (btnLoginNav) {
     btnLoginNav.addEventListener('click', (e) => {
         e.preventDefault();
@@ -99,7 +94,6 @@ if (btnLoginNav) {
     });
 }
 
-// Cerrar sesión
 function logout() {
     localStorage.removeItem('pelist_token');
     localStorage.removeItem('pelist_user');
@@ -107,7 +101,6 @@ function logout() {
     loadDashboard();
 }
 
-// Función auxiliar para Fetch con Token
 async function fetchWithAuth(url, options = {}) {
     const token = localStorage.getItem('pelist_token');
     const headers = options.headers || {};
@@ -116,7 +109,6 @@ async function fetchWithAuth(url, options = {}) {
     return fetch(url, options);
 }
 
-// Manejo de Login/Registro Formulario
 async function handleAuth(action) {
     const username = document.getElementById('authUsername').value.trim();
     const password = document.getElementById('authPassword').value;
@@ -171,10 +163,7 @@ async function loadDashboard() {
         const res = await fetch(`${MI_API_URL}?action=get_lists`, { headers });
         
         const data = await res.json();
-        
-        if (!Array.isArray(data)) {
-            throw new Error(data.error || 'El servidor no devolvió una lista válida.');
-        }
+        if (!Array.isArray(data)) throw new Error(data.error || 'El servidor no devolvió una lista válida.');
 
         allLists = data;
         applyFiltersAndRender();
@@ -197,7 +186,7 @@ function applyFiltersAndRender() {
         } else if (currentTab === 'private') {
             pasaFiltroPestana = (lista.is_private == 1 || lista.is_private === true) && (lista.username === currentUsername);
         }
-        let pasaFiltroTexto = lista.title.toLowerCase().includes(query);
+        let pasaFiltroTexto = (lista.title || '').toLowerCase().includes(query);
         return pasaFiltroPestana && pasaFiltroTexto;
     });
 
@@ -263,8 +252,6 @@ if (document.getElementById('createListForm')) {
     });
 }
 
-// Renderizar tarjetas de listas
-// Renderizar tarjetas de listas
 function renderLists(lists) {
     if (lists.length === 0) {
         listsContainer.innerHTML = `
@@ -281,15 +268,14 @@ function renderLists(lists) {
         const tagBadge = lista.tags ? `<span class="text-[10px] bg-brand/10 text-brand border border-brand/20 px-2 py-0.5 rounded-full font-bold">${lista.tags}</span>` : '';
         const privacyBadge = isPrivate ? '<span class="text-[10px] bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-0.5 rounded-full font-bold">Privada</span>' : '<span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold">Pública</span>';
         
-        const titleEscaped = lista.title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        // Blindaje contra nulos
+        const titleEscaped = (lista.title || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
         const userEscaped = username.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
-        // Generar mini-posters asíncronos
         let miniPosters = '';
         if (lista.items && lista.items.length > 0) {
             miniPosters = lista.items.slice(0, 4).map(item => {
                 const imgId = `mini_${lista.id}_${item.tmdb_id}`;
-                // Disparamos la búsqueda de la imagen en segundo plano
                 setTimeout(() => loadMiniPoster(item.tmdb_id, item.media_type, imgId), 50);
                 
                 return `
@@ -314,7 +300,7 @@ function renderLists(lists) {
                             ❤️ <span>${lista.likes_count || 0}</span>
                         </button>
                     </div>
-                    <h3 class="text-xl font-bold text-white group-hover:text-brand transition-colors mb-1">${lista.title}</h3>
+                    <h3 class="text-xl font-bold text-white group-hover:text-brand transition-colors mb-1">${lista.title || 'Sin título'}</h3>
                     <p class="text-xs text-gray-400">Por <span class="text-gray-300 font-medium">${username}</span></p>
                 </div>
                 
@@ -327,7 +313,6 @@ function renderLists(lists) {
     }).join('');
 }
 
-// Toggle Like
 async function toggleLike(listId, event) {
     event.stopPropagation();
     const token = localStorage.getItem('pelist_token');
@@ -342,17 +327,10 @@ async function toggleLike(listId, event) {
             body: JSON.stringify({ list_id: listId })
         });
         const data = await res.json();
-        if (data.success) {
-            loadDashboard();
-        }
-    } catch (e) {
-        console.error('Error al dar like:', e);
-    }
+        if (data.success) loadDashboard();
+    } catch (e) { console.error('Error al dar like:', e); }
 }
 
-// ==========================================
-// ABRIR LISTA Y DETALLES DE PELÍCULAS
-// ==========================================
 // ==========================================
 // ABRIR LISTA Y DETALLES DE PELÍCULAS
 // ==========================================
@@ -414,17 +392,21 @@ async function openList(id, title, ownerUsername) {
             const mediaType = info.name ? 'tv' : 'movie';
             const isWatched = watchedSet.has(`${mediaType}_${info.id}`);
             
-            // FIX: Limpieza extrema de caracteres que rompen el HTML
-            const movieTitleEscaped = (info.title || info.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-            const posterUrl = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
-            const overviewEscaped = (info.overview || 'Sin sinopsis disponible en TMDB.')
+            // Blindaje total de textos para evitar romper HTML
+            const rawTitle = info.title || info.name || 'Sin título';
+            const rawOverview = info.overview || 'Sin sinopsis disponible en TMDB.';
+            
+            const movieTitleEscaped = rawTitle.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const overviewEscaped = rawOverview
                 .replace(/'/g, "\\'")
                 .replace(/"/g, '&quot;')
-                .replace(/(\r\n|\n|\r)/gm, " "); // Elimina saltos de línea
+                .replace(/(\r\n|\n|\r)/gm, " "); // Quita saltos de línea
+                
+            const posterUrl = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
 
             return `
                 <div onclick="openMovieDetailModal(${info.id}, '${mediaType}', '${movieTitleEscaped}', '${posterUrl}', '${overviewEscaped}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer ${isWatched ? 'opacity-60 ring-2 ring-emerald-500/50' : ''}">
-                    <img src="${posterUrl}" alt="${info.title || info.name}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
+                    <img src="${posterUrl}" alt="${rawTitle}" class="w-full h-full object-cover group-hover:scale-110 group-hover:opacity-40 transition-all duration-500">
                     
                     <button onclick="toggleWatched(${info.id}, '${mediaType}', event)" title="Marcar como visto" class="absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 z-10 font-bold text-sm cursor-pointer ${isWatched ? 'bg-emerald-600 text-white shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-black/60 hover:bg-emerald-600 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100'}">
                         &#10003;
@@ -435,7 +417,7 @@ async function openList(id, title, ownerUsername) {
                     </button>
 
                     <div class="absolute inset-0 flex items-center justify-center p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                        <h4 class="text-white font-bold text-center text-lg drop-shadow-md">${info.title || info.name}</h4>
+                        <h4 class="text-white font-bold text-center text-lg drop-shadow-md">${rawTitle}</h4>
                     </div>
                 </div>
             `;
@@ -445,11 +427,9 @@ async function openList(id, title, ownerUsername) {
     }
 }
 
-// Eliminar Lista (Dueño)
 async function deleteCurrentList() {
     if (!currentListId) return;
     if (!confirm('¿Estás seguro de que quieres eliminar esta lista para siempre?')) return;
-    
     try {
         const res = await fetchWithAuth(`${MI_API_URL}?action=delete_list`, {
             method: 'POST',
@@ -459,16 +439,12 @@ async function deleteCurrentList() {
         const data = await res.json();
         if (data.success) loadDashboard();
         else alert(data.error || 'No tienes permisos.');
-    } catch (e) {
-        console.error(e);
-    }
+    } catch (e) { console.error(e); }
 }
 
-// Eliminar ítem
 async function removeMovieFromList(tmdbId, event) {
     event.stopPropagation();
     if (!confirm("¿Quitar de la lista?")) return;
-
     try {
         const res = await fetchWithAuth(`${MI_API_URL}?action=remove_item`, {
             method: 'POST',
@@ -481,7 +457,6 @@ async function removeMovieFromList(tmdbId, event) {
     } catch (e) { console.error(e); }
 }
 
-// Marcar como Visto
 async function toggleWatched(tmdbId, mediaType, event) {
     event.stopPropagation();
     try {
@@ -495,15 +470,17 @@ async function toggleWatched(tmdbId, mediaType, event) {
     } catch (e) { console.error(e); }
 }
 
-// Modal de Detalles y Reseñas
+// ==========================================
+// MODAL DE DETALLE Y RESEÑAS
+// ==========================================
 async function openMovieDetailModal(tmdbId, mediaType, title, posterUrl, overview) {
     if (!movieDetailModal) return;
     movieDetailModal.classList.remove('hidden');
     
-   // Inyectar datos básicas mientras carga el resto
+    // Inyectamos texto seguro usando textContent
     document.getElementById('modalMovieTitle').textContent = title;
     document.getElementById('modalMoviePoster').src = posterUrl;
-    document.getElementById('modalMovieOverview').textContent = overview || 'Sin sinopsis disponible en español.';
+    document.getElementById('modalMovieOverview').textContent = overview;
     
     const reviewsContainer = document.getElementById('modalReviewsContainer');
     if (reviewsContainer) reviewsContainer.innerHTML = '<p class="text-gray-500 text-xs animate-pulse">Cargando reseñas...</p>';
@@ -741,22 +718,23 @@ function renderHeroSlide() {
     if (!container || heroItems.length === 0) return;
 
     const item = heroItems[currentHeroIndex];
-    const title = item.title || item.name;
+    const rawTitle = item.title || item.name || 'Tendencia';
     const backdrop = `https://image.tmdb.org/t/p/w780${item.backdrop_path}`;
     const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
-    const overview = item.overview || 'Sin sinopsis disponible.';
+    const rawOverview = item.overview || 'Sin sinopsis disponible.';
     const nota = item.vote_average ? item.vote_average.toFixed(1) : 'N/A';
     const mediaType = item.media_type === 'tv' ? 'tv' : 'movie';
     const mediaLabel = item.media_type === 'tv' ? 'Serie' : 'Película';
     
-    const titleEscaped = title.replace(/'/g, "\\'");
-    const overviewEscaped = overview.replace(/'/g, "\\'").substring(0, 150) + '...';
+    // Blindaje de textos
+    const titleEscaped = rawTitle.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    const overviewEscaped = rawOverview.replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/(\r\n|\n|\r)/gm, " ").substring(0, 150) + '...';
 
     container.onclick = () => { openMovieDetailModal(item.id, mediaType, titleEscaped, poster, overviewEscaped); };
 
     container.innerHTML = `
         <div class="absolute inset-0 transition-opacity duration-700">
-            <img src="${backdrop}" class="w-full h-full object-cover opacity-40 hover:opacity-50 transition-opacity" alt="${title}">
+            <img src="${backdrop}" class="w-full h-full object-cover opacity-40 hover:opacity-50 transition-opacity" alt="${rawTitle}">
             <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-transparent"></div>
             
             <div class="absolute bottom-0 left-0 right-0 p-4 flex flex-col justify-end pointer-events-none">
@@ -764,8 +742,8 @@ function renderHeroSlide() {
                     <span class="text-[10px] uppercase font-bold text-brand tracking-wider">Tendencia • ${mediaLabel}</span>
                     <span class="bg-yellow-500/20 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded border border-yellow-500/30">⭐ ${nota}</span>
                 </div>
-                <h4 class="text-white font-bold text-base truncate pointer-events-auto hover:text-brand transition-colors">${title}</h4>
-                <p class="text-gray-400 text-xs mt-1 line-clamp-1">${overview}</p>
+                <h4 class="text-white font-bold text-base truncate pointer-events-auto hover:text-brand transition-colors">${rawTitle}</h4>
+                <p class="text-gray-400 text-xs mt-1 line-clamp-1">${rawOverview}</p>
             </div>
         </div>
     `;
@@ -801,6 +779,7 @@ function stopHeroInterval() {
         heroInterval = null;
     }
 }
+
 // ==========================================
 // PERFIL DE USUARIO
 // ==========================================
@@ -819,7 +798,7 @@ async function openProfile() {
         document.getElementById('profileBioInput').value = data.bio || '';
         document.getElementById('profileAvatarPreview').src = data.avatar_url || 'https://via.placeholder.com/100?text=+';
     } catch (e) {
-        console.error("Error cargando perfil");
+        console.error("Error cargando perfil", e);
     }
 }
 
