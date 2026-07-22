@@ -116,6 +116,14 @@
                     🔒 Mis Listas Privadas
                 </button>
             </div>
+            <!-- FILTROS DE ETIQUETAS Y GÉNEROS -->
+            <div class="mb-6 flex flex-wrap items-center gap-2" id="tagFiltersContainer">
+                <span class="text-xs font-bold text-gray-400 uppercase mr-2">Filtrar por etiqueta:</span>
+                <button type="button" onclick="filterByTag('ALL')" class="tag-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-brand text-white shadow cursor-pointer" data-tag="ALL">
+                    Todas
+                </button>
+                <!-- Las demás etiquetas se generarán o se listarán dinámicamente aquí -->
+            </div>
 
             <!-- Filtros de Géneros / Etiquetas -->
             <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-8 scrollbar-none" id="genreFiltersContainer">

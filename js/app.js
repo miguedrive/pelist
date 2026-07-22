@@ -127,15 +127,27 @@ async function loadDashboard() {
 }
 
 function filterByTag(tag) {
-    currentSelectedTag = tag;
-    document.querySelectorAll('.tag-filter-btn').forEach(btn => {
-        if (btn.innerText.includes(tag)) {
-            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 whitespace-nowrap cursor-pointer hover:bg-white/20";
+    // Actualizar estilos visuales de los botones existentes en el HTML
+    const buttons = document.querySelectorAll('.tag-filter-btn');
+    buttons.forEach(btn => {
+        // Comparamos el texto del botón o el argumento recibido
+        const btnText = btn.innerText.trim();
+        if (btnText.toUpperCase() === tag.toUpperCase() || (tag === 'ALL' && btnText === 'Todos')) {
+            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow";
         } else {
-            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30";
+            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white";
         }
     });
-    applyFiltersAndRender();
+
+    // Filtrar las listas globales según el género seleccionado
+    if (typeof globalCommunityLists !== 'undefined' && Array.isArray(globalCommunityLists)) {
+        if (tag === 'Todos' || tag === 'ALL') {
+            renderLists(globalCommunityLists);
+        } else {
+            const filtered = globalCommunityLists.filter(l => l.tags && l.tags.toUpperCase() === tag.toUpperCase());
+            renderLists(filtered);
+        }
+    }
 }
 
 function applyFiltersAndRender() {
@@ -202,9 +214,9 @@ function renderLists(lists) {
                             <span onclick="shareList(${lista.id}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer" title="Compartir lista">
                                 🔗 Compartir
                             </span>
-                            <span onclick="toggleLike(${lista.id}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer">
-                                ${lista.user_liked ? '❤️' : '🤍'} ${lista.likes_count || 0}
-                            </span>
+                            <span onclick="toggleLike(${lista.id}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer flex items-center gap-1">
+    ${lista.user_liked ? '❤️' : '🤍'} <span id="likes-count-${lista.id}">${lista.likes_count || 0}</span>
+</span>
                         </div>
                     </div>
                     <h3 class="text-xl font-bold text-white group-hover:text-brand transition-colors mb-1">${lista.title}</h3>
@@ -885,8 +897,12 @@ function checkUrlInviteParam() {
 // ==========================================
 // LIKES Y RECOMENDACIONES
 // ==========================================
+// ==========================================
+// DAR O QUITAR LIKE A UNA LISTA
+// ==========================================
 async function toggleLike(listId, event) {
     if (event) event.stopPropagation();
+
     const token = localStorage.getItem('pelist_token');
     if (!token) {
         alert('Debes iniciar sesión para dar "Me gusta".');
@@ -894,7 +910,8 @@ async function toggleLike(listId, event) {
     }
 
     try {
-        await fetch(`${MI_API_URL}?action=toggle_like`, {
+        // Petición al backend para alternar el like
+        const res = await fetch(`${MI_API_URL}?action=toggle_like`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -902,11 +919,41 @@ async function toggleLike(listId, event) {
             },
             body: JSON.stringify({ list_id: listId })
         });
-        const resLists = await fetch(`${MI_API_URL}?action=get_lists`);
-        allLists = await resLists.json();
-        applyFiltersAndRender();
+
+        const data = await res.json();
+
+        if (res.ok && data.success !== false) {
+            // Actualizar en el array global para mantener la consistencia
+            if (typeof globalCommunityLists !== 'undefined' && Array.isArray(globalCommunityLists)) {
+                const targetList = globalCommunityLists.find(l => l.id == listId);
+                if (targetList) {
+                    targetList.user_liked = data.user_liked;
+                    targetList.likes_count = data.likes_count;
+                }
+            }
+
+            // Actualizar visualmente el botón en el DOM al instante
+            const countSpan = document.getElementById(`likes-count-${listId}`);
+            const containerSpan = countSpan ? countSpan.closest('span') : null;
+
+            if (countSpan) countSpan.innerText = data.likes_count;
+            if (containerSpan) {
+                // Reemplazar el icono del corazón según el estado
+                const textContent = containerSpan.innerHTML;
+                if (data.user_liked) {
+                    containerSpan.innerHTML = textContent.replace('🤍', '❤️').replace('❤️', '❤️');
+                    if (!containerSpan.innerHTML.includes('❤️')) {
+                        containerSpan.innerHTML = `❤️ <span id="likes-count-${listId}">${data.likes_count}</span>`;
+                    }
+                } else {
+                    containerSpan.innerHTML = textContent.replace('❤️', '🤍');
+                }
+            }
+        } else {
+            console.error("Error al procesar el like", data);
+        }
     } catch (e) {
-        console.error(e);
+        console.error("Error de red al dar like", e);
     }
 }
 
