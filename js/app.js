@@ -234,6 +234,9 @@ async function loadMiniPoster(tmdbId, mediaType, imgElementId) {
 // ==========================================
 // DETALLE DE LISTA Y MARATONES
 // ==========================================
+// ==========================================
+// ABRIR VISTA DE DETALLE DE LISTA
+// ==========================================
 async function openList(listId, title, username) {
     currentActiveListId = listId;
     activeListTitle = title;
@@ -252,11 +255,16 @@ async function openList(listId, title, username) {
     
     const currentUsername = localStorage.getItem('pelist_user');
     const btnEliminar = document.getElementById('btnEliminarLista');
+    const btnAgregarContenido = document.getElementById('btnAgregarContenido'); // Asignamos ID al botón de agregar
 
+    // Verificamos si el usuario actual es el dueño
     if (currentUsername && currentUsername === username) {
         if (btnEliminar) btnEliminar.classList.remove('hidden');
+        if (btnAgregarContenido) btnAgregarContenido.classList.remove('hidden');
     } else {
+        // Si es una lista ajena, ocultamos opciones de administración y edición
         if (btnEliminar) btnEliminar.classList.add('hidden');
+        if (btnAgregarContenido) btnAgregarContenido.classList.add('hidden');
     }
 
     await loadListItems(listId);
@@ -586,6 +594,14 @@ function openAddContentModal() {
         alert('Error: No se ha identificado la lista actual.');
         return;
     }
+
+    // Doble validación de seguridad por si intentan forzarlo
+    const currentUsername = localStorage.getItem('pelist_user');
+    if (currentUsername !== activeListUsername) {
+        alert('No tienes permisos para editar esta lista.');
+        return;
+    }
+
     const modal = document.getElementById('addContentModal');
     if (modal) {
         modal.classList.remove('hidden');
