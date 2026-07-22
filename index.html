@@ -145,15 +145,17 @@
         <!-- VISTA: DETALLE DE LISTA (PELÍCULAS) -->
         <!-- ========================================== -->
         <div id="listView" class="w-full hidden">
+            <!-- Cabecera de la lista -->
             <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-6">
                 <div>
-                    <button onclick="loadDashboard()" class="text-gray-400 hover:text-white text-sm flex items-center gap-2 mb-4 transition-colors font-medium cursor-pointer">
+                    <button type="button" onclick="loadDashboard()" class="text-gray-400 hover:text-white text-sm flex items-center gap-2 mb-4 transition-colors font-medium cursor-pointer">
                         &larr; Volver al inicio
                     </button>
                     <h2 id="currentListTitle" class="text-3xl md:text-5xl font-black text-white tracking-tight mb-2"></h2>
                     <p id="listStatsText" class="text-xs text-brand font-bold tracking-wider uppercase"></p>
                 </div>
                 
+                <!-- Botones de Acción (Se muestran u ocultan dinámicamente según permisos) -->
                 <div class="flex items-center gap-2 flex-wrap relative z-30">
                     <button type="button" id="btnAgregarContenido" onclick="openAddContentModal()" class="bg-brand hover:bg-brand-dark text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer shadow-lg shadow-brand/20">
                         + Agregar contenido
@@ -161,7 +163,7 @@
                     <button type="button" onclick="shareCurrentList()" class="bg-surface hover:bg-white/5 border border-white/10 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
                         🔗 Compartir
                     </button>
-                    <button type="button" onclick="openInviteModal()" class="bg-surface hover:bg-white/5 border border-white/10 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
+                    <button type="button" id="btnInvitar" onclick="openInviteModal()" class="bg-surface hover:bg-white/5 border border-white/10 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
                         Invitar Colaborador
                     </button>
                     <button id="btnEliminarLista" type="button" onclick="deleteCurrentList()" class="bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white border border-red-500/20 font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
@@ -170,6 +172,7 @@
                 </div>
             </div>
 
+            <!-- Grid de Películas -->
             <div id="moviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4"></div>
         </div>
 

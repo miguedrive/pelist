@@ -255,16 +255,19 @@ async function openList(listId, title, username) {
     
     const currentUsername = localStorage.getItem('pelist_user');
     const btnEliminar = document.getElementById('btnEliminarLista');
-    const btnAgregarContenido = document.getElementById('btnAgregarContenido'); // Asignamos ID al botón de agregar
+    const btnAgregarContenido = document.getElementById('btnAgregarContenido');
+    const btnInvitar = document.getElementById('btnInvitar');
 
-    // Verificamos si el usuario actual es el dueño
+    // Si el usuario actual es el dueño de la lista, mostramos los botones de administración
     if (currentUsername && currentUsername === username) {
         if (btnEliminar) btnEliminar.classList.remove('hidden');
         if (btnAgregarContenido) btnAgregarContenido.classList.remove('hidden');
+        if (btnInvitar) btnInvitar.classList.remove('hidden');
     } else {
-        // Si es una lista ajena, ocultamos opciones de administración y edición
+        // Si es una lista ajena, ocultamos todas las opciones de edición e invitación
         if (btnEliminar) btnEliminar.classList.add('hidden');
         if (btnAgregarContenido) btnAgregarContenido.classList.add('hidden');
+        if (btnInvitar) btnInvitar.classList.add('hidden');
     }
 
     await loadListItems(listId);
