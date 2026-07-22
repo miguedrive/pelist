@@ -84,12 +84,35 @@
                     <button onclick="nextHeroSlide(event)" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer text-sm font-bold shadow-lg">&rarr;</button>
                 </div>
             </div>
+            <!-- ========================================== -->
+        <!-- VISTA: PERFIL PÚBLICO DE USUARIO -->
+        <!-- ========================================== -->
+        <div id="publicProfileView" class="w-full hidden">
+            <button onclick="loadDashboard()" class="text-gray-400 hover:text-white text-sm flex items-center gap-2 mb-6 transition-colors font-medium cursor-pointer">
+                &larr; Volver al inicio
+            </button>
+            
+            <!-- Cabecera del Perfil -->
+            <div class="bg-surface border border-white/10 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-6 shadow-2xl relative overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
+                <img id="publicUserAvatar" src="https://via.placeholder.com/150?text=+" class="w-24 h-24 rounded-full object-cover border-2 border-brand shadow-xl flex-shrink-0">
+                <div class="text-center sm:text-left">
+                    <h2 id="publicUserName" class="text-3xl font-black text-white tracking-tight mb-2"></h2>
+                    <p id="publicUserBio" class="text-sm text-gray-400 leading-relaxed max-w-xl"></p>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold text-white mb-6">Colecciones públicas de este usuario</h3>
+            <div id="publicUserListsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Se inyectan las listas del usuario -->
+            </div>
+        </div>
 
             <!-- BUSCADOR GLOBAL GIGANTE -->
             <div class="mb-12 relative z-30">
                 <div class="bg-darker border-2 border-white/10 rounded-2xl p-2 flex items-center shadow-2xl focus-within:border-brand transition-colors">
                     <span class="pl-4 text-2xl">🔍</span>
-                    <input type="text" id="globalSearchInput" placeholder="Busca cualquier película o serie en TMDB para ver detalles o agregarla..." class="w-full bg-transparent text-white text-lg md:text-xl px-4 py-4 outline-none placeholder-gray-500">
+                    <input type="text" id="globalSearchInput" placeholder="Busca cualquier película o serie para ver detalles o agregarla..." class="w-full bg-transparent text-white text-lg md:text-xl px-4 py-4 outline-none placeholder-gray-500">
                 </div>
                 <!-- Contenedor Resultados Buscador Global -->
                 <div id="globalSearchResults" class="absolute top-full left-0 w-full bg-surface border border-white/10 rounded-xl mt-2 shadow-[0_10px_40px_rgba(0,0,0,0.8)] max-h-[70vh] overflow-y-auto hidden flex-col divide-y divide-white/5 z-50">
@@ -129,6 +152,18 @@
                 <button id="btnTabPrivadas" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white hidden cursor-pointer hover:border-white/30">
                     🔒 Mis Listas Privadas
                 </button>
+            </div>
+            <!-- Píldoras de Filtro Rápido por Género -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-8 scrollbar-none" id="genreFiltersContainer">
+                <button onclick="filterByTag('Todos')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 whitespace-nowrap cursor-pointer hover:bg-white/20">Todos</button>
+                <button onclick="filterByTag('Terror')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Terror</button>
+                <button onclick="filterByTag('Sci-Fi')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Sci-Fi</button>
+                <button onclick="filterByTag('Acción')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Acción</button>
+                <button onclick="filterByTag('Comedia')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Comedia</button>
+                <button onclick="filterByTag('Drama')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Drama</button>
+                <button onclick="filterByTag('Romántico')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Romántico</button>
+                <button onclick="filterByTag('Animación')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Animación</button>
+                <button onclick="filterByTag('Clásicos')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Clásicos</button>
             </div>
 
             <!-- Grid de Listas -->

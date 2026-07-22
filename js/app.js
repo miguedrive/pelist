@@ -74,6 +74,7 @@ async function updateHeaderUI() {
     const userContainer = document.getElementById('userDisplayContainer');
     const userDisplay = document.getElementById('userDisplay');
     const headerAvatar = document.getElementById('headerAvatarImg');
+    headerAvatar.src = (data && data.avatar_url) ? data.avatar_url : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60';
 
     if (username) {
         userDisplay.innerText = username;
@@ -200,16 +201,18 @@ function applyFiltersAndRender() {
     
     let listasFiltradas = allLists.filter(lista => {
         let pasaFiltroPestana = false;
-        if (currentTab === 'public') {
-            pasaFiltroPestana = (lista.is_private == 0 || lista.is_private === false);
-        } else if (currentTab === 'popular') {
+        if (currentTab === 'public' || currentTab === 'popular') {
             pasaFiltroPestana = (lista.is_private == 0 || lista.is_private === false);
         } else if (currentTab === 'private') {
             pasaFiltroPestana = (lista.is_private == 1 || lista.is_private === true) && (lista.username === currentUsername);
         }
 
         let pasaFiltroTexto = (lista.title || '').toLowerCase().includes(query);
-        return pasaFiltroPestana && pasaFiltroTexto;
+        
+        // NUEVO: Filtro por etiqueta seleccionada
+        let pasaFiltroTag = (currentSelectedTag === 'Todos' || lista.tags === currentSelectedTag);
+
+        return pasaFiltroPestana && pasaFiltroTexto && pasaFiltroTag;
     });
 
     // Si estamos en la pestaña popular, ordenamos de mayor a menor según los likes
@@ -336,7 +339,7 @@ function renderLists(lists) {
                         </button>
                     </div>
                     <h3 class="text-xl font-bold text-white group-hover:text-brand transition-colors mb-1">${lista.title || 'Sin título'}</h3>
-                    <p class="text-xs text-gray-400">Por <span class="text-gray-300 font-medium">${username}</span></p>
+                    <p class="text-xs text-gray-400">Por <span onclick="openPublicProfile('${username}', event)" class="text-brand font-medium hover:underline cursor-pointer">${username}</span></p>
                 </div>
                 
                 <div class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-500">
@@ -1064,4 +1067,100 @@ async function loadPersonalizedRecommendations() {
     } catch (e) {
         console.warn("No se pudieron cargar recomendaciones personalizadas", e);
     }
+}
+async function openPublicProfile(username, event) {
+    if (event) event.stopPropagation();
+    document.getElementById('publicUserAvatar').src = (data.user && data.user.avatar_url) ? data.user.avatar_url : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
+    dashboardView.classList.add('hidden');
+    listView.classList.add('hidden');
+    const profileView = document.getElementById('publicProfileView');
+    if (profileView) profileView.classList.remove('hidden');
+
+    document.getElementById('publicUserName').innerText = username;
+    document.getElementById('publicUserBio').innerText = 'Cargando biografía...';
+    document.getElementById('publicUserAvatar').src = 'https://via.placeholder.com/150?text=+';
+    document.getElementById('publicUserListsContainer').innerHTML = '<div class="col-span-full py-10 text-center text-gray-500 animate-pulse">Cargando colecciones...</div>';
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=get_public_profile&username=${encodeURIComponent(username)}`);
+        const data = await res.json();
+
+        if (data.error) {
+            alert(data.error);
+            loadDashboard();
+            return;
+        }
+
+        document.getElementById('publicUserName').innerText = data.user.username;
+        document.getElementById('publicUserBio').innerText = data.user.bio || 'Este usuario aún no ha escrito una biografía.';
+        document.getElementById('publicUserAvatar').src = data.user.avatar_url || 'https://via.placeholder.com/150?text=Avatar';
+
+        // Reutilizamos la función de renderizado de tarjetas pasándole sus listas
+        renderPublicUserLists(data.lists);
+
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderPublicUserLists(lists) {
+    const container = document.getElementById('publicUserListsContainer');
+    if (!container) return;
+
+    if (lists.length === 0) {
+        container.innerHTML = '<p class="text-gray-500 text-sm col-span-full italic">Este usuario no tiene colecciones públicas.</p>';
+        return;
+    }
+
+    container.innerHTML = lists.map(lista => {
+        const tagBadge = lista.tags ? `<span class="text-[10px] bg-brand/10 text-brand border border-brand/20 px-2 py-0.5 rounded-full font-bold">${lista.tags}</span>` : '';
+        const titleEscaped = (lista.title || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        const username = lista.username;
+
+        let miniPosters = '';
+        if (lista.items && lista.items.length > 0) {
+            miniPosters = lista.items.slice(0, 4).map(item => {
+                const imgId = `pub_mini_${lista.id}_${item.tmdb_id}`;
+                setTimeout(() => loadMiniPoster(item.tmdb_id, item.media_type, imgId), 50);
+                return `
+                <div class="w-10 h-14 bg-darker rounded overflow-hidden flex-shrink-0 border border-white/5 shadow relative flex items-center justify-center">
+                    <img id="${imgId}" src="" class="w-full h-full object-cover hidden absolute inset-0 z-10" alt="Poster">
+                    <span class="text-[10px] text-gray-600 relative z-0 font-bold">?</span>
+                </div>`;
+            }).join('');
+        } else {
+            miniPosters = `<span class="text-xs text-gray-500 italic">Sin elementos aún</span>`;
+        }
+
+        return `
+            <div onclick="openList(${lista.id}, '${titleEscaped}', '${username}')" class="bg-surface border border-white/10 rounded-2xl p-6 hover:border-brand/50 transition-all duration-300 shadow-xl cursor-pointer group flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">${tagBadge}</div>
+                        <span class="text-xs font-semibold text-gray-400">❤️ ${lista.likes_count || 0}</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-white group-hover:text-brand transition-colors mb-1">${lista.title}</h3>
+                </div>
+                <div class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-500">
+                    <div class="flex gap-1">${miniPosters}</div>
+                    <span>Ver colección &rarr;</span>
+                </div>
+            </div>
+        `;
+    }).join('');
+}let currentSelectedTag = 'Todos';
+
+function filterByTag(tag) {
+    currentSelectedTag = tag;
+    
+    // Actualizar estilos visuales de los botones de género
+    document.querySelectorAll('.tag-filter-btn').forEach(btn => {
+        if (btn.innerText.includes(tag)) {
+            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 whitespace-nowrap cursor-pointer hover:bg-white/20";
+        } else {
+            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30";
+        }
+    });
+
+    applyFiltersAndRender();
 }

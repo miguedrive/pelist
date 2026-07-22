@@ -44,10 +44,18 @@ function getOptionalUser($pdo) {
 }
 
 function requireAuth($pdo) {
-    $user = getOptionalUser($pdo);
+    $headers = getallheaders();
+    $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+    if (!preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
+        echo json_encode(['success' => false, 'error' => 'No autorizado']);
+        exit;
+    }
+    $token = $matches[1];
+    $stmt = $pdo->prepare("SELECT id, username FROM users WHERE token = ?");
+    $stmt->execute([$token]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$user) {
-        http_response_code(401);
-        echo json_encode(['success' => false, 'error' => 'No autorizado. Inicia sesión.']);
+        echo json_encode(['success' => false, 'error' => 'Token inválido o expirado']);
         exit;
     }
     return $user;
@@ -426,6 +434,44 @@ try {
         }
 
         echo json_encode(['success' => true, 'avatar_url' => $avatar_url]);
+        exit;
+    }
+    // --- 16. OBTENER PERFIL PÚBLICO Y SUS LISTAS ---
+    if ($action === 'get_public_profile' && $method === 'GET') {
+        $username = trim($_GET['username'] ?? '');
+        
+        // Buscar usuario
+        $stmt = $pdo->prepare("SELECT id, username, avatar_url, bio FROM users WHERE username = ?");
+        $stmt->execute([$username]);
+        $profileUser = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$profileUser) {
+            echo json_encode(['error' => 'Usuario no encontrado']);
+            exit;
+        }
+
+        // Buscar sus listas públicas
+        $stmtLists = $pdo->prepare("SELECT * FROM lists WHERE user_id = ? AND is_private = 0 ORDER BY id DESC");
+        $stmtLists->execute([$profileUser['id']]);
+        $lists = $stmtLists->fetchAll(PDO::FETCH_ASSOC);
+
+        // Añadir items y likes a cada lista
+        foreach ($lists as &$list) {
+            $stmtItems = $pdo->prepare("SELECT tmdb_id, media_type FROM list_items WHERE list_id = ?");
+            $stmtItems->execute([$list['id']]);
+            $list['items'] = $stmtItems->fetchAll(PDO::FETCH_ASSOC);
+
+            $stmtLikes = $pdo->prepare("SELECT COUNT(*) FROM list_likes WHERE list_id = ?");
+            $stmtLikes->execute([$list['id']]);
+            $list['likes_count'] = $stmtLikes->fetchColumn();
+            
+            $list['username'] = $profileUser['username'];
+        }
+
+        echo json_encode([
+            'user' => $profileUser,
+            'lists' => $lists
+        ]);
         exit;
     }
     // Acción no encontrada
