@@ -95,6 +95,17 @@
                 <div id="globalSearchResults" class="absolute top-full left-0 w-full bg-surface border border-white/10 rounded-xl mt-2 shadow-[0_10px_40px_rgba(0,0,0,0.8)] max-h-[70vh] overflow-y-auto hidden flex-col divide-y divide-white/5 z-50">
                 </div>
             </div>
+            <!-- Sección de Recomendaciones Personalizadas -->
+            <div id="recommendationsSection" class="mb-12 hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                        ✨ Recomendados para ti <span class="text-xs bg-brand/20 text-brand px-2 py-0.5 rounded-full uppercase tracking-wider font-semibold">Basado en tus gustos</span>
+                    </h3>
+                </div>
+                <div id="recommendationsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    <!-- Las recomendaciones se cargan dinámicamente vía JS -->
+                </div>
+            </div>
 
             <!-- Encabezado de Listas y Buscador Local -->
             <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4 border-b border-white/10 pb-6">
@@ -107,10 +118,13 @@
                 </div>
             </div>
 
-            <!-- Filtros de Listas (Públicas / Privadas) -->
+           <!-- Filtros de Listas (Públicas / Privadas / Populares) -->
             <div class="flex items-center gap-3 mb-6" id="listFiltersContainer">
                 <button id="btnTabPublicas" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand">
                     🌐 Listas Públicas
+                </button>
+                <button id="btnTabPopulares" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30">
+                    🔥 Más Populares
                 </button>
                 <button id="btnTabPrivadas" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white hidden cursor-pointer hover:border-white/30">
                     🔒 Mis Listas Privadas
@@ -132,6 +146,8 @@
                         &larr; Volver al inicio
                     </button>
                     <h2 id="currentListTitle" class="text-3xl md:text-5xl font-black text-white tracking-tight mb-2"></h2>
+                    <!-- CONTENEDOR DE ESTADÍSTICAS DE MARATÓN -->
+                    <p id="listStatsText" class="text-xs text-brand font-bold tracking-wider uppercase"></p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button id="btnInvitar" class="bg-surface hover:bg-white/5 border border-white/10 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors hidden">Invitar Colaborador</button>
@@ -243,6 +259,16 @@
             <button onclick="document.getElementById('createListModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-500 hover:text-white cursor-pointer">&times;</button>
             <h2 class="text-2xl font-bold text-white mb-6">Crear nueva colección</h2>
             <form id="createListForm" class="space-y-5">
+                <!-- Casilla de Colaboración Abierta -->
+                <div class="pt-2">
+                    <label class="flex items-center gap-3 bg-darker border border-white/10 rounded-lg p-3 cursor-pointer hover:border-brand/50 transition-colors">
+                        <input type="checkbox" id="newAllowCollabInput" class="w-4 h-4 accent-brand rounded cursor-pointer">
+                        <div>
+                            <span class="block text-white text-xs font-bold">Permitir colaboración abierta</span>
+                            <span class="text-[10px] text-gray-400">Cualquier usuario de la comunidad podrá agregar o quitar títulos de esta lista.</span>
+                        </div>
+                    </label>
+                </div>
                 <div>
                     <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Nombre de la lista</label>
                     <input type="text" id="newListTitleInput" required class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-lg outline-none focus:border-brand transition-colors" placeholder="Ej. Películas para llorar">

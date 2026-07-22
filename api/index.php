@@ -153,19 +153,20 @@ try {
     }
 
     // --- 4. CREAR LISTA (Actualizado con tags) ---
-    if ($action === 'create_list' && $method === 'POST') {
+   if ($action === 'create_list' && $method === 'POST') {
         $user = requireAuth($pdo);
         $title = trim($data['title'] ?? '');
-        $is_private = isset($data['is_private']) ? intval($data['is_private']) : 0;
+        $is_private = !empty($data['is_private']) ? 1 : 0;
         $tags = trim($data['tags'] ?? 'General');
+        $allow_collaborate = !empty($data['allow_collaborate']) ? 1 : 0; // NUEVO
 
         if (!$title) {
             echo json_encode(['success' => false, 'error' => 'El título es obligatorio.']);
             exit;
         }
 
-        $stmt = $pdo->prepare("INSERT INTO lists (user_id, title, is_private, tags) VALUES (?, ?, ?, ?)");
-        $stmt->execute([$user['id'], $title, $is_private, $tags]);
+        $stmt = $pdo->prepare("INSERT INTO lists (user_id, title, is_private, tags, allow_collaborate) VALUES (?, ?, ?, ?, ?)");
+        $stmt->execute([$user['id'], $title, $is_private, $tags, $allow_collaborate]);
         echo json_encode(['success' => true]);
         exit;
     }
@@ -212,6 +213,20 @@ try {
         $list_id = intval($data['list_id'] ?? 0);
         $tmdb_id = intval($data['tmdb_id'] ?? 0);
         $media_type = $data['media_type'] ?? 'movie';
+        // Verificar si el usuario es el dueño O si la lista permite colaboración abierta
+        $stmt = $pdo->prepare("SELECT user_id, allow_collaborate FROM lists WHERE id = ?");
+        $stmt->execute([$list_id]);
+        $list = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$list) {
+            echo json_encode(['success' => false, 'error' => 'La lista no existe.']);
+            exit;
+        }
+
+        if ($list['user_id'] != $user['id'] && $list['allow_collaborate'] != 1) {
+            echo json_encode(['success' => false, 'error' => 'No tienes permisos para editar esta lista.']);
+            exit;
+        }
 
         // Validar si la lista es suya (o si es colaborador, aquí simplificamos a dueño)
         $stmtOwn = $pdo->prepare("SELECT id FROM lists WHERE id = ? AND user_id = ?");
@@ -249,7 +264,20 @@ try {
         $user = requireAuth($pdo);
         $list_id = intval($data['list_id'] ?? 0);
         $tmdb_id = intval($data['tmdb_id'] ?? 0);
+// Verificar si el usuario es el dueño O si la lista permite colaboración abierta
+        $stmt = $pdo->prepare("SELECT user_id, allow_collaborate FROM lists WHERE id = ?");
+        $stmt->execute([$list_id]);
+        $list = $stmt->fetch(PDO::FETCH_ASSOC);
 
+        if (!$list) {
+            echo json_encode(['success' => false, 'error' => 'La lista no existe.']);
+            exit;
+        }
+
+        if ($list['user_id'] != $user['id'] && $list['allow_collaborate'] != 1) {
+            echo json_encode(['success' => false, 'error' => 'No tienes permisos para editar esta lista.']);
+            exit;
+        }
         // Validar dueño
         $stmtOwn = $pdo->prepare("SELECT id FROM lists WHERE id = ? AND user_id = ?");
         $stmtOwn->execute([$list_id, $user['id']]);

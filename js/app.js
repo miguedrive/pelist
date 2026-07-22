@@ -8,7 +8,7 @@ let allLists = [];
 let currentListId = null;
 let currentListOwner = null;
 let currentTab = 'public';
-
+const btnTabPopulares = document.getElementById('btnTabPopulares');
 // Caché de miniaturas para no saturar TMDB
 const posterCache = {};
 
@@ -167,6 +167,7 @@ async function loadDashboard() {
     if (authModal) authModal.classList.add('hidden');
     if (createListModal) createListModal.classList.add('hidden');
     dashboardView.classList.remove('hidden');
+    loadPersonalizedRecommendations();
     
     if (globalSearchInput) {
         globalSearchInput.value = '';
@@ -201,12 +202,20 @@ function applyFiltersAndRender() {
         let pasaFiltroPestana = false;
         if (currentTab === 'public') {
             pasaFiltroPestana = (lista.is_private == 0 || lista.is_private === false);
+        } else if (currentTab === 'popular') {
+            pasaFiltroPestana = (lista.is_private == 0 || lista.is_private === false);
         } else if (currentTab === 'private') {
             pasaFiltroPestana = (lista.is_private == 1 || lista.is_private === true) && (lista.username === currentUsername);
         }
+
         let pasaFiltroTexto = (lista.title || '').toLowerCase().includes(query);
         return pasaFiltroPestana && pasaFiltroTexto;
     });
+
+    // Si estamos en la pestaña popular, ordenamos de mayor a menor según los likes
+    if (currentTab === 'popular') {
+        listasFiltradas.sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
+    }
 
     renderLists(listasFiltradas);
 }
@@ -226,17 +235,24 @@ if (btnTabPrivadas) {
         applyFiltersAndRender();
     });
 }
+if (btnTabPopulares) {
+    btnTabPopulares.addEventListener('click', () => {
+        setTab('popular');
+        applyFiltersAndRender();
+    });
+}
 
 function setTab(tab) {
     currentTab = tab;
-    if (!btnTabPublicas || !btnTabPrivadas) return;
-    if (tab === 'public') {
-        btnTabPublicas.className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand";
-        btnTabPrivadas.className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30";
-    } else {
-        btnTabPrivadas.className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand";
-        btnTabPublicas.className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30";
-    }
+    if (!btnTabPublicas || !btnTabPopulares || !btnTabPrivadas) return;
+    
+    // Reseteamos estilos
+    const activeClass = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand";
+    const inactiveClass = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30";
+
+    btnTabPublicas.className = tab === 'public' ? activeClass : inactiveClass;
+    btnTabPopulares.className = tab === 'popular' ? activeClass : inactiveClass;
+    btnTabPrivadas.className = tab === 'private' ? activeClass : inactiveClass;
 }
 
 // Crear nueva Lista
@@ -257,6 +273,7 @@ if (document.getElementById('createListForm')) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ title, is_private: isPrivate, tags })
             });
+            const allow_collaborate = document.getElementById('newAllowCollabInput').checked ? 1 : 0;
             const data = await res.json();
             if (data.success) {
                 createListModal.classList.add('hidden');
@@ -404,6 +421,27 @@ async function openList(id, title, ownerUsername) {
         );
         
         const detallesTMDB = await Promise.all(promesasTMDB);
+        let totalMinutos = 0;
+        detallesTMDB.forEach(info => {
+            if (info) {
+                if (info.runtime) {
+                    totalMinutos += info.runtime; // Películas
+                } else if (info.episode_run_time && info.episode_run_time.length > 0) {
+                    totalMinutos += (info.episode_run_time[0] * (info.number_of_episodes || 1)); // Series estimado
+                }
+            }
+        });
+
+        const statsElement = document.getElementById('listStatsText');
+        if (statsElement) {
+            if (totalMinutos > 0) {
+                const horas = Math.floor(totalMinutos / 60);
+                const minutos = totalMinutos % 60;
+                statsElement.innerText = `⏱️ Tiempo estimado de maratón: ${horas}h ${minutos}m`;
+            } else {
+                statsElement.innerText = '';
+            }
+        }
         
         moviesContainer.innerHTML = detallesTMDB.map(info => {
             if (!info || !info.id) return '';
@@ -931,4 +969,99 @@ if (profileFormElement) {
             alert('Error de conexión al subir la imagen.');
         }
     });
+}
+// ==========================================
+// RECOMENDACIONES PERSONALIZADAS INTELIGENTES
+// ==========================================
+async function loadPersonalizedRecommendations() {
+    const section = document.getElementById('recommendationsSection');
+    const container = document.getElementById('recommendationsContainer');
+    const token = localStorage.getItem('pelist_token');
+
+    if (!token || !section || !container) {
+        if(section) section.classList.add('hidden');
+        return;
+    }
+
+    try {
+        // 1. Obtenemos todas las listas del usuario logueado para ver qué películas tiene
+        const resLists = await fetch(`${MI_API_URL}?action=get_lists`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const lists = await resLists.json();
+        if (!Array.isArray(lists)) return;
+
+        const currentUsername = localStorage.getItem('pelist_user');
+        const userLists = lists.filter(l => l.username === currentUsername);
+        
+        if (userLists.length === 0) {
+            section.classList.add('hidden');
+            return;
+        }
+
+        // Recolectamos los IDs de las películas/series que el usuario ya guardó
+        let userMovieIds = new Set();
+        let sampleTmdbId = null;
+        let sampleMediaType = 'movie';
+
+        for (const l of userLists) {
+            const resItems = await fetch(`${MI_API_URL}?action=get_items&list_id=${l.id}`);
+            const items = await resItems.json();
+            if (Array.isArray(items)) {
+                items.forEach(i => {
+                    userMovieIds.add(`${i.media_type}_${i.tmdb_id}`);
+                    // Tomamos una de referencia para buscar similares
+                    if (!sampleTmdbId) {
+                        sampleTmdbId = i.tmdb_id;
+                        sampleMediaType = i.media_type;
+                    }
+                });
+            }
+        }
+
+        if (!sampleTmdbId) {
+            section.classList.add('hidden');
+            return;
+        }
+
+        // 2. Consultamos a TMDB por títulos similares a los que le gustan al usuario
+        const resTmdb = await fetch(`https://api.themoviedb.org/3/${sampleMediaType}/${sampleTmdbId}/recommendations?api_key=${TMDB_API_KEY}&language=es-ES&page=1`);
+        const dataTmdb = await resTmdb.json();
+
+        if (!dataTmdb.results || dataTmdb.results.length === 0) {
+            section.classList.add('hidden');
+            return;
+        }
+
+        // Filtramos para no mostrar los títulos que el usuario ya tiene en sus listas
+        const recomendaciones = dataTmdb.results
+            .filter(item => !userMovieIds.has(`${sampleMediaType}_${item.id}`))
+            .slice(0, 6);
+
+        if (recomendaciones.length === 0) {
+            section.classList.add('hidden');
+            return;
+        }
+
+        section.classList.remove('hidden');
+        container.innerHTML = recomendaciones.map(item => {
+            const title = item.title || item.name;
+            const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
+            const mediaType = item.name ? 'tv' : 'movie';
+            const overview = (item.overview || 'Sin sinopsis.').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const titleEscaped = title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+            return `
+                <div onclick="openMovieDetailModal(${item.id}, '${mediaType}', '${titleEscaped}', '${poster}', '${overview}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer border border-white/10 hover:border-brand">
+                    <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                        <span class="text-white text-xs font-bold truncate">${title}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+    } catch (e) {
+        console.warn("No se pudieron cargar recomendaciones personalizadas", e);
+    }
 }
