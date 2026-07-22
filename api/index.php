@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 $host = 'localhost';
 $db   = 'l0090490_pelist';
 $user = 'l0090490_pelist';
-$pass = 'repaZU17ze'; 
+$pass = 'px*Eenm/ubr26gR'; 
 $charset = 'utf8mb4';
 
 $dsn = "mysql:host=$host;dbname=$db;charset=$charset";
