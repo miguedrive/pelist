@@ -371,36 +371,57 @@ async function loadListItems(listId) {
 // ==========================================
 // PERFIL PÚBLICO
 // ==========================================
+// ==========================================
+// ABRIR Y CARGAR PERFIL PÚBLICO DE UN USUARIO
+// ==========================================
 async function openPublicProfile(username, event) {
-    if (event) event.stopPropagation();
-    
-    document.getElementById('dashboardView').classList.add('hidden');
-    document.getElementById('listView').classList.add('hidden');
-    const profileView = document.getElementById('publicProfileView');
-    if (profileView) profileView.classList.remove('hidden');
+    if (event) event.stopPropagation(); // <-- Esto previene que se abra la lista
 
-    document.getElementById('publicUserName').innerText = username;
-    document.getElementById('publicUserBio').innerText = 'Cargando biografía...';
-    document.getElementById('publicUserAvatar').src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
-    document.getElementById('publicUserListsContainer').innerHTML = '<div class="col-span-full py-10 text-center text-gray-500 animate-pulse">Cargando colecciones...</div>';
+    const dashboardView = document.getElementById('dashboardView');
+    const listView = document.getElementById('listView');
+    const publicProfileView = document.getElementById('publicProfileView');
+
+    if (dashboardView) dashboardView.classList.add('hidden');
+    if (listView) listView.classList.add('hidden');
+    if (publicProfileView) publicProfileView.classList.remove('hidden');
+
+    const nameEl = document.getElementById('publicUserName');
+    const bioEl = document.getElementById('publicUserBio');
+    const container = document.getElementById('publicUserListsContainer');
+
+    if (nameEl) nameEl.innerText = username;
+    if (bioEl) bioEl.innerText = 'Entusiasta del cine y creador de listas en Pelist.';
+    if (container) container.innerHTML = '<p class="text-xs text-gray-500 py-4">Cargando colecciones del usuario...</p>';
 
     try {
-        const res = await fetch(`${MI_API_URL}?action=get_public_profile&username=${encodeURIComponent(username)}`);
-        const data = await res.json();
+        const res = await fetch(`${MI_API_URL}?action=get_lists`);
+        const lists = await res.json();
 
-        if (data.error) {
-            alert(data.error);
-            loadDashboard();
-            return;
+        if (Array.isArray(lists)) {
+            const userLists = lists.filter(l => l.username === username);
+
+            if (userLists.length === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-500 italic py-4">Este usuario aún no tiene colecciones públicas.</p>';
+                return;
+            }
+
+            container.innerHTML = userLists.map(lista => `
+                <div onclick="openList(${lista.id}, '${lista.title.replace(/'/g, "\\'")}', '${lista.username}')" class="bg-surface border border-white/10 rounded-2xl p-6 shadow-xl hover:border-brand transition-all cursor-pointer flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-[10px] bg-brand text-white font-bold uppercase px-2.5 py-1 rounded-full">${lista.tags || 'General'}</span>
+                        </div>
+                        <h4 class="text-white font-bold text-lg mb-2 group-hover:text-brand transition-colors">${lista.title}</h4>
+                        <p class="text-gray-400 text-xs line-clamp-2 leading-relaxed">${lista.description || 'Sin descripción.'}</p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-400">
+                        <span>Ver colección &rarr;</span>
+                    </div>
+                </div>
+            `).join('');
         }
-
-        document.getElementById('publicUserName').innerText = data.user.username;
-        document.getElementById('publicUserBio').innerText = data.user.bio || 'Este usuario aún no ha escrito una biografía.';
-        document.getElementById('publicUserAvatar').src = data.user.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
-
-        renderPublicUserLists(data.lists);
     } catch (e) {
-        console.error(e);
+        console.error("Error cargando perfil público", e);
     }
 }
 
