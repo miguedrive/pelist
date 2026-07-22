@@ -1355,10 +1355,12 @@ function openEditProfileModal() {
     if (!currentUsername) return;
 
     const savedBio = localStorage.getItem(`pelist_bio_${currentUsername}`) || '';
-    const savedAvatar = localStorage.getItem(`pelist_avatar_${currentUsername}`) || '';
-
     document.getElementById('editBioInput').value = savedBio;
-    document.getElementById('editAvatarInput').value = savedAvatar;
+    
+    // Limpiar input de archivo al abrir
+    const fileInput = document.getElementById('editAvatarFile');
+    if (fileInput) fileInput.value = '';
+
     document.getElementById('editProfileModal').classList.remove('hidden');
 }
 
@@ -1371,16 +1373,34 @@ function saveUserProfile() {
     if (!currentUsername) return;
 
     const bio = document.getElementById('editBioInput').value;
-    const avatar = document.getElementById('editAvatarInput').value;
+    const fileInput = document.getElementById('editAvatarFile');
 
     localStorage.setItem(`pelist_bio_${currentUsername}`, bio);
-    localStorage.setItem(`pelist_avatar_${currentUsername}`, avatar);
 
-    // Actualizar visualmente la barra superior al instante
-    updateNavUserUI();
-
-    alert('¡Perfil actualizado con éxito!');
-    closeEditProfileModal();
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64Image = e.target.result;
+            localStorage.setItem(`pelist_avatar_${currentUsername}`, base64Image);
+            
+            updateNavUserUI();
+            alert('¡Perfil e imagen actualizados con éxito!');
+            closeEditProfileModal();
+            
+            // Si estás actualmente en tu propio perfil público, recárgalo para ver el cambio
+            if (typeof openPublicProfile === 'function') {
+                const nameEl = document.getElementById('publicUserName');
+                if (nameEl && nameEl.innerText === currentUsername) {
+                    openPublicProfile(currentUsername);
+                }
+            }
+        };
+        reader.readAsDataURL(fileInput.files[0]);
+    } else {
+        updateNavUserUI();
+        alert('¡Perfil actualizado con éxito!');
+        closeEditProfileModal();
+    }
 }
 function showPopularLists() {
     // Cambiar estilos activos de pestañas
