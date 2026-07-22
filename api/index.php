@@ -66,24 +66,25 @@ try {
         $username = trim($data['username'] ?? '');
         $password = $data['password'] ?? '';
 
-        if (strlen($username) < 3 || strlen($password) < 6) {
-            echo json_encode(['success' => false, 'error' => 'Usuario mín. 3 letras y contraseña mín. 6.']);
+        if (!$username || !$password) {
+            echo json_encode(['success' => false, 'error' => 'Usuario y contraseña requeridos.']);
             exit;
         }
 
-        $stmtCheck = $pdo->prepare("SELECT id FROM users WHERE username = ?");
-        $stmtCheck->execute([$username]);
-        if ($stmtCheck->fetch()) {
+        $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ?");
+        $stmt->execute([$username]);
+        if ($stmt->fetch()) {
             echo json_encode(['success' => false, 'error' => 'El usuario ya existe.']);
             exit;
         }
 
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $token = bin2hex(random_bytes(32));
-
-        $stmt = $pdo->prepare("INSERT INTO users (username, password, token) VALUES (?, ?, ?)");
+        
+        // CORRECCIÓN: Insertamos en la columna 'password_hash'
+        $stmt = $pdo->prepare("INSERT INTO users (username, password_hash, token) VALUES (?, ?, ?)");
         $stmt->execute([$username, $hash, $token]);
-
+        
         echo json_encode(['success' => true, 'token' => $token, 'username' => $username]);
         exit;
     }
@@ -93,16 +94,19 @@ try {
         $username = trim($data['username'] ?? '');
         $password = $data['password'] ?? '';
 
-        $stmt = $pdo->prepare("SELECT id, password, token FROM users WHERE username = ?");
+        // CORRECCIÓN: Seleccionamos la columna 'password_hash'
+        $stmt = $pdo->prepare("SELECT id, username, password_hash FROM users WHERE username = ?");
         $stmt->execute([$username]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($user && password_verify($password, $user['password'])) {
-            $newToken = bin2hex(random_bytes(32));
-            $pdo->prepare("UPDATE users SET token = ? WHERE id = ?")->execute([$newToken, $user['id']]);
-            echo json_encode(['success' => true, 'token' => $newToken, 'username' => $username]);
+        // CORRECCIÓN: Verificamos contra 'password_hash'
+        if ($user && password_verify($password, $user['password_hash'])) {
+            $token = bin2hex(random_bytes(32));
+            $stmt = $pdo->prepare("UPDATE users SET token = ? WHERE id = ?");
+            $stmt->execute([$token, $user['id']]);
+            echo json_encode(['success' => true, 'token' => $token, 'username' => $user['username']]);
         } else {
-            echo json_encode(['success' => false, 'error' => 'Credenciales incorrectas.']);
+            echo json_encode(['success' => false, 'error' => 'Credenciales inválidas.']);
         }
         exit;
     }
