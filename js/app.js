@@ -11,8 +11,12 @@ let currentTab = 'public';
 // Caché de miniaturas para no saturar TMDB
 const posterCache = {};
 
+// Caché de miniaturas para no saturar TMDB
+const posterCache = {};
+
 async function loadMiniPoster(tmdb_id, media_type, imgId) {
-    const cacheKey = `${mediaType}_${tmdb_id}`;
+    // FIX: Corrección del nombre de la variable a media_type
+    const cacheKey = `${media_type}_${tmdb_id}`;
     const imgElement = document.getElementById(imgId);
     
     if (!imgElement) return;
@@ -34,7 +38,9 @@ async function loadMiniPoster(tmdb_id, media_type, imgId) {
             imgElement.classList.remove('hidden');
             imgElement.nextElementSibling.classList.add('hidden'); // Oculta el "?"
         }
-    } catch(e) {}
+    } catch(e) {
+        console.warn("No se pudo cargar miniatura:", e);
+    }
 }
 
 // ==========================================
@@ -258,6 +264,7 @@ if (document.getElementById('createListForm')) {
 }
 
 // Renderizar tarjetas de listas
+// Renderizar tarjetas de listas
 function renderLists(lists) {
     if (lists.length === 0) {
         listsContainer.innerHTML = `
@@ -274,8 +281,8 @@ function renderLists(lists) {
         const tagBadge = lista.tags ? `<span class="text-[10px] bg-brand/10 text-brand border border-brand/20 px-2 py-0.5 rounded-full font-bold">${lista.tags}</span>` : '';
         const privacyBadge = isPrivate ? '<span class="text-[10px] bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-0.5 rounded-full font-bold">Privada</span>' : '<span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold">Pública</span>';
         
-        const titleEscaped = lista.title.replace(/'/g, "\\'");
-        const userEscaped = username.replace(/'/g, "\\'");
+        const titleEscaped = lista.title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        const userEscaped = username.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
         // Generar mini-posters asíncronos
         let miniPosters = '';
@@ -288,7 +295,7 @@ function renderLists(lists) {
                 return `
                 <div class="w-10 h-14 bg-darker rounded overflow-hidden flex-shrink-0 border border-white/5 shadow relative flex items-center justify-center">
                     <img id="${imgId}" src="" class="w-full h-full object-cover hidden absolute inset-0 z-10" alt="Poster">
-                    <span class="text-[10px] text-gray-600 relative z-0">?</span>
+                    <span class="text-[10px] text-gray-600 relative z-0 font-bold">?</span>
                 </div>`;
             }).join('');
         } else {
@@ -343,6 +350,9 @@ async function toggleLike(listId, event) {
     }
 }
 
+// ==========================================
+// ABRIR LISTA Y DETALLES DE PELÍCULAS
+// ==========================================
 // ==========================================
 // ABRIR LISTA Y DETALLES DE PELÍCULAS
 // ==========================================
@@ -403,9 +413,14 @@ async function openList(id, title, ownerUsername) {
             if (!info || !info.id) return '';
             const mediaType = info.name ? 'tv' : 'movie';
             const isWatched = watchedSet.has(`${mediaType}_${info.id}`);
-            const movieTitleEscaped = (info.title || info.name).replace(/'/g, "\\'");
+            
+            // FIX: Limpieza extrema de caracteres que rompen el HTML
+            const movieTitleEscaped = (info.title || info.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
             const posterUrl = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen';
-            const overviewEscaped = (info.overview || 'Sin sinopsis disponible.').replace(/'/g, "\\'");
+            const overviewEscaped = (info.overview || 'Sin sinopsis disponible en TMDB.')
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '&quot;')
+                .replace(/(\r\n|\n|\r)/gm, " "); // Elimina saltos de línea
 
             return `
                 <div onclick="openMovieDetailModal(${info.id}, '${mediaType}', '${movieTitleEscaped}', '${posterUrl}', '${overviewEscaped}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer ${isWatched ? 'opacity-60 ring-2 ring-emerald-500/50' : ''}">
