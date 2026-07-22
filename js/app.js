@@ -212,7 +212,10 @@ document.getElementById('btnNuevaLista').addEventListener('click', () => {
 // Enviar Formulario de Creación de Lista
 document.getElementById('createListForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    // En el evento 'submit' de createListForm:
     const title = newListTitleInput.value.trim();
+    const tags = document.getElementById('newListTagInput').value; // <-- Capturamos el tag
+    
     if (!title) return;
 
     try {
@@ -221,7 +224,8 @@ document.getElementById('createListForm').addEventListener('submit', async (e) =
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
                 title: title, 
-                is_private: isNewListPrivate ? 1 : 0 
+                is_private: isNewListPrivate ? 1 : 0, 
+                tags: tags
             })
         }, true);
 
@@ -335,7 +339,7 @@ function renderLists(listas) {
         } else {
             postersHTML = `<p class="text-xs text-gray-600 mt-4 italic">Colección vacía</p>`;
         }
-
+        const tagBadge = lista.tags ? `<span class="text-[10px] bg-brand/10 text-brand border border-brand/20 px-2 py-0.5 rounded-full font-bold">${lista.tags}</span>` : '';
         const usernameText = lista.username ? `@${lista.username}` : '@anónimo';
         const privacyBadge = lista.is_private 
             ? `<span class="text-[10px] bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-0.5 rounded-full font-bold">🔒 Privada</span>` 
@@ -830,7 +834,7 @@ globalSearchInput.addEventListener('input', (e) => {
     }
     
     globalSearchResults.classList.remove('hidden');
-    globalSearchResults.innerHTML = '<div class="p-8 text-center text-gray-500 animate-pulse">Buscando en TMDB...</div>';
+    globalSearchResults.innerHTML = '<div class="p-8 text-center text-gray-500 animate-pulse">Buscando...</div>';
     
     globalSearchTimeout = setTimeout(async () => {
         try {
@@ -858,10 +862,12 @@ globalSearchInput.addEventListener('input', (e) => {
             // Filtrar mis listas (las que he creado yo) para el desplegable
             const currentUsername = localStorage.getItem('pelist_user');
             const misListas = allLists.filter(l => l.username === currentUsername);
+            
             let opcionesListas = '<option value="">Selecciona tu lista...</option>';
             misListas.forEach(l => {
                 opcionesListas += `<option value="${l.id}">${l.title}</option>`;
             });
+            opcionesListas += `<option value="NEW_LIST" class="text-brand font-bold">+ Crear nueva lista...</option>`; // <-- Opción nueva
 
             globalSearchResults.innerHTML = listaResultados.map(item => {
                 const titulo = item.title || item.name;
@@ -922,6 +928,14 @@ async function addFromGlobal(tmdb_id, media_type, btnElement) {
         return;
     }
 
+    // SI ELIGIÓ CREAR NUEVA LISTA
+    if (list_id === 'NEW_LIST') {
+        createListModal.classList.remove('hidden');
+        newListTitleInput.value = '';
+        setTimeout(() => newListTitleInput.focus(), 100);
+        return;
+    }
+
     try {
         const res = await fetchWithAuth(`${MI_API_URL}?action=add_item`, {
             method: 'POST',
@@ -937,7 +951,6 @@ async function addFromGlobal(tmdb_id, media_type, btnElement) {
             return; 
         }
         
-        // Feedback visual de éxito
         btnElement.innerHTML = '&#10003; Añadido';
         btnElement.classList.remove('bg-white/10', 'hover:bg-brand');
         btnElement.classList.add('bg-emerald-600', 'cursor-default');

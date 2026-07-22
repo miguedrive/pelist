@@ -148,19 +148,20 @@ try {
         exit;
     }
 
-    // --- 4. CREAR LISTA ---
+    // --- 4. CREAR LISTA (Actualizado con tags) ---
     if ($action === 'create_list' && $method === 'POST') {
         $user = requireAuth($pdo);
         $title = trim($data['title'] ?? '');
         $is_private = isset($data['is_private']) ? intval($data['is_private']) : 0;
+        $tags = trim($data['tags'] ?? 'General');
 
         if (!$title) {
             echo json_encode(['success' => false, 'error' => 'El título es obligatorio.']);
             exit;
         }
 
-        $stmt = $pdo->prepare("INSERT INTO lists (user_id, title, is_private) VALUES (?, ?, ?)");
-        $stmt->execute([$user['id'], $title, $is_private]);
+        $stmt = $pdo->prepare("INSERT INTO lists (user_id, title, is_private, tags) VALUES (?, ?, ?, ?)");
+        $stmt->execute([$user['id'], $title, $is_private, $tags]);
         echo json_encode(['success' => true]);
         exit;
     }

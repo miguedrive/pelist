@@ -169,6 +169,21 @@
             <p class="text-sm text-gray-400 mb-6">Organiza y comparte tus títulos favoritos.</p>
             
             <form id="createListForm" class="flex flex-col gap-5">
+                <!-- Selector de Tags / Géneros -->
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Género / Etiqueta</label>
+                    <select id="newListTagInput" class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-brand transition-colors cursor-pointer">
+                        <option value="General">General</option>
+                        <option value="Terror">Terror / Horror</option>
+                        <option value="Sci-Fi">Sci-Fi / Ciencia Ficción</option>
+                        <option value="Acción">Acción</option>
+                        <option value="Comedia">Comedia</option>
+                        <option value="Drama">Drama</option>
+                        <option value="Romántico">Romántico</option>
+                        <option value="Animación">Animación</option>
+                        <option value="Clásicos">Clásicos</option>
+                    </select>
+                </div>
                 <div>
                     <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Título de la lista</label>
                     <input type="text" id="newListTitleInput" required class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white outline-none focus:border-brand transition-colors text-sm" placeholder="Ej. Terror espacial, Clásicos 90s...">
