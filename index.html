@@ -1,147 +1,72 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PELIST. | Tus Listas de Cine</title>
+    <title>Pelist - Colecciones de Cine y Series</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
-                        brand: { DEFAULT: '#E50914', dark: '#B20710' },
+                        brand: '#e50914',
+                        'brand-dark': '#b20710',
                         surface: '#141414',
-                        darker: '#0B0B0B',
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        darker: '#0b0b0b'
                     }
                 }
             }
         }
     </script>
-    <style>
-        body { background-color: #0B0B0B; color: #fff; }
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #0B0B0B; }
-        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #E50914; }
-    </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased overflow-x-hidden">
+<body class="bg-darker text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand selection:text-white">
 
-    <!-- Navbar Superior (Levemente gris y elegante) -->
-    <header class="fixed top-0 w-full bg-[#141414]/90 backdrop-blur-md border-b border-white/10 z-50 transition-all">
-        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <h1 onclick="loadDashboard()" class="text-2xl font-black tracking-wider text-white cursor-pointer hover:scale-105 transition-transform">PELIST<span class="text-brand">.</span></h1>
+    <!-- HEADER / NAVEGACIÓN -->
+    <header class="border-b border-white/10 bg-surface/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="loadDashboard()">
+                <h1 class="text-2xl font-black tracking-tighter text-brand">PELIST<span class="text-white">.</span></h1>
             </div>
+            
             <div class="flex items-center gap-4">
-                <!-- Contenedor del Perfil de Usuario con Avatar -->
-                <div id="userDisplayContainer" onclick="openProfile()" class="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity hidden">
-                    <img id="headerAvatarImg" src="" alt="Avatar" class="w-8 h-8 rounded-full object-cover border border-brand/50 shadow">
-                    <span id="userDisplay" class="text-sm font-bold text-white"></span>
+                <div id="userDisplayContainer" class="hidden flex items-center gap-3">
+                    <button onclick="openProfile()" class="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1.5 rounded-full transition-colors cursor-pointer">
+                        <img id="headerAvatarImg" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60" class="w-7 h-7 rounded-full object-cover border border-brand">
+                        <span id="userDisplay" class="text-sm font-bold text-white"></span>
+                    </button>
                 </div>
-
-                <button id="btnLogout" onclick="logout()" class="text-xs text-gray-400 hover:text-white hidden transition-colors">Cerrar sesión</button>
-                <button id="btnLoginNav" class="bg-brand hover:bg-brand-dark text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
+                <button id="btnLoginNav" onclick="openAuthModal()" class="bg-brand hover:bg-brand-dark text-white font-bold px-5 py-2 rounded-lg text-sm transition-colors cursor-pointer shadow-lg shadow-brand/20">
                     Iniciar Sesión
                 </button>
-                <button onclick="document.getElementById('createListModal').classList.remove('hidden')" class="bg-white/10 hover:bg-white/20 border border-white/10 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer hidden md:block">
+                <button onclick="openCreateListModal()" class="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer border border-white/10">
                     + Nueva Lista
+                </button>
+                <button id="btnLogout" onclick="logout()" class="text-xs text-gray-400 hover:text-white transition-colors cursor-pointer hidden">
+                    Cerrar sesión
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Contenido Principal -->
-    <main class="flex-grow pt-24 pb-12 px-6 max-w-7xl mx-auto w-full">
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
 
         <!-- ========================================== -->
         <!-- VISTA: DASHBOARD PRINCIPAL -->
         <!-- ========================================== -->
         <div id="dashboardView" class="w-full">
             
-            <!-- Hero / Banner Destacado Estilo Streaming (Carrusel TMDB) -->
-            <div class="relative bg-gradient-to-r from-surface via-surface to-darker border border-white/10 rounded-2xl p-6 md:p-10 mb-12 overflow-hidden shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-8">
-                <div class="absolute -right-10 -bottom-10 w-80 h-80 bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
-                
-                <!-- Texto de Bienvenida -->
-                <div class="relative z-10 max-w-xl">
-                    <span class="inline-block bg-brand/20 text-brand text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-4">Comunidad de Cine & Series</span>
-                    <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-3">Descubre y comparte tus listas ideales.</h2>
-                    <p class="text-gray-400 text-sm md:text-base font-light leading-relaxed">Explora colecciones armadas por la comunidad, busca títulos y organiza tus maratones en un solo lugar.</p>
-                </div>
-
-                <!-- Carrusel Interactivo TMDB -->
-                <div class="relative z-10 w-full lg:w-96 h-52 bg-darker rounded-xl overflow-hidden border border-white/10 shadow-2xl flex-shrink-0 group" id="heroCarouselWrapper">
-                    <div id="heroCarouselContainer" class="w-full h-full relative flex items-center justify-center cursor-pointer">
-                        <div class="text-gray-500 text-xs animate-pulse">Cargando destacados...</div>
-                    </div>
-                    <!-- Flechas de navegación -->
-                    <button onclick="prevHeroSlide(event)" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer text-sm font-bold shadow-lg">&larr;</button>
-                    <button onclick="nextHeroSlide(event)" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer text-sm font-bold shadow-lg">&rarr;</button>
-                </div>
-            </div>
-            <!-- ========================================== -->
-        <!-- VISTA: PERFIL PÚBLICO DE USUARIO -->
-        <!-- ========================================== -->
-        <div id="publicProfileView" class="w-full hidden">
-            <button onclick="loadDashboard()" class="text-gray-400 hover:text-white text-sm flex items-center gap-2 mb-6 transition-colors font-medium cursor-pointer">
-                &larr; Volver al inicio
-            </button>
-            
-            <!-- Cabecera del Perfil -->
-            <div class="bg-surface border border-white/10 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-6 shadow-2xl relative overflow-hidden">
-                <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
-                <img id="publicUserAvatar" src="https://via.placeholder.com/150?text=+" class="w-24 h-24 rounded-full object-cover border-2 border-brand shadow-xl flex-shrink-0">
-                <div class="text-center sm:text-left">
-                    <h2 id="publicUserName" class="text-3xl font-black text-white tracking-tight mb-2"></h2>
-                    <p id="publicUserBio" class="text-sm text-gray-400 leading-relaxed max-w-xl"></p>
+            <!-- Barra de búsqueda principal -->
+            <div class="mb-8">
+                <div class="relative max-w-2xl mx-auto">
+                    <input type="text" id="searchListsInput" placeholder="Buscar colecciones creadas por la comunidad..." class="w-full bg-surface border border-white/10 rounded-2xl px-6 py-4 text-white text-sm outline-none focus:border-brand transition-colors shadow-2xl">
                 </div>
             </div>
 
-            <h3 class="text-xl font-bold text-white mb-6">Colecciones públicas de este usuario</h3>
-            <div id="publicUserListsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Se inyectan las listas del usuario -->
-            </div>
-        </div>
-
-            <!-- BUSCADOR GLOBAL GIGANTE -->
-            <div class="mb-12 relative z-30">
-                <div class="bg-darker border-2 border-white/10 rounded-2xl p-2 flex items-center shadow-2xl focus-within:border-brand transition-colors">
-                    <span class="pl-4 text-2xl">🔍</span>
-                    <input type="text" id="globalSearchInput" placeholder="Busca cualquier película o serie para ver detalles o agregarla..." class="w-full bg-transparent text-white text-lg md:text-xl px-4 py-4 outline-none placeholder-gray-500">
-                </div>
-                <!-- Contenedor Resultados Buscador Global -->
-                <div id="globalSearchResults" class="absolute top-full left-0 w-full bg-surface border border-white/10 rounded-xl mt-2 shadow-[0_10px_40px_rgba(0,0,0,0.8)] max-h-[70vh] overflow-y-auto hidden flex-col divide-y divide-white/5 z-50">
-                </div>
-            </div>
-            <!-- Sección de Recomendaciones Personalizadas -->
-            <div id="recommendationsSection" class="mb-12 hidden">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
-                        ✨ Recomendados para ti <span class="text-xs bg-brand/20 text-brand px-2 py-0.5 rounded-full uppercase tracking-wider font-semibold">Basado en tus gustos</span>
-                    </h3>
-                </div>
-                <div id="recommendationsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                    <!-- Las recomendaciones se cargan dinámicamente vía JS -->
-                </div>
-            </div>
-
-            <!-- Encabezado de Listas y Buscador Local -->
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4 border-b border-white/10 pb-6">
-                <div>
-                    <h2 class="text-2xl font-bold text-white mb-1">Colecciones Populares</h2>
-                    <p class="text-gray-500 text-sm">Selecciona una lista para ver su contenido completo</p>
-                </div>
-                <div class="w-full md:w-auto flex gap-2">
-                    <input type="text" id="searchListsInput" placeholder="Buscar listas por nombre..." class="w-full md:w-72 bg-surface border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-brand transition-colors text-white">
-                </div>
-            </div>
-
-           <!-- Filtros de Listas (Públicas / Privadas / Populares) -->
+            <!-- Pestañas de Listas -->
             <div class="flex items-center gap-3 mb-6" id="listFiltersContainer">
                 <button id="btnTabPublicas" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand">
                     🌐 Listas Públicas
@@ -153,7 +78,8 @@
                     🔒 Mis Listas Privadas
                 </button>
             </div>
-            <!-- Píldoras de Filtro Rápido por Género -->
+
+            <!-- Filtros de Géneros / Etiquetas -->
             <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-8 scrollbar-none" id="genreFiltersContainer">
                 <button onclick="filterByTag('Todos')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 whitespace-nowrap cursor-pointer hover:bg-white/20">Todos</button>
                 <button onclick="filterByTag('Terror')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Terror</button>
@@ -166,16 +92,24 @@
                 <button onclick="filterByTag('Clásicos')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 whitespace-nowrap cursor-pointer hover:border-white/30">Clásicos</button>
             </div>
 
+            <!-- Recomendaciones Personalizadas TMDB -->
+            <div id="recommendationsSection" class="mb-12 hidden">
+                <h3 class="text-xl font-bold text-white mb-4">Recomendado para ti basado en tus colecciones</h3>
+                <div id="recommendationsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    <!-- Se inyectan recomendaciones -->
+                </div>
+            </div>
+
             <!-- Grid de Listas -->
-            <div id="listsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12"></div>
+            <div id="listsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Se inyectan las listas dinámicamente -->
+            </div>
         </div>
 
-    
         <!-- ========================================== -->
         <!-- VISTA: DETALLE DE LISTA (PELÍCULAS) -->
         <!-- ========================================== -->
         <div id="listView" class="w-full hidden">
-            <!-- Cabecera de la lista -->
             <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-6">
                 <div>
                     <button onclick="loadDashboard()" class="text-gray-400 hover:text-white text-sm flex items-center gap-2 mb-4 transition-colors font-medium cursor-pointer">
@@ -185,163 +119,85 @@
                     <p id="listStatsText" class="text-xs text-brand font-bold tracking-wider uppercase"></p>
                 </div>
                 
-                <!-- Barra de Acciones Única y Limpia -->
-                <div class="flex items-center gap-2 flex-wrap">
-                    <button onclick="openAddContentModal()" class="bg-brand hover:bg-brand-dark text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer shadow-lg shadow-brand/20">
+                <div class="flex items-center gap-2 flex-wrap relative z-30">
+                    <button type="button" onclick="alert('Abriendo modal...'); openAddContentModal();" class="bg-brand hover:bg-brand-dark text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer shadow-lg shadow-brand/20">
                         + Agregar contenido
                     </button>
-                    <button onclick="shareCurrentList()" class="bg-surface hover:bg-white/5 border border-white/10 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
+                    <button type="button" onclick="shareCurrentList()" class="bg-surface hover:bg-white/5 border border-white/10 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
                         🔗 Compartir
                     </button>
-                    <button id="btnInvitar" class="bg-surface hover:bg-white/5 border border-white/10 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
+                    <button type="button" onclick="openInviteModal()" class="bg-surface hover:bg-white/5 border border-white/10 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
                         Invitar Colaborador
                     </button>
-                    <button id="btnEliminarLista" onclick="deleteCurrentList()" class="bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white border border-red-500/20 font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
+                    <button type="button" onclick="deleteCurrentList()" class="bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white border border-red-500/20 font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer">
                         Eliminar Lista
                     </button>
                 </div>
             </div>
 
-            <!-- Grid de Películas -->
             <div id="moviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4"></div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VISTA: PERFIL PÚBLICO -->
+        <!-- ========================================== -->
+        <div id="publicProfileView" class="w-full hidden">
+            <button onclick="loadDashboard()" class="text-gray-400 hover:text-white text-sm flex items-center gap-2 mb-6 transition-colors font-medium cursor-pointer">
+                &larr; Volver al inicio
+            </button>
+            
+            <div class="bg-surface border border-white/10 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-6 shadow-2xl relative overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
+                <img id="publicUserAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60" class="w-24 h-24 rounded-full object-cover border-2 border-brand shadow-xl flex-shrink-0">
+                <div class="text-center sm:text-left">
+                    <h2 id="publicUserName" class="text-3xl font-black text-white tracking-tight mb-2"></h2>
+                    <p id="publicUserBio" class="text-sm text-gray-400 leading-relaxed max-w-xl"></p>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold text-white mb-6">Colecciones públicas de este usuario</h3>
+            <div id="publicUserListsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
         </div>
 
     </main>
 
-    <!-- Footer (Levemente gris, logo a la izquierda y texto a la derecha) -->
-    <footer class="w-full bg-[#121212] border-t border-white/10 py-8 mt-auto">
-        <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="text-xl font-black tracking-wider text-white">
-                PELIST<span class="text-brand">.</span>
-            </div>
-            <div class="text-sm text-gray-500 text-center sm:text-right">
-                <p>&copy; 2026 PELIST. Todos los derechos reservados.</p>
-                <p class="text-xs mt-0.5">Descubre, guarda y comparte tus listas de cine y series!.</p>
-            </div>
-        </div>
-    </footer>
-
-    <!-- ========================================== -->
-    <!-- MODALES FLOTANTES -->
-    <!-- ========================================== -->
-
-  <!-- Modal: Perfil de Usuario (Estilo Moderno / Streaming) -->
-    <div id="profileModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[100] flex items-center justify-center hidden p-4 animate-fade-in">
-        <div class="bg-gradient-to-b from-surface to-darker border border-white/10 rounded-2xl w-full max-w-lg p-8 shadow-2xl relative overflow-hidden">
-            <!-- Efecto lumínico de fondo -->
-            <div class="absolute -right-20 -top-20 w-60 h-60 bg-brand/15 rounded-full blur-3xl pointer-events-none"></div>
-
-            <button onclick="document.getElementById('profileModal').classList.add('hidden')" class="absolute top-4 right-4 bg-white/10 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer z-10">&times;</button>
-            
-            <div class="flex items-center gap-5 mb-8 relative z-10">
-                <div class="relative group cursor-pointer">
-                    <img id="profileAvatarPreview" src="https://via.placeholder.com/150?text=Avatar" class="w-20 h-20 rounded-full object-cover border-2 border-brand shadow-xl">
-                    <div class="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-bold text-white uppercase tracking-wider">Cambiar</div>
-                </div>
-                <div>
-                    <h3 id="profileUsernameDisplay" class="text-2xl font-black text-white tracking-tight"></h3>
-                    <span class="inline-block bg-brand/20 text-brand text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full mt-1">Miembro Verificado</span>
-                </div>
-            </div>
-
-            <form id="profileForm" class="space-y-5 relative z-10">
-                <div>
-                    <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Subir nueva foto de perfil (Máx 2MB)</label>
-                    <input type="file" id="profileAvatarFile" accept="image/png, image/jpeg, image/webp" class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-xs file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-brand file:text-white hover:file:bg-brand-dark cursor-pointer">
-                </div>
-                <div>
-                    <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Biografía o Descripción</label>
-                    <textarea id="profileBioInput" rows="3" placeholder="Cuéntanos algo sobre tus gustos cinematográficos..." class="w-full bg-darker border border-white/10 rounded-lg p-4 text-white text-sm outline-none focus:border-brand transition-colors resize-none"></textarea>
-                </div>
-                <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-brand/20 cursor-pointer">
-                    Guardar Perfil
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal: Detalle de Película / Serie y Reseñas -->
-    <div id="movieDetailModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] flex items-center justify-center hidden p-4">
-        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl relative">
-            <button onclick="closeMovieDetailModal()" class="absolute top-4 right-4 bg-black/50 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-brand transition-colors z-10 cursor-pointer">&times;</button>
-            <div class="flex flex-col md:flex-row overflow-y-auto">
-                <div class="w-full md:w-1/3 p-6 bg-darker">
-                    <img id="modalMoviePoster" src="" alt="Poster" class="w-full rounded-xl shadow-lg mb-4">
-                    <h3 id="modalMovieTitle" class="text-xl font-bold text-white mb-2"></h3>
-                    <p id="modalMovieOverview" class="text-sm text-gray-400 leading-relaxed mb-4"></p>
-                </div>
-                <div class="w-full md:w-2/3 p-6 flex flex-col">
-                    <h4 class="text-lg font-bold text-white mb-4 border-b border-white/10 pb-2">Reseñas de la Comunidad</h4>
-                    <div id="modalReviewsContainer" class="flex-grow overflow-y-auto mb-4 space-y-3 pr-2">
-                        <!-- Las reseñas se inyectan aquí -->
-                    </div>
-                    <form id="modalReviewForm" class="mt-auto border-t border-white/10 pt-4">
-                        <label class="block text-xs text-gray-400 mb-2">Deja tu reseña y puntuación:</label>
-                        <div class="flex gap-2 mb-2">
-                            <select id="modalRatingSelect" class="bg-darker border border-white/10 rounded-lg px-2 py-2 text-white text-sm outline-none focus:border-brand">
-                                <option value="">Sin puntuar</option>
-                                <option value="10">⭐ 10 - Obra Maestra</option>
-                                <option value="9">⭐ 9 - Excelente</option>
-                                <option value="8">⭐ 8 - Muy Buena</option>
-                                <option value="7">⭐ 7 - Buena</option>
-                                <option value="6">⭐ 6 - Pasable</option>
-                                <option value="5">⭐ 5 - Regular</option>
-                                <option value="4">⭐ 4 - Mala</option>
-                                <option value="3">⭐ 3 - Muy Mala</option>
-                                <option value="2">⭐ 2 - Pésima</option>
-                                <option value="1">⭐ 1 - Horrible</option>
-                            </select>
-                            <input type="text" id="modalReviewInput" placeholder="Escribe tu opinión aquí..." class="flex-grow bg-darker border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-brand">
-                            <button type="submit" class="bg-brand hover:bg-brand-dark text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors">Guardar</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-<!-- Modal: Invitar Colaborador -->
-    <div id="inviteModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[120] flex items-center justify-center hidden p-4">
-        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
-            <button onclick="document.getElementById('inviteModal').classList.add('hidden')" class="absolute top-4 right-4 bg-white/10 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer">&times;</button>
-            
-            <h3 class="text-xl font-bold text-white mb-2">Invitar colaboradores</h3>
-            <p class="text-xs text-gray-400 mb-6">Cualquier usuario con este enlace podrá editar esta lista y agregar contenido.</p>
-            
-            <div class="flex items-center gap-2 bg-darker border border-white/10 rounded-xl p-2 mb-4">
-                <input type="text" id="inviteLinkInput" readonly class="w-full bg-transparent text-xs text-gray-300 px-2 outline-none select-all">
-                <button onclick="copyInviteLink()" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors cursor-pointer flex-shrink-0">
-                    Copiar
-                </button>
-            </div>
-        </div>
-    </div>
-    <!-- Modal: Crear Nueva Lista -->
-    <div id="createListModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <!-- MODAL: LOGIN / REGISTRO -->
+    <div id="authModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[100] flex items-center justify-center hidden p-4">
         <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-md p-8 shadow-2xl relative">
-            <button onclick="document.getElementById('createListModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-500 hover:text-white cursor-pointer">&times;</button>
-            <h2 class="text-2xl font-bold text-white mb-6">Crear nueva colección</h2>
-            <form id="createListForm" class="space-y-5">
-                <!-- Casilla de Colaboración Abierta -->
-                <div class="pt-2">
-                    <label class="flex items-center gap-3 bg-darker border border-white/10 rounded-lg p-3 cursor-pointer hover:border-brand/50 transition-colors">
-                        <input type="checkbox" id="newAllowCollabInput" class="w-4 h-4 accent-brand rounded cursor-pointer">
-                        <div>
-                            <span class="block text-white text-xs font-bold">Permitir colaboración abierta</span>
-                            <span class="text-[10px] text-gray-400">Cualquier usuario de la comunidad podrá agregar o quitar títulos de esta lista.</span>
-                        </div>
-                    </label>
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer">&times;</button>
+            <h3 id="authTitle" class="text-2xl font-bold text-white mb-6">Iniciar Sesión</h3>
+            <form id="authForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Usuario</label>
+                    <input type="text" id="authUsername" required class="w-full bg-darker border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand">
                 </div>
                 <div>
-                    <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Nombre de la lista</label>
-                    <input type="text" id="newListTitleInput" required class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-lg outline-none focus:border-brand transition-colors" placeholder="Ej. Películas para llorar">
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Contraseña</label>
+                    <input type="password" id="authPassword" required class="w-full bg-darker border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand">
                 </div>
-                
+                <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-colors cursor-pointer shadow-lg shadow-brand/20">Continuar</button>
+            </form>
+            <div class="mt-6 text-center">
+                <button onclick="toggleAuthMode()" id="authToggleText" class="text-xs text-gray-400 hover:text-white cursor-pointer underline">¿No tienes cuenta? Regístrate aquí</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CREAR LISTA -->
+    <div id="createListModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[100] flex items-center justify-center hidden p-4">
+        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-md p-8 shadow-2xl relative">
+            <button onclick="closeCreateListModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer">&times;</button>
+            <h3 class="text-2xl font-bold text-white mb-6">Nueva Colección</h3>
+            <form id="createListForm" class="space-y-4">
                 <div>
-                    <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Género / Etiqueta</label>
-                    <select id="newListTagInput" class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-brand transition-colors cursor-pointer">
-                        <option value="General">General</option>
-                        <option value="Terror">Terror / Horror</option>
-                        <option value="Sci-Fi">Sci-Fi / Ciencia Ficción</option>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Título de la lista</label>
+                    <input type="text" id="newListTitle" required placeholder="Ej: Maratón de Terror de los 80s" class="w-full bg-darker border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Categoría / Género</label>
+                    <select id="newListTag" class="w-full bg-darker border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand">
+                        <option value="Terror">Terror</option>
+                        <option value="Sci-Fi">Sci-Fi</option>
                         <option value="Acción">Acción</option>
                         <option value="Comedia">Comedia</option>
                         <option value="Drama">Drama</option>
@@ -350,68 +206,70 @@
                         <option value="Clásicos">Clásicos</option>
                     </select>
                 </div>
-<!-- Modal: Búsqueda Rápida para Agregar a la Lista Actual -->
+                <div class="space-y-3 pt-2">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" id="newListPrivate" class="w-4 h-4 accent-brand">
+                        <span class="text-xs text-gray-300 font-medium">Hacer lista privada (solo tú podrás verla)</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" id="newListCollaborate" class="w-4 h-4 accent-brand" checked>
+                        <span class="text-xs text-gray-300 font-medium">Permitir colaboración abierta (otros usuarios pueden agregar títulos)</span>
+                    </label>
+                </div>
+                <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-colors cursor-pointer shadow-lg shadow-brand/20 mt-4">Crear Colección</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: PERFIL DE USUARIO Y AVATAR -->
+    <div id="profileModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[100] flex items-center justify-center hidden p-4">
+        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-md p-8 shadow-2xl relative">
+            <button onclick="document.getElementById('profileModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer">&times;</button>
+            <h3 class="text-2xl font-bold text-white mb-6">Editar Perfil</h3>
+            <form id="profileForm" class="space-y-4">
+                <div class="flex flex-col items-center gap-3 mb-4">
+                    <img id="profileAvatarPreview" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60" class="w-20 h-20 rounded-full object-cover border-2 border-brand">
+                    <span id="profileUsernameDisplay" class="text-sm font-bold text-white"></span>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Cambiar Foto de Perfil</label>
+                    <input type="file" id="profileAvatarFile" accept="image/jpeg,image/png,image/webp" class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20 cursor-pointer">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Biografía</label>
+                    <textarea id="profileBioInput" rows="3" placeholder="Cuéntanos algo sobre ti..." class="w-full bg-darker border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand resize-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-colors cursor-pointer shadow-lg shadow-brand/20">Guardar Cambios</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: BÚSQUEDA RÁPIDA (AGREGAR CONTENIDO) -->
     <div id="addContentModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[110] flex items-center justify-center hidden p-4">
         <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-2xl p-6 shadow-2xl relative flex flex-col max-h-[85vh]">
             <button onclick="closeAddContentModal()" class="absolute top-4 right-4 bg-white/10 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer z-10">&times;</button>
-            
             <h3 class="text-xl font-bold text-white mb-4">Agregar contenido a la colección</h3>
-            
             <div class="relative mb-4">
                 <input type="text" id="quickSearchInput" placeholder="Escribe el nombre de una película o serie..." class="w-full bg-darker border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand transition-colors">
             </div>
-
             <div id="quickSearchResults" class="flex-grow overflow-y-auto space-y-2 pr-1 max-h-[50vh]">
-                <p class="text-xs text-gray-500 text-center py-6">Empieza a escribir para buscar en TMDB...</p>
+                <p class="text-xs text-gray-500 text-center py-6">Empieza a escribir para buscar...</p>
             </div>
-        </div>
-    </div>
-                <div>
-                    <label class="block text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Visibilidad</label>
-                    <div class="flex gap-4">
-                        <label class="flex-1 cursor-pointer">
-                            <input type="radio" name="listVisibility" value="public" checked class="peer sr-only">
-                            <div class="border border-white/10 rounded-lg p-3 text-center peer-checked:border-brand peer-checked:bg-brand/10 transition-colors">
-                                <span class="block text-white font-medium mb-1">🌐 Pública</span>
-                                <span class="text-[10px] text-gray-500">Visible para todos</span>
-                            </div>
-                        </label>
-                        <label class="flex-1 cursor-pointer">
-                            <input type="radio" name="listVisibility" value="private" class="peer sr-only">
-                            <div class="border border-white/10 rounded-lg p-3 text-center peer-checked:border-brand peer-checked:bg-brand/10 transition-colors">
-                                <span class="block text-white font-medium mb-1">🔒 Privada</span>
-                                <span class="text-[10px] text-gray-500">Solo para ti y amigos</span>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-                <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-lg mt-4 transition-colors">
-                    Crear Colección
-                </button>
-            </form>
         </div>
     </div>
 
-    <!-- Modal: Autenticación (Login/Registro) -->
-    <div id="authModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
-        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-sm p-8 shadow-2xl relative">
-            <button onclick="document.getElementById('authModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-500 hover:text-white cursor-pointer">&times;</button>
-            <div class="text-center mb-6">
-                <h2 class="text-2xl font-black tracking-wider text-white">PELIST<span class="text-brand">.</span></h2>
-                <p class="text-sm text-gray-400 mt-2">Inicia sesión para crear listas y votar</p>
+    <!-- MODAL: INVITAR COLABORADOR -->
+    <div id="inviteModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[120] flex items-center justify-center hidden p-4">
+        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+            <button onclick="document.getElementById('inviteModal').classList.add('hidden')" class="absolute top-4 right-4 bg-white/10 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer">&times;</button>
+            <h3 class="text-xl font-bold text-white mb-2">Invitar colaboradores</h3>
+            <p class="text-xs text-gray-400 mb-6">Cualquier usuario con este enlace podrá editar esta lista y agregar contenido.</p>
+            <div class="flex items-center gap-2 bg-darker border border-white/10 rounded-xl p-2 mb-4">
+                <input type="text" id="inviteLinkInput" readonly class="w-full bg-transparent text-xs text-gray-300 px-2 outline-none select-all">
+                <button onclick="copyInviteLink()" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors cursor-pointer flex-shrink-0">
+                    Copiar
+                </button>
             </div>
-            <form id="authForm" class="space-y-4">
-                <div>
-                    <input type="text" id="authUsername" required placeholder="Nombre de usuario" class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-brand">
-                </div>
-                <div>
-                    <input type="password" id="authPassword" required placeholder="Contraseña" class="w-full bg-darker border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-brand">
-                </div>
-                <div class="flex gap-2 pt-2">
-                    <button type="button" onclick="handleAuth('login')" class="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-2 rounded-lg text-sm transition-colors border border-white/10">Ingresar</button>
-                    <button type="button" onclick="handleAuth('register')" class="flex-1 bg-brand hover:bg-brand-dark text-white font-bold py-2 rounded-lg text-sm transition-colors">Registrarse</button>
-                </div>
-            </form>
         </div>
     </div>
 
