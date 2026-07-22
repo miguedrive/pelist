@@ -1344,6 +1344,9 @@ function saveUserProfile() {
     localStorage.setItem(`pelist_bio_${currentUsername}`, bio);
     localStorage.setItem(`pelist_avatar_${currentUsername}`, avatar);
 
+    // Actualizar visualmente la barra superior al instante
+    updateNavUserUI();
+
     alert('¡Perfil actualizado con éxito!');
     closeEditProfileModal();
 }
@@ -1362,4 +1365,26 @@ function showPublicLists() {
     document.getElementById('btnTabPopulares').className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30";
     
     renderLists(globalCommunityLists);
+}
+function openUserOwnProfile() {
+    const currentUsername = localStorage.getItem('pelist_user');
+    if (!currentUsername) {
+        alert('No hay una sesión activa.');
+        return;
+    }
+    openPublicProfile(currentUsername);
+}
+function updateNavUserUI() {
+    const currentUsername = localStorage.getItem('pelist_user');
+    const nameDisplay = document.getElementById('navUsernameDisplay');
+    const avatarDisplay = document.getElementById('navUserAvatar');
+
+    if (currentUsername) {
+        if (nameDisplay) nameDisplay.innerText = currentUsername;
+        
+        const savedAvatar = localStorage.getItem(`pelist_avatar_${currentUsername}`);
+        if (avatarDisplay && savedAvatar) {
+            avatarDisplay.src = savedAvatar;
+        }
+    }
 }

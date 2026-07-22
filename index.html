@@ -31,25 +31,26 @@
                 <h1 class="text-2xl font-black tracking-tighter text-brand">PELIST<span class="text-white">.</span></h1>
             </div>
             
-            <div class="flex items-center gap-4">
-                <div id="userDisplayContainer" class="hidden flex items-center gap-3">
-                    <button onclick="openProfile()" class="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1.5 rounded-full transition-colors cursor-pointer">
-                        <img id="headerAvatarImg" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60" class="w-7 h-7 rounded-full object-cover border border-brand">
-                        <span id="userDisplay" class="text-sm font-bold text-white"></span>
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="openUserOwnProfile()" class="flex items-center gap-2.5 bg-surface hover:bg-white/5 border border-white/10 px-3 py-1.5 rounded-full transition-colors cursor-pointer group" title="Ver mi perfil público">
+                    <img id="navUserAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60" class="w-7 h-7 rounded-full object-cover border border-brand">
+                    <span id="navUsernameDisplay" class="text-white text-xs font-bold group-hover:text-brand transition-colors">Mi Perfil</span>
+                </button>
+
+                <button type="button" onclick="openCreateListModal()" class="bg-brand hover:bg-brand-dark text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors cursor-pointer shadow-lg shadow-brand/20 flex items-center gap-1.5">
+                    <span>+</span> Nueva Lista
+                </button>
+
+                <!-- Menú desplegable o acciones rápidas -->
+                <div class="flex items-center gap-2 border-l border-white/10 pl-3">
+                    <button type="button" onclick="openEditProfileModal()" class="text-gray-400 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer" title="Configurar Perfil">
+                        ⚙️
+                    </button>
+                    <button type="button" onclick="logout()" class="text-gray-400 hover:text-red-400 p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer" title="Cerrar Sesión">
+                        ⎋
                     </button>
                 </div>
-                <button id="btnLoginNav" onclick="openAuthModal()" class="bg-brand hover:bg-brand-dark text-white font-bold px-5 py-2 rounded-lg text-sm transition-colors cursor-pointer shadow-lg shadow-brand/20">
-                    Iniciar Sesión
-                </button>
-                <button onclick="openCreateListModal()" class="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer border border-white/10">
-                    + Nueva Lista
-                </button>
-                <button id="btnLogout" onclick="logout()" class="text-xs text-gray-400 hover:text-white transition-colors cursor-pointer hidden">
-                    Cerrar sesión
-                </button>
-                <button onclick="openEditProfileModal()" class="text-xs bg-white/10 hover:bg-white/20 text-white font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer">
-    ⚙️ Editar Perfil
-</button>
+            </div>
             </div>
         </div>
     </header>
