@@ -193,9 +193,14 @@ function renderLists(lists) {
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-3">
                         <div class="flex items-center gap-2">${tagBadge}</div>
-                        <span onclick="toggleLike(${lista.id}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer">
-                            ${lista.user_liked ? '❤️' : '🤍'} ${lista.likes_count || 0}
-                        </span>
+                        <div class="flex items-center gap-3">
+                            <span onclick="shareList(${lista.id}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer" title="Compartir lista">
+                                🔗 Compartir
+                            </span>
+                            <span onclick="toggleLike(${lista.id}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer">
+                                ${lista.user_liked ? '❤️' : '🤍'} ${lista.likes_count || 0}
+                            </span>
+                        </div>
                     </div>
                     <h3 class="text-xl font-bold text-white group-hover:text-brand transition-colors mb-1">${lista.title}</h3>
                     <p class="text-xs text-gray-400">Por <span onclick="openPublicProfile('${username}', event)" class="text-brand font-medium hover:underline cursor-pointer">${username}</span></p>
@@ -224,10 +229,10 @@ async function loadMiniPoster(tmdbId, mediaType, imgElementId) {
 }
 
 // ==========================================
-// DETALLE DE LISTA Y MARATONES
+// ABRIR VISTA DE DETALLE DE LISTA
 // ==========================================
 async function openList(listId, title, username) {
-    currentActiveListId = listId;
+    currentActiveListId = listId; // Guardamos el ID activo para agregar contenido o invitar
     activeListTitle = title;
     activeListUsername = username;
 
@@ -239,8 +244,10 @@ async function openList(listId, title, username) {
     if (publicProfileView) publicProfileView.classList.add('hidden');
     if (listView) listView.classList.remove('hidden');
 
-    document.getElementById('currentListTitle').innerText = title;
+    const titleEl = document.getElementById('currentListTitle');
+    if (titleEl) titleEl.innerText = title;
     
+    // Comprobamos si el usuario actual es el dueño de la lista
     const currentUsername = localStorage.getItem('pelist_user');
     const btnEliminar = document.getElementById('btnEliminarLista');
     const btnInvitar = document.getElementById('btnInvitar');
@@ -249,13 +256,13 @@ async function openList(listId, title, username) {
         if (btnEliminar) btnEliminar.classList.remove('hidden');
         if (btnInvitar) btnInvitar.classList.remove('hidden');
     } else {
+        // Si no es el dueño, ocultamos botón de eliminar pero dejamos visible el de invitar/colaborar si se requiere
         if (btnEliminar) btnEliminar.classList.add('hidden');
-        if (btnInvitar) btnInvitar.classList.add('hidden');
+        if (btnInvitar) btnInvitar.classList.remove('hidden');
     }
 
     await loadListItems(listId);
 }
-
 function reloadCurrentList() {
     if (currentActiveListId) {
         openList(currentActiveListId, activeListTitle, activeListUsername);
@@ -552,11 +559,17 @@ async function loadPersonalizedRecommendations() {
             const mediaType = item.name ? 'tv' : 'movie';
             const titleEscaped = title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
+            // Si estamos dentro de una lista abierta, el clic agrega directamente. Si no, avisa.
+            const clickAction = currentActiveListId 
+                ? `addMovieDirectly(${currentActiveListId}, ${item.id}, '${mediaType}')` 
+                : `alert('Entra a una de tus listas para poder agregar contenido rápidamente desde las recomendaciones.')`;
+
             return `
-                <div class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer border border-white/10 hover:border-brand">
+                <div onclick="${clickAction}" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer border border-white/10 hover:border-brand">
                     <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
-                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
                         <span class="text-white text-xs font-bold truncate">${title}</span>
+                        <span class="text-[10px] text-brand font-semibold mt-1">+ Agregar a lista activa</span>
                     </div>
                 </div>
             `;
@@ -751,4 +764,20 @@ function logout() {
     localStorage.removeItem('pelist_user');
     updateHeaderUI();
     loadDashboard();
+}
+function shareList(listId, event) {
+    if (event) event.stopPropagation();
+    const shareUrl = `${window.location.origin}${window.location.pathname}?list=${listId}`;
+    
+    navigator.clipboard.writeText(shareUrl).then(() => {
+        alert('¡Enlace de la lista copiado al portapapeles!');
+    }).catch(err => {
+        console.error('No se pudo copiar el enlace', err);
+    });
+}
+
+function shareCurrentList() {
+    if (currentActiveListId) {
+        shareList(currentActiveListId);
+    }
 }
