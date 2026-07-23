@@ -338,7 +338,7 @@ function renderLists(lists) {
                 <h3 class="text-xl font-bold text-white mb-1 group-hover:text-brand transition-colors line-clamp-2">
                     ${title}
                 </h3>
-                <p class="text-sm text-gray-400">Por <span class="text-brand font-semibold">${author}</span></p>
+                <p class="text-sm text-gray-400">Por <span onclick="openPublicProfile('${author}', event)" class="text-brand font-semibold hover:underline cursor-pointer">${author}</span></p>
                 ${previewsHTML}
             </div>
         `;
@@ -502,10 +502,6 @@ async function loadListItems(listId) {
 // ==========================================
 // PERFIL PÚBLICO
 // ==========================================
-// ==========================================
-// ABRIR Y CARGAR PERFIL PÚBLICO DE UN USUARIO
-// ==========================================
-// 1. Corregir función openPublicProfile (soluciona el error de bioEl y gestiona el botón de editar propio)
 async function openPublicProfile(username, event) {
     if (event) event.stopPropagation();
 
@@ -513,12 +509,16 @@ async function openPublicProfile(username, event) {
     const listView = document.getElementById('listView');
     const publicProfileView = document.getElementById('publicProfileView');
 
+    // Ocultar vistas principales y mostrar la del perfil
     if (dashboardView) dashboardView.classList.add('hidden');
     if (listView) listView.classList.add('hidden');
     if (publicProfileView) publicProfileView.classList.remove('hidden');
 
+    // Forzar que el contenedor principal del perfil sea visible y tenga display block/flex si es necesario
+    publicProfileView.style.display = 'block';
+
     const nameEl = document.getElementById('publicUserName');
-    const bioEl = document.getElementById('publicUserBio'); // <-- Variable correctamente definida aquí
+    const bioEl = document.getElementById('publicUserBio');
     const avatarEl = document.getElementById('publicUserAvatar');
     const container = document.getElementById('publicUserListsContainer');
     const statListsEl = document.getElementById('statUserListsCount');
@@ -527,14 +527,12 @@ async function openPublicProfile(username, event) {
 
     if (nameEl) nameEl.innerText = username;
     
-    // Cargar biografía y avatar personalizados si existen
     const savedBio = localStorage.getItem(`pelist_bio_${username}`);
     const savedAvatar = localStorage.getItem(`pelist_avatar_${username}`);
     
     if (bioEl) bioEl.innerText = savedBio || 'Entusiasta del cine y creador de listas en Pelist.';
     if (avatarEl && savedAvatar) avatarEl.src = savedAvatar;
 
-    // Mostrar el botón de editar perfil solo si estás viendo tu propio perfil
     const currentLoggedUser = localStorage.getItem('pelist_user');
     if (btnEdit) {
         if (currentLoggedUser === username) {
