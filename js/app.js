@@ -361,10 +361,7 @@ async function loadMiniPoster(tmdbId, mediaType, imgElementId) {
 }
 
 // ==========================================
-// DETALLE DE LISTA Y MARATONES
-// ==========================================
-// ==========================================
-// ABRIR VISTA DE DETALLE DE LISTA
+// ABRIR VISTA DE DETALLE DE LISTA (DENTRO DEL PERFIL)
 // ==========================================
 async function openList(listId, title, username) {
     currentActiveListId = listId;
@@ -375,41 +372,119 @@ async function openList(listId, title, username) {
     const listView = document.getElementById('listView');
     const publicProfileView = document.getElementById('publicProfileView');
 
+    // En lugar de salirnos del perfil, ocultamos el dashboard y mostramos el perfil del usuario
     if (dashboardView) dashboardView.classList.add('hidden');
-    if (publicProfileView) publicProfileView.classList.add('hidden');
-    if (listView) listView.classList.remove('hidden');
+    if (listView) listView.classList.add('hidden'); // Ocultamos la vista vieja separada
+    if (publicProfileView) publicProfileView.classList.remove('hidden');
 
-    const titleEl = document.getElementById('currentListTitle');
-    if (titleEl) titleEl.innerText = title;
-    
-    const currentUsername = localStorage.getItem('pelist_user');
-    const btnEliminar = document.getElementById('btnEliminarLista');
-    const btnAgregarContenido = document.getElementById('btnAgregarContenido');
-    const btnInvitar = document.getElementById('btnInvitar');
+    // Asegurarnos de que estamos en la pestaña de colecciones del perfil
+    switchProfileTab('lists');
 
-    // Si el usuario actual es el dueño de la lista, mostramos los botones de administración
-    if (currentUsername && currentUsername === username) {
-        if (btnEliminar) btnEliminar.classList.remove('hidden');
-        if (btnAgregarContenido) btnAgregarContenido.classList.remove('hidden');
-        if (btnInvitar) btnInvitar.classList.remove('hidden');
-    } else {
-        // Si es una lista ajena, ocultamos todas las opciones de edición e invitación
-        if (btnEliminar) btnEliminar.classList.add('hidden');
-        if (btnAgregarContenido) btnAgregarContenido.classList.add('hidden');
-        if (btnInvitar) btnInvitar.classList.add('hidden');
+    // Buscamos o creamos un contenedor dedicado para mostrar los elementos de la lista seleccionada *dentro* del perfil
+    let activeListContainer = document.getElementById('profileActiveListContainer');
+    if (!activeListContainer) {
+        activeListContainer = document.createElement('div');
+        activeListContainer.id = 'profileActiveListContainer';
+        activeListContainer.className = "mt-8 pt-8 border-t border-white/10 w-full";
+        
+        // Lo insertamos justo después de la cabecera de las colecciones públicas del usuario
+        const listsSection = document.getElementById('profileListsSection');
+        if (listsSection) listsSection.prepend(activeListContainer);
     }
 
-    // Adaptar dinámicamente el botón "Volver" para que regrese al perfil del usuario
-    const backButton = document.querySelector('#listView a');
-    if (backButton) {
-        backButton.innerHTML = `&larr; Volver al perfil de ${username}`;
-        backButton.onclick = (e) => {
-            e.preventDefault();
-            openPublicProfile(username);
-        };
-    }
+    activeListContainer.classList.remove('hidden');
+    activeListContainer.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-surface/60 border border-white/10 p-6 rounded-2xl">
+            <div>
+                <div class="flex items-center gap-3 mb-1">
+                    <button onclick="closeProfileActiveList()" class="text-xs text-gray-400 hover:text-white bg-white/5 border border-white/10 px-3 py-1 rounded-lg transition-colors cursor-pointer">
+                        &larr; Cerrar lista
+                    </button>
+                    <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">Lista Activa</span>
+                </div>
+                <h3 class="text-2xl font-black text-white tracking-tight">${title}</h3>
+                <p id="profileListStatsText" class="text-xs text-brand font-bold tracking-wider uppercase mt-1"></p>
+            </div>
+        </div>
+        <div id="profileMoviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <p class="text-xs text-gray-500 col-span-full py-6 text-center animate-pulse">Cargando elementos de la colección...</p>
+        </div>
+    `;
 
-    await loadListItems(listId);
+    // Cargamos los elementos de la lista de forma idéntica pero dirigidos al contenedor del perfil
+    await loadListItemsIntoProfile(listId);
+}
+
+// Función para cerrar la lista activa y volver a ver las colecciones generales del perfil
+function closeProfileActiveList() {
+    const activeListContainer = document.getElementById('profileActiveListContainer');
+    if (activeListContainer) {
+        activeListContainer.classList.add('hidden');
+        activeListContainer.innerHTML = '';
+    }
+    currentActiveListId = null;
+}
+
+// Versión adaptada de carga de items para el perfil
+async function loadListItemsIntoProfile(listId) {
+    const container = document.getElementById('profileMoviesContainer');
+    if (!container) return;
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${listId}`);
+        const items = await res.json();
+
+        if (!Array.isArray(items) || items.length === 0) {
+            container.innerHTML = '<div class="col-span-full py-10 text-center border border-dashed border-white/10 rounded-2xl"><p class="text-gray-400 text-xs">Esta colección está vacía.</p></div>';
+            return;
+        }
+
+        const promesasTMDB = items.map(async item => {
+            try {
+                const r = await fetch(`https://api.themoviedb.org/3/${item.media_type}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`);
+                return await r.json();
+            } catch (err) {
+                return null;
+            }
+        });
+
+        const detallesTMDB = await Promise.all(promesasTMDB);
+
+        let totalMinutos = 0;
+        detallesTMDB.forEach(info => {
+            if (info && info.runtime) totalMinutos += info.runtime;
+        });
+
+        const statsElement = document.getElementById('profileListStatsText');
+        if (statsElement && totalMinutos > 0) {
+            const horas = Math.floor(totalMinutos / 60);
+            const minutos = totalMinutos % 60;
+            statsElement.innerText = `⏱️ Tiempo estimado de maratón: ${horas}h ${minutos}m`;
+        }
+
+        container.innerHTML = detallesTMDB.map((info, idx) => {
+            if (!info || info.success === false) return '';
+            const title = info.title || info.name;
+            const poster = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
+            const year = (info.release_date || info.first_air_date || '').split('-')[0];
+            const mediaType = items[idx].media_type;
+            const tmdbId = items[idx].tmdb_id;
+
+            return `
+                <div onclick="openTitleDetails(${tmdbId}, '${mediaType}', event)" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border border-white/10 hover:border-brand transition-all cursor-pointer">
+                    <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                        <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full w-fit mb-1">${mediaType}</span>
+                        <h4 class="text-white font-bold text-xs truncate">${title}</h4>
+                        <span class="text-[10px] text-gray-400">${year}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+    } catch (e) {
+        console.error("Error cargando items en perfil", e);
+    }
 }
 
 function reloadCurrentList() {
