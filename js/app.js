@@ -110,6 +110,9 @@ window.globalCommunityLists = [];
 
 async function loadDashboard() {
     try {
+        // 0. MOSTRAR SKELETONS MIENTRAS SE ESPERA LA RESPUESTA
+        renderSkeletons(8); // Dibuja 8 tarjetas fantasma inicialmente
+        
         // Llama a tu backend (asegúrate de que MI_API_URL esté definida)
         const res = await fetch(`${MI_API_URL}?action=get_lists`);
         const data = await res.json();
@@ -118,7 +121,7 @@ async function loadDashboard() {
         // Verificamos si data es un array, o si viene dentro de un objeto (ej. data.lists)
         window.globalCommunityLists = Array.isArray(data) ? data : (data.lists || []);
 
-        // 2. Renderizar todas las listas inicialmente
+        // 2. Renderizar todas las listas inicialmente (Esto reemplazará los esqueletos)
         renderLists(window.globalCommunityLists);
 
         // 3. Asegurar que el botón "Todos" empiece seleccionado
@@ -133,9 +136,14 @@ async function loadDashboard() {
 
     } catch (error) {
         console.error("Error al cargar el dashboard:", error);
+        
+        // Limpiar los esqueletos y mostrar un mensaje amigable si falla la conexión
+        const container = document.getElementById('listsContainer');
+        if (container) {
+            container.innerHTML = '<p class="text-red-500 text-sm col-span-full py-8 text-center w-full">Ocurrió un error al cargar las colecciones. Intenta recargar la página.</p>';
+        }
     }
 }
-
 // ==========================================
 // FILTRAR LISTAS POR GÉNERO / ETIQUETA
 // ==========================================
@@ -220,59 +228,73 @@ function applyFiltersAndRender() {
     renderLists(listasFiltradas);
 }
 
+// ==========================================
+// RENDERIZAR LAS TARJETAS EN EL DASHBOARD
+// ==========================================
 function renderLists(lists) {
+    // 1. Obtener el contenedor del HTML (Asegúrate de que este ID sea el correcto en tu index.html)
     const container = document.getElementById('listsContainer');
     if (!container) return;
 
-    if (lists.length === 0) {
-        container.innerHTML = '<p class="text-gray-500 text-sm col-span-full italic py-10 text-center">No se encontraron colecciones.</p>';
+    // 2. Limpiar el contenedor antes de cargar las nuevas tarjetas
+    container.innerHTML = '';
+
+    // 3. Manejo de estado vacío (cuando no hay resultados)
+    if (!lists || lists.length === 0) {
+        container.innerHTML = '<p class="text-gray-500 text-sm italic col-span-full py-8 text-center w-full">No se encontraron colecciones.</p>';
         return;
     }
 
-    container.innerHTML = lists.map(lista => {
-        const tagBadge = lista.tags ? `<span class="text-[10px] bg-brand/10 text-brand border border-brand/20 px-2 py-0.5 rounded-full font-bold">${lista.tags}</span>` : '';
-        const titleEscaped = (lista.title || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-        const username = lista.username;
+    // 4. Recorrer el array y generar el HTML para cada tarjeta
+    lists.forEach(lista => {
+        // FIX: Asignar "General" por defecto si la lista no tiene etiqueta
+        const displayTag = lista.tags ? lista.tags.trim() : 'General';
+        
+        // Variables seguras para evitar errores si faltan datos en la base de datos
+        const listId = lista.id;
+        const title = lista.title || 'Lista sin título';
+        const author = lista.username || lista.author || 'Anónimo';
+        
+        // Estado del Like (con el código que armamos previamente)
+        const isLiked = lista.user_liked ? '❤️' : '🤍';
+        const likesCount = lista.likes_count || 0;
 
-        let miniPosters = '';
-        if (lista.items && lista.items.length > 0) {
-            miniPosters = lista.items.slice(0, 4).map(item => {
-                const imgId = `mini_${lista.id}_${item.tmdb_id}`;
-                setTimeout(() => loadMiniPoster(item.tmdb_id, item.media_type, imgId), 50);
-                return `
-                <div class="w-10 h-14 bg-darker rounded overflow-hidden flex-shrink-0 border border-white/5 shadow relative flex items-center justify-center">
-                    <img id="${imgId}" src="" class="w-full h-full object-cover hidden absolute inset-0 z-10" alt="Poster">
-                    <span class="text-[10px] text-gray-600 relative z-0 font-bold">?</span>
-                </div>`;
-            }).join('');
-        } else {
-            miniPosters = `<span class="text-xs text-gray-500 italic">Sin elementos aún</span>`;
-        }
+        // Crear el elemento contenedor de la tarjeta
+        const card = document.createElement('div');
+        card.className = "bg-surface border border-white/10 rounded-xl p-4 flex flex-col gap-3 transition-all hover:border-white/20 hover:shadow-lg relative overflow-hidden group";
 
-        return `
-            <div onclick="openList(${lista.id}, '${titleEscaped}', '${username}')" class="bg-surface border border-white/10 rounded-2xl p-6 hover:border-brand/50 transition-all duration-300 shadow-xl cursor-pointer group flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between gap-2 mb-3">
-                        <div class="flex items-center gap-2">${tagBadge}</div>
-                        <div class="flex items-center gap-3">
-                            <span onclick="shareList(${lista.id}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer" title="Compartir lista">
-                                🔗 Compartir
-                            </span>
-                            <span onclick="toggleLike(${lista.id}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer flex items-center gap-1">
-    ${lista.user_liked ? '❤️' : '🤍'} <span id="likes-count-${lista.id}">${lista.likes_count || 0}</span>
-</span>
-                        </div>
-                    </div>
-                    <h3 class="text-xl font-bold text-white group-hover:text-brand transition-colors mb-1">${lista.title}</h3>
-                    <p class="text-xs text-gray-400">Por <span onclick="openPublicProfile('${username}', event)" class="text-brand font-medium hover:underline cursor-pointer">${username}</span></p>
-                </div>
-                <div class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-500">
-                    <div class="flex gap-1">${miniPosters}</div>
-                    <span>Ver colección &rarr;</span>
+        // Inyectar el diseño de la tarjeta
+        card.innerHTML = `
+            <!-- Cabecera: Etiqueta y Acciones -->
+            <div class="flex justify-between items-start z-10 relative">
+                <!-- ETIQUETA DE GÉNERO -->
+                <span class="px-3 py-1 bg-black/60 border border-brand/30 text-brand text-[10px] font-black uppercase tracking-wider rounded-full backdrop-blur-md">
+                    ${displayTag}
+                </span>
+                
+                <!-- ACCIONES (Compartir y Likes) -->
+                <div class="flex items-center gap-3">
+                    <span onclick="shareList(${listId}, event)" class="text-xs font-semibold text-gray-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1">
+                        🔗 Compartir
+                    </span>
+                    <span onclick="toggleLike(${listId}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer flex items-center gap-1">
+                        ${isLiked} <span id="likes-count-${listId}">${likesCount}</span>
+                    </span>
                 </div>
             </div>
+
+            <!-- Cuerpo de la tarjeta: Título y Autor (Click para abrir detalles) -->
+            <div class="z-10 relative mt-2 cursor-pointer flex-grow" onclick="openListDetails(${listId})">
+                <h3 class="text-xl font-bold text-white mb-1 group-hover:text-brand transition-colors line-clamp-2">
+                    ${title}
+                </h3>
+                <p class="text-sm text-gray-400">Por <span class="text-brand font-semibold">${author}</span></p>
+            </div>
         `;
-    }).join('');
+
+        // Agregar la tarjeta terminada al contenedor
+        container.appendChild(card);
+    });
 }
 
 async function loadMiniPoster(tmdbId, mediaType, imgElementId) {
@@ -1604,4 +1626,41 @@ function showToast(message) {
             toast.remove();
         }, 300); // Espera a que termine la animación de salida
     }, 3000);
+}
+// ==========================================
+// MOSTRAR SKELETON LOADERS (CARGA FANTASMA)
+// ==========================================
+function renderSkeletons(cantidad = 8) {
+    const container = document.getElementById('listsContainer');
+    if (!container) return;
+
+    // Limpiamos el contenedor
+    container.innerHTML = '';
+
+    // Generamos la cantidad de tarjetas fantasma solicitadas
+    for (let i = 0; i < cantidad; i++) {
+        const skeleton = document.createElement('div');
+        // Usamos la misma estructura base que tu tarjeta original, más 'animate-pulse'
+        skeleton.className = "bg-surface border border-white/10 rounded-xl p-4 flex flex-col gap-3 animate-pulse h-[120px]";
+        
+        skeleton.innerHTML = `
+            <!-- Cabecera fantasma -->
+            <div class="flex justify-between items-start">
+                <!-- Simula la etiqueta 'General' -->
+                <div class="w-16 h-6 bg-white/10 rounded-full"></div>
+                <!-- Simula los botones de compartir y like -->
+                <div class="flex gap-3">
+                    <div class="w-16 h-4 bg-white/10 rounded"></div>
+                    <div class="w-10 h-4 bg-white/10 rounded"></div>
+                </div>
+            </div>
+            <!-- Cuerpo fantasma (Título y autor) -->
+            <div class="mt-auto flex flex-col gap-2">
+                <div class="w-3/4 h-6 bg-white/10 rounded"></div>
+                <div class="w-1/3 h-4 bg-white/10 rounded"></div>
+            </div>
+        `;
+        
+        container.appendChild(skeleton);
+    }
 }

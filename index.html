@@ -121,6 +121,7 @@
             <!-- Filtros de Géneros / Etiquetas -->
             <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-8 scrollbar-none" id="genreFiltersContainer">
     <button onclick="filterByTag('Todos')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow cursor-pointer">Todos</button>
+    <button onclick="filterByTag('General')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">General</button>
     <button onclick="filterByTag('Terror')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Terror</button>
     <button onclick="filterByTag('Sci-Fi')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Sci-Fi</button>
     <button onclick="filterByTag('Acción')" class="tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer">Acción</button>
@@ -148,9 +149,9 @@
             <!-- Cabecera de la lista -->
             <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-6">
                 <div>
-                    <button onclick="window.location.href='index.html'" class="tu-clase-de-tailwind-aqui">
-    &larr;Volver a Inicio
-</button>
+                    <a href="/" class="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-gray-300 bg-white/5 border border-white/10 rounded-full transition-all duration-300 hover:text-white hover:bg-white/10 hover:border-white/20 hover:shadow-[0_0_15px_rgba(255,255,255,0.15)] cursor-pointer no-underline">
+                     &larr;Volver al Inicio
+                    </a>
                     <h2 id="currentListTitle" class="text-3xl md:text-5xl font-black text-white tracking-tight mb-2"></h2>
                     <p id="listStatsText" class="text-xs text-brand font-bold tracking-wider uppercase"></p>
                     <div id="listProgressBarContainer" class="flex items-center gap-3 mt-2 hidden">
