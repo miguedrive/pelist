@@ -485,11 +485,19 @@ function updateNavUserUI() {
     const avatarDisplay = document.getElementById('navUserAvatar');
 
     if (currentUsername) {
+        // Si hay sesión activa, muestra el nombre y el avatar guardado
         if (nameDisplay) nameDisplay.innerText = currentUsername;
         
         const savedAvatar = localStorage.getItem(`pelist_avatar_${currentUsername}`);
         if (avatarDisplay && savedAvatar) {
             avatarDisplay.src = savedAvatar;
+        }
+    } else {
+        // Si NO hay sesión, muestra un texto claro para invitar al login
+        if (nameDisplay) nameDisplay.innerText = 'Iniciar Sesión';
+        if (avatarDisplay) {
+            // Imagen genérica por defecto o icono de invitado
+            avatarDisplay.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
         }
     }
 }
@@ -1469,7 +1477,12 @@ function showPublicLists() {
 function openUserOwnProfile() {
     const currentUsername = localStorage.getItem('pelist_user');
     if (!currentUsername) {
-        alert('No hay una sesión activa.');
+        // Si no hay sesión, abrir el modal de login de tu plataforma
+        if (typeof openLoginModal === 'function') {
+            openLoginModal();
+        } else {
+            alert('Por favor, inicia sesión para acceder a tu perfil.');
+        }
         return;
     }
     openPublicProfile(currentUsername);
