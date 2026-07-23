@@ -1477,11 +1477,13 @@ function showPublicLists() {
 function openUserOwnProfile() {
     const currentUsername = localStorage.getItem('pelist_user');
     if (!currentUsername) {
-        // Si no hay sesión, abrir el modal de login de tu plataforma
-        if (typeof openLoginModal === 'function') {
-            openLoginModal();
+        // Abrir el modal de inicio de sesión de tu aplicación
+        const loginModal = document.getElementById('authModal') || document.getElementById('loginModal');
+        if (loginModal) {
+            loginModal.classList.remove('hidden');
         } else {
-            alert('Por favor, inicia sesión para acceder a tu perfil.');
+            // Si tu app usa otra función para abrir el modal, ponla aquí
+            console.log("No se encontró el modal de auth");
         }
         return;
     }
