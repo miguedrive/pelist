@@ -1715,33 +1715,31 @@ async function openTitleDetails(tmdbId, mediaType, event) {
     const token = localStorage.getItem('pelist_token');
     
     try {
-        // 1. Obtener los detalles completos y reseñas desde la API de TMDB
         const resTmdb = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
         const info = await resTmdb.json();
 
-        // Guardamos el contenido seleccionado globalmente para usarlo al agregar
         selectedMediaForAdd = { tmdbId, mediaType, title: info.title || info.name };
 
-        // 2. Inyectar la información en los elementos del modal existentes
-        const titleEl = document.getElementById('detailModalTitle');
-        const overviewEl = document.getElementById('detailModalOverview');
-        const ratingEl = document.getElementById('detailModalRating');
-        const yearEl = document.getElementById('detailModalYear');
-        const typeEl = document.getElementById('detailModalMediaType');
+        document.getElementById('detailModalTitle').innerText = info.title || info.name || 'Sin título';
+        document.getElementById('detailModalOverview').innerText = info.overview || 'Sinopsis o reseña oficial no disponible.';
+        document.getElementById('detailModalRating').innerText = `★ ${info.vote_average ? info.vote_average.toFixed(1) : '0.0'}`;
+        document.getElementById('detailModalYear').innerText = (info.release_date || info.first_air_date || '').split('-')[0];
+        document.getElementById('detailModalMediaType').innerText = mediaType === 'tv' ? 'Serie' : 'Película';
+        
         const posterEl = document.getElementById('detailModalPoster');
-
-        if (titleEl) titleEl.innerText = info.title || info.name || 'Sin título';
-        if (overviewEl) overviewEl.innerText = info.overview || 'Sinopsis o reseña no disponible en este momento.';
-        if (ratingEl) ratingEl.innerText = `★ ${info.vote_average ? info.vote_average.toFixed(1) : '0.0'}`;
-        if (yearEl) yearEl.innerText = (info.release_date || info.first_air_date || '').split('-')[0];
-        if (typeEl) typeEl.innerText = mediaType === 'tv' ? 'Serie' : 'Película';
         if (posterEl) {
             posterEl.src = info.poster_path 
                 ? `https://image.tmdb.org/t/p/w500${info.poster_path}` 
                 : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
         }
 
-        // 3. Cargar las listas del usuario para permitir agregarlo rápidamente
+        // Cargar reseña personal guardada previamente si existe
+        const reviewInput = document.getElementById('userPersonalReviewInput');
+        if (reviewInput) {
+            const savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+            reviewInput.value = savedReviews[tmdbId] || '';
+        }
+
         if (token) {
             await loadUserListsIntoModal(token);
         } else {
@@ -1751,11 +1749,26 @@ async function openTitleDetails(tmdbId, mediaType, event) {
             }
         }
 
-        // 4. Mostrar el modal de detalles
         const modal = document.getElementById('mediaDetailModal');
         if (modal) modal.classList.remove('hidden');
 
     } catch (e) {
-        console.error("Error al abrir los detalles y reseñas del título", e);
+        console.error("Error al abrir los detalles del título", e);
     }
+}
+
+// Función para guardar la reseña personal
+function savePersonalReview() {
+    if (!selectedMediaForAdd) return;
+    const reviewInput = document.getElementById('userPersonalReviewInput');
+    if (!reviewInput) return;
+
+    const reviewText = reviewInput.value.trim();
+    const tmdbId = selectedMediaForAdd.tmdbId;
+
+    let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+    savedReviews[tmdbId] = reviewText;
+    localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
+
+    showToast('¡Reseña personal guardada con éxito!');
 }
