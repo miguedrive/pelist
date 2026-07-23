@@ -228,7 +228,7 @@ function applyFiltersAndRender() {
     renderLists(listasFiltradas);
 }
 // ==========================================
-// RENDERIZAR LAS TARJETAS EN EL DASHBOARD (CON PREVIEWS)
+// RENDERIZAR LAS TARJETAS (SIN BUCLES INFINITOS)
 // ==========================================
 function renderLists(lists) {
     const container = document.getElementById('listsContainer');
@@ -241,6 +241,9 @@ function renderLists(lists) {
         return;
     }
 
+    // 1. Imagen base64 nativa (Nunca falla, no requiere internet)
+    const fallbackImg = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='300' style='background:%231a1a1a'%3E%3C/svg%3E";
+
     lists.forEach(lista => {
         const displayTag = lista.tags ? lista.tags.trim() : 'General';
         const listId = lista.id;
@@ -249,9 +252,6 @@ function renderLists(lists) {
         const isLiked = lista.user_liked ? '❤️' : '🤍';
         const likesCount = lista.likes_count || 0;
 
-        // ----------------------------------------------------
-        // LÓGICA DE PREVIEWS (Miniaturas) - CORREGIDA
-        // ----------------------------------------------------
         let items = [];
         try {
             items = typeof lista.items === 'string' ? JSON.parse(lista.items) : (lista.items || []);
@@ -262,29 +262,28 @@ function renderLists(lists) {
         let previewsHTML = '';
         if (items.length > 0) {
             const previewItems = items.slice(0, 4);
-            previewsHTML = `<div class="flex gap-2 mt-4 overflow-hidden items-center">`;
+            // pointer-events-none evita que las imágenes bloqueen el clic de la tarjeta
+            previewsHTML = `<div class="flex gap-2 mt-4 overflow-hidden items-center pointer-events-none">`;
             
             previewItems.forEach(item => {
-                // FIX: Verificamos múltiples posibles nombres de variables y formamos bien la URL
-                let posterUrl = 'https://via.placeholder.com/200x300/1a1a1a/ffffff?text=Sin+Poster';
-                const path = item.poster_path || item.poster || item.image; // Busca dónde está guardada la imagen
+                let posterUrl = fallbackImg;
+                const path = item.poster_path || item.poster || item.image; 
                 
                 if (path) {
                     if (path.includes('http')) {
-                        // Si en la base de datos ya está guardada como "https://...", la usamos tal cual
                         posterUrl = path; 
                     } else {
-                        // Si solo viene el código de TMDB (ej. "/kqjL17yufvn9OVLyXYpvtyrFfak.jpg"), le agregamos el dominio
                         const slash = path.startsWith('/') ? '' : '/';
                         posterUrl = `https://image.tmdb.org/t/p/w200${slash}${path}`;
                     }
                 }
                 
+                // 2. this.onerror=null previene el bucle infinito
                 previewsHTML += `
                     <img src="${posterUrl}" 
                          class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10" 
-                         alt="poster"
-                         onerror="this.src='https://via.placeholder.com/200x300/1a1a1a/ffffff?text=X'">
+                         alt=""
+                         onerror="this.onerror=null; this.src='${fallbackImg}'">
                 `;
             });
 
@@ -297,21 +296,20 @@ function renderLists(lists) {
             }
             previewsHTML += `</div>`;
         } else {
-            previewsHTML = `<div class="mt-4 h-16 md:h-20 flex items-center"><p class="text-xs text-gray-500 italic">Lista vacía</p></div>`;
+            previewsHTML = `<div class="mt-4 h-16 md:h-20 flex items-center"><p class="text-xs text-gray-500 italic pointer-events-none">Lista vacía</p></div>`;
         }
-        // ----------------------------------------------------
-
+        const titleEscaped = title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
         const card = document.createElement('div');
         card.className = "bg-surface border border-white/10 rounded-xl p-4 flex flex-col transition-all hover:border-white/20 hover:shadow-lg relative overflow-hidden group";
 
+        // 3. ¡ATENCIÓN AL ONCLICK AQUÍ ABAJO!
         card.innerHTML = `
             <div class="flex justify-between items-start z-10 relative">
-                <!-- ETIQUETA CORREGIDA: Sutil, fondo transparente y borde delicado -->
-                <span class="px-3 py-1 bg-white/5 border border-white/10 text-gray-300 text-[10px] font-bold uppercase tracking-wider rounded-full">
+                <span class="px-3 py-1 bg-white/5 border border-white/10 text-gray-300 text-[10px] font-bold uppercase tracking-wider rounded-full pointer-events-none">
                     ${displayTag}
                 </span>
                 
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-3 relative z-20">
                     <span onclick="shareList(${listId}, event)" class="text-xs font-semibold text-gray-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1">
                         🔗 Compartir
                     </span>
@@ -321,13 +319,12 @@ function renderLists(lists) {
                 </div>
             </div>
 
-            <div class="z-10 relative mt-3 cursor-pointer flex-grow" onclick="openListDetails(${listId})">
+            <!-- 👇 REVISA ESTA LÍNEA 👇 -->
+            <div class="z-10 relative mt-3 cursor-pointer flex-grow" onclick="openList(${listId}, '${titleEscaped}', '${author}')">
                 <h3 class="text-xl font-bold text-white mb-1 group-hover:text-brand transition-colors line-clamp-2">
                     ${title}
                 </h3>
                 <p class="text-sm text-gray-400">Por <span class="text-brand font-semibold">${author}</span></p>
-                
-                <!-- AQUÍ INYECTAMOS LOS PÓSTERS -->
                 ${previewsHTML}
             </div>
         `;
@@ -335,7 +332,6 @@ function renderLists(lists) {
         container.appendChild(card);
     });
 }
-
 async function loadMiniPoster(tmdbId, mediaType, imgElementId) {
     try {
         const res = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
