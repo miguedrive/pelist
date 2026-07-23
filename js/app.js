@@ -227,10 +227,6 @@ function applyFiltersAndRender() {
 
     renderLists(listasFiltradas);
 }
-
-// ==========================================
-// RENDERIZAR LAS TARJETAS EN EL DASHBOARD
-// ==========================================
 // ==========================================
 // RENDERIZAR LAS TARJETAS EN EL DASHBOARD (CON PREVIEWS)
 // ==========================================
@@ -254,10 +250,9 @@ function renderLists(lists) {
         const likesCount = lista.likes_count || 0;
 
         // ----------------------------------------------------
-        // LÓGICA DE PREVIEWS (Miniaturas)
+        // LÓGICA DE PREVIEWS (Miniaturas) - CORREGIDA
         // ----------------------------------------------------
         let items = [];
-        // Intentamos parsear los items (por si vienen como string JSON desde la BD)
         try {
             items = typeof lista.items === 'string' ? JSON.parse(lista.items) : (lista.items || []);
         } catch(e) { 
@@ -266,24 +261,33 @@ function renderLists(lists) {
 
         let previewsHTML = '';
         if (items.length > 0) {
-            // Tomamos solo las primeras 4 películas para la preview
             const previewItems = items.slice(0, 4);
             previewsHTML = `<div class="flex gap-2 mt-4 overflow-hidden items-center">`;
             
             previewItems.forEach(item => {
-                // Si tienes poster_path, armamos la URL de TMDB, si no, usamos un gris de fondo
-                const posterUrl = item.poster_path 
-                    ? `https://image.tmdb.org/t/p/w200${item.poster_path}` 
-                    : 'https://via.placeholder.com/200x300/1a1a1a/ffffff?text=Sin+Poster';
+                // FIX: Verificamos múltiples posibles nombres de variables y formamos bien la URL
+                let posterUrl = 'https://via.placeholder.com/200x300/1a1a1a/ffffff?text=Sin+Poster';
+                const path = item.poster_path || item.poster || item.image; // Busca dónde está guardada la imagen
+                
+                if (path) {
+                    if (path.includes('http')) {
+                        // Si en la base de datos ya está guardada como "https://...", la usamos tal cual
+                        posterUrl = path; 
+                    } else {
+                        // Si solo viene el código de TMDB (ej. "/kqjL17yufvn9OVLyXYpvtyrFfak.jpg"), le agregamos el dominio
+                        const slash = path.startsWith('/') ? '' : '/';
+                        posterUrl = `https://image.tmdb.org/t/p/w200${slash}${path}`;
+                    }
+                }
                 
                 previewsHTML += `
                     <img src="${posterUrl}" 
                          class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10" 
-                         alt="poster">
+                         alt="poster"
+                         onerror="this.src='https://via.placeholder.com/200x300/1a1a1a/ffffff?text=X'">
                 `;
             });
 
-            // Si hay más de 4 pelis, mostramos un contador "+X"
             if (items.length > 4) {
                  previewsHTML += `
                     <div class="w-12 h-16 md:w-14 md:h-20 flex items-center justify-center bg-white/5 rounded-md border border-white/10 text-xs text-gray-400 font-bold">
@@ -302,9 +306,11 @@ function renderLists(lists) {
 
         card.innerHTML = `
             <div class="flex justify-between items-start z-10 relative">
-                <span class="px-3 py-1 bg-black/60 border border-brand/30 text-brand text-[10px] font-black uppercase tracking-wider rounded-full backdrop-blur-md">
+                <!-- ETIQUETA CORREGIDA: Sutil, fondo transparente y borde delicado -->
+                <span class="px-3 py-1 bg-white/5 border border-white/10 text-gray-300 text-[10px] font-bold uppercase tracking-wider rounded-full">
                     ${displayTag}
                 </span>
+                
                 <div class="flex items-center gap-3">
                     <span onclick="shareList(${listId}, event)" class="text-xs font-semibold text-gray-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1">
                         🔗 Compartir
