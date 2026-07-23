@@ -361,7 +361,7 @@ async function loadMiniPoster(tmdbId, mediaType, imgElementId) {
 }
 
 // ==========================================
-// ABRIR VISTA DE DETALLE DE LISTA (DENTRO DEL PERFIL)
+// ABRIR VISTA DE DETALLE DE LISTA (NATURAL Y LIMPIA)
 // ==========================================
 async function openList(listId, title, username) {
     currentActiveListId = listId;
@@ -372,47 +372,50 @@ async function openList(listId, title, username) {
     const listView = document.getElementById('listView');
     const publicProfileView = document.getElementById('publicProfileView');
 
-    // En lugar de salirnos del perfil, ocultamos el dashboard y mostramos el perfil del usuario
+    // Ocultar dashboard y perfil, mostrar exclusivamente la vista de la lista
     if (dashboardView) dashboardView.classList.add('hidden');
-    if (listView) listView.classList.add('hidden'); // Ocultamos la vista vieja separada
-    if (publicProfileView) publicProfileView.classList.remove('hidden');
+    if (publicProfileView) publicProfileView.classList.add('hidden');
+    if (listView) listView.classList.remove('hidden');
 
-    // Asegurarnos de que estamos en la pestaña de colecciones del perfil
-    switchProfileTab('lists');
+    // Limpiar el contenedor de lista activa por si quedó basura del intento anterior
+    const activeListContainer = document.getElementById('profileActiveListContainer');
+    if (activeListContainer) activeListContainer.remove();
 
-    // Buscamos o creamos un contenedor dedicado para mostrar los elementos de la lista seleccionada *dentro* del perfil
-    let activeListContainer = document.getElementById('profileActiveListContainer');
-    if (!activeListContainer) {
-        activeListContainer = document.createElement('div');
-        activeListContainer.id = 'profileActiveListContainer';
-        activeListContainer.className = "mt-8 pt-8 border-t border-white/10 w-full";
-        
-        // Lo insertamos justo después de la cabecera de las colecciones públicas del usuario
-        const listsSection = document.getElementById('profileListsSection');
-        if (listsSection) listsSection.prepend(activeListContainer);
+    const titleEl = document.getElementById('currentListTitle');
+    if (titleEl) {
+        // Título limpio y debajo el "Creado por @usuario" interactivo
+        titleEl.innerHTML = `
+            ${title}
+            <div class="text-sm font-normal text-gray-400 mt-2">
+                Creado por <span onclick="openPublicProfile('${username}', event)" class="text-brand font-semibold hover:underline cursor-pointer">@${username}</span>
+            </div>
+        `;
+    }
+    
+    const currentUsername = localStorage.getItem('pelist_user');
+    const btnEliminar = document.getElementById('btnEliminarLista');
+    const btnAgregarContenido = document.getElementById('btnAgregarContenido');
+    const btnInvitar = document.getElementById('btnInvitar');
+
+    // Permisos de dueño de lista
+    if (currentUsername && currentUsername === username) {
+        if (btnEliminar) btnEliminar.classList.remove('hidden');
+        if (btnAgregarContenido) btnAgregarContenido.classList.remove('hidden');
+        if (btnInvitar) btnInvitar.classList.remove('hidden');
+    } else {
+        if (btnEliminar) btnEliminar.classList.add('hidden');
+        if (btnAgregarContenido) btnAgregarContenido.classList.add('hidden');
+        if (btnInvitar) btnInvitar.classList.add('hidden');
     }
 
-    activeListContainer.classList.remove('hidden');
-    activeListContainer.innerHTML = `
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-surface/60 border border-white/10 p-6 rounded-2xl">
-            <div>
-                <div class="flex items-center gap-3 mb-1">
-                    <button onclick="closeProfileActiveList()" class="text-xs text-gray-400 hover:text-white bg-white/5 border border-white/10 px-3 py-1 rounded-lg transition-colors cursor-pointer">
-                        &larr; Cerrar lista
-                    </button>
-                    <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">Lista Activa</span>
-                </div>
-                <h3 class="text-2xl font-black text-white tracking-tight">${title}</h3>
-                <p id="profileListStatsText" class="text-xs text-brand font-bold tracking-wider uppercase mt-1"></p>
-            </div>
-        </div>
-        <div id="profileMoviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            <p class="text-xs text-gray-500 col-span-full py-6 text-center animate-pulse">Cargando elementos de la colección...</p>
-        </div>
-    `;
+    // Botón de retorno natural al inicio
+    const backButton = document.querySelector('#listView a');
+    if (backButton) {
+        backButton.innerHTML = `&larr; Volver al Inicio`;
+        backButton.onclick = null; // Resetea eventos extra
+    }
 
-    // Cargamos los elementos de la lista de forma idéntica pero dirigidos al contenedor del perfil
-    await loadListItemsIntoProfile(listId);
+    await loadListItems(listId);
 }
 
 // Función para cerrar la lista activa y volver a ver las colecciones generales del perfil
