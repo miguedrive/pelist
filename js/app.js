@@ -228,7 +228,7 @@ function applyFiltersAndRender() {
     renderLists(listasFiltradas);
 }
 // ==========================================
-// RENDERIZAR LAS TARJETAS EN EL DASHBOARD (CON PÓSTERS REALES DE TMDB)
+// RENDERIZAR LAS TARJETAS EN EL DASHBOARD (CON PÓSTERS REALES DESDE TMDB)
 // ==========================================
 function renderLists(lists) {
     const container = document.getElementById('listsContainer');
@@ -262,51 +262,45 @@ function renderLists(lists) {
             const previewItems = items.slice(0, 4);
             previewsHTML = `<div class="flex gap-2 mt-4 overflow-hidden items-center pointer-events-none">`;
             
-            previewItems.forEach(item => {
+            previewItems.forEach((item, index) => {
+                // Si la BD ya trae el póster de alguna forma, lo usamos, sino generamos un ID único para buscarlo asíncronamente
                 let posterUrl = '';
-                
-                // 1. Verificamos si trae una ruta de imagen directa
                 const path = item.poster_path || item.poster || item.image; 
                 
                 if (path) {
-                    if (path.includes('http')) {
-                        posterUrl = path; 
-                    } else {
-                        const slash = path.startsWith('/') ? '' : '/';
-                        posterUrl = `https://image.tmdb.org/t/p/w200${slash}${path}`;
-                    }
-                } 
-                // 2. Si no tiene path pero sí tiene el tmdb_id (que es lo que guardas en tus listas)
-                else if (item.tmdb_id) {
-                    // Nota: Como TMDB requiere consultar a la API para obtener el poster_path exacto mediante el ID, 
-                    // si la BD solo guarda el ID, usamos un truco visual limpio o el endpoint si se guardó el objeto. 
-                    // Pero si en tu tabla list_items tienes el poster guardado, lo leerá aquí.
-                    // Si no, usaremos una estructura de respaldo basada en el ID o una imagen limpia de TMDB si disponemos de ella.
-                }
+                    posterUrl = path.includes('http') ? path : `https://image.tmdb.org/t/p/w200${path.startsWith('/') ? '' : '/'}${path}`;
+                } else if (item.tmdb_id) {
+                    // ID único para actualizar la imagen de forma asíncrona abajo
+                    const imgId = `preview-img-${listId}-${index}`;
+                    const mediaType = item.media_type || 'movie';
+                    
+                    // Llamamos a TMDB en segundo plano para traer el póster real
+                    fetch(`https://api.themoviedb.org/3/${mediaType}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`)
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data && data.poster_path) {
+                                const el = document.getElementById(imgId);
+                                if (el) el.src = `https://image.tmdb.org/t/p/w200${data.poster_path}`;
+                            }
+                        })
+                        .catch(err => {}); // Silenciar error si falla una petición puntual
 
-                // Si aún así no tenemos URL directa, forzamos la estructura para que intente buscar el póster por ID si existe,
-                // o usamos una tarjeta estilizada que se vea bien. Pero para asegurarnos de que veas los pósters reales:
-                if (!posterUrl && item.tmdb_id) {
-                    // Generamos un elemento de imagen con un buscador rápido o dejamos que cargue si tu backend lo provee.
-                    // Si tu backend devuelve los items con la estructura de TMDB, esto funcionará de inmediato:
-                    posterUrl = `https://image.tmdb.org/t/p/w200/${item.tmdb_id}.jpg`; // Nota: TMDB usa paths propios, pero probamos el respaldo:
-                }
-
-                // Ajuste limpio: si tenemos un póster válido lo mostramos, sino usamos el contenedor elegante
-                if (path || item.poster_path) {
-                    const finalPath = path || item.poster_path;
-                    const finalUrl = finalPath.includes('http') ? finalPath : `https://image.tmdb.org/t/p/w200${finalPath.startsWith('/') ? '' : '/'}${finalPath}`;
-                    previewsHTML += `<img src="${finalUrl}" class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10 bg-surface" alt="poster">`;
-                } else {
-                    // Si la base de datos solo almacena los IDs numéricos y no las imágenes, 
-                    // creamos un contenedor estético que muestre un icono de película limpio.
+                    // Imagen temporal transparente mientras carga la API
+                    posterUrl = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='300' style='background:%231a1a1a'%3E%3C/svg%3E";
+                    
                     previewsHTML += `
-                        <div class="w-12 h-16 md:w-14 md:h-20 flex flex-col items-center justify-center bg-darker rounded-md border border-white/10 text-[10px] text-gray-400 font-bold text-center px-1">
-                            <span>🎬</span>
-                            <span class="truncate w-full">Peli</span>
-                        </div>
+                        <img id="${imgId}" src="${posterUrl}" 
+                             class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10 bg-surface transition-opacity duration-300" 
+                             alt="poster">
                     `;
+                    return;
                 }
+
+                previewsHTML += `
+                    <img src="${posterUrl || 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=200&auto=format&fit=crop&q=60'}" 
+                         class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10 bg-surface" 
+                         alt="poster">
+                `;
             });
 
             if (items.length > 4) {
