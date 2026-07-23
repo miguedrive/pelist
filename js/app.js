@@ -116,11 +116,13 @@ async function loadDashboard() {
 
     try {
         const res = await fetch(`${MI_API_URL}?action=get_lists`);
+        window.globalCommunityLists = data;
         allLists = await res.json();
         if (!Array.isArray(allLists)) allLists = [];
         
         applyFiltersAndRender();
         loadPersonalizedRecommendations();
+        renderLists(data);
     } catch (e) {
         console.error("Error cargando dashboard", e);
     }
@@ -129,27 +131,52 @@ async function loadDashboard() {
 // ==========================================
 // FILTRAR LISTAS POR GÉNERO / ETIQUETA
 // ==========================================
+// ==========================================
+// FILTRAR LISTAS POR GÉNERO / ETIQUETA (DEBUG & BULLETPROOF)
+// ==========================================
 function filterByTag(tag) {
-    // 1. Actualizar el diseño visual de los botones (marcar el seleccionado y apagar el resto)
+    console.log("🔍 Filtro clickeado:", tag);
+    console.log("📦 Datos en memoria para filtrar:", window.globalCommunityLists);
+
+    if (!window.globalCommunityLists || !Array.isArray(window.globalCommunityLists)) {
+        console.error("❌ ERROR: window.globalCommunityLists no existe o está vacío. Revisa el Paso 1.");
+        return;
+    }
+
+    // 1. Manejo visual de los botones
     const buttons = document.querySelectorAll('.tag-filter-btn');
     buttons.forEach(btn => {
-        const btnText = btn.innerText.trim();
-        if (btnText.toUpperCase() === tag.toUpperCase()) {
+        if (btn.innerText.trim().toUpperCase() === tag.toUpperCase()) {
             btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow cursor-pointer";
         } else {
             btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer";
         }
     });
 
-    // 2. Filtrar las listas en pantalla usando tu variable global
-    if (typeof globalCommunityLists !== 'undefined' && Array.isArray(globalCommunityLists)) {
-        if (tag.toUpperCase() === 'TODOS' || tag.toUpperCase() === 'ALL') {
-            renderLists(globalCommunityLists);
-        } else {
-            const filtered = globalCommunityLists.filter(l => l.tags && l.tags.trim().toUpperCase() === tag.toUpperCase());
-            renderLists(filtered);
-        }
+    // 2. Si es 'Todos', renderizamos el array completo y salimos
+    if (tag.toUpperCase() === 'TODOS' || tag.toUpperCase() === 'ALL') {
+        renderLists(window.globalCommunityLists);
+        return;
     }
+
+    // 3. Normalizador de texto (Quita tildes, espacios y pasa a mayúsculas: "Acción" -> "ACCION")
+    const normalizeText = (text) => {
+        return text ? text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase() : "";
+    };
+
+    const targetTag = normalizeText(tag);
+
+    // 4. Filtrado robusto
+    const filtered = window.globalCommunityLists.filter(lista => {
+        if (!lista.tags) return false; // Si la lista en la BD no tiene tags, se descarta
+        
+        const listTags = normalizeText(lista.tags);
+        // Usamos includes() por si en la BD guardaste "Acción, Aventura"
+        return listTags.includes(targetTag); 
+    });
+
+    console.log(`✅ Resultados encontrados para '${tag}':`, filtered.length);
+    renderLists(filtered);
 }
 
 function applyFiltersAndRender() {
