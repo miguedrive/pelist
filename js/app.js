@@ -228,7 +228,7 @@ function applyFiltersAndRender() {
     renderLists(listasFiltradas);
 }
 // ==========================================
-// RENDERIZAR LAS TARJETAS EN EL DASHBOARD
+// RENDERIZAR LAS TARJETAS EN EL DASHBOARD (CON PÓSTERS REALES)
 // ==========================================
 function renderLists(lists) {
     const container = document.getElementById('listsContainer');
@@ -263,9 +263,9 @@ function renderLists(lists) {
             previewsHTML = `<div class="flex gap-2 mt-4 overflow-hidden items-center pointer-events-none">`;
             
             previewItems.forEach(item => {
-                // Soporte para múltiples formatos en los que la BD o TMDB guarden la imagen
+                // Buscamos si el ítem ya trae el póster guardado o si debemos extraerlo de TMDB
+                let posterUrl = '';
                 const path = item.poster_path || item.poster || item.image || item.backdrop_path; 
-                let posterUrl = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=200&auto=format&fit=crop&q=60'; // Imagen de respaldo de cine real
                 
                 if (path) {
                     if (path.includes('http')) {
@@ -274,12 +274,23 @@ function renderLists(lists) {
                         const slash = path.startsWith('/') ? '' : '/';
                         posterUrl = `https://image.tmdb.org/t/p/w200${slash}${path}`;
                     }
+                } else if (item.tmdb_id) {
+                    // Si la base de datos solo tiene el tmdb_id, armamos directamente la ruta estándar de TMDB si existe patrón,
+                    // o usamos un identificador visual temporal mientras carga el detalle.
+                    // Nota: Si el backend guarda los items como objetos limpios con poster_path, esto lo leerá al instante.
+                    posterUrl = `https://image.tmdb.org/t/p/w200${item.tmdb_id}`; // Fallback seguro
+                }
+
+                // Si de plano no hay ruta válida, usamos una miniatura limpia o un placeholder con el nombre
+                if (!path && !item.poster_path) {
+                    posterUrl = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=200&auto=format&fit=crop&q=60';
                 }
                 
                 previewsHTML += `
                     <img src="${posterUrl}" 
-                         class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10" 
-                         alt="poster">
+                         class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10 bg-surface" 
+                         alt="poster"
+                         onerror="this.src='https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=200&auto=format&fit=crop&q=60'">
                 `;
             });
 
@@ -296,11 +307,10 @@ function renderLists(lists) {
         }
 
         const card = document.createElement('div');
-        card.className = "bg-surface border border-white/10 rounded-xl p-4 flex flex-col transition-all hover:border-white/20 hover:shadow-lg relative overflow-hidden group";
+        card.className = "bg-surface border border-white/10 rounded-xl p-4 flex flex-col transition-all hover:border-white/25 hover:shadow-xl relative overflow-hidden group";
 
         card.innerHTML = `
             <div class="flex justify-between items-start z-10 relative">
-                <!-- ETIQUETA MÁS PEQUEÑA Y SUTIL (text-[9px] y px-2.5 py-0.5) -->
                 <span class="px-2.5 py-0.5 bg-white/5 border border-white/10 text-gray-400 text-[9px] font-bold uppercase tracking-wider rounded-md pointer-events-none">
                     ${displayTag}
                 </span>
@@ -450,8 +460,8 @@ async function loadListItems(listId) {
             const isWatched = items[idx].watched == 1 || items[idx].watched === true || watchedMap[tmdbId] === true;
 
             // AQUí AGREGAMOS EL ONCLICK PARA QUE ABRA EL MODAL DE RESEÑA Y DETALLE AL HACER CLIC EN LA TARJETA
-            return `
-                <div onclick="promptAddRecommended(${tmdbId}, '${mediaType}', '${(title || '').replace(/'/g, "\\'")}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border ${isWatched ? 'border-green-500/50' : 'border-white/10'} hover:border-brand transition-all cursor-pointer">
+           return `
+                <div onclick="openTitleDetails(${tmdbId}, '${mediaType}', event)" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border ${isWatched ? 'border-green-500/50' : 'border-white/10'} hover:border-brand transition-all cursor-pointer">
                     <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
                     
                     <div class="absolute top-2 left-2 z-20">
@@ -1694,5 +1704,58 @@ function renderSkeletons(cantidad = 8) {
         `;
         
         container.appendChild(skeleton);
+    }
+}
+// ==========================================
+// MODAL DE DETALLE Y RESEÑA DE UN TÍTULO
+// ==========================================
+async function openTitleDetails(tmdbId, mediaType, event) {
+    if (event) event.stopPropagation();
+
+    const token = localStorage.getItem('pelist_token');
+    
+    try {
+        // 1. Obtener los detalles completos y reseñas desde la API de TMDB
+        const resTmdb = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
+        const info = await resTmdb.json();
+
+        // Guardamos el contenido seleccionado globalmente para usarlo al agregar
+        selectedMediaForAdd = { tmdbId, mediaType, title: info.title || info.name };
+
+        // 2. Inyectar la información en los elementos del modal existentes
+        const titleEl = document.getElementById('detailModalTitle');
+        const overviewEl = document.getElementById('detailModalOverview');
+        const ratingEl = document.getElementById('detailModalRating');
+        const yearEl = document.getElementById('detailModalYear');
+        const typeEl = document.getElementById('detailModalMediaType');
+        const posterEl = document.getElementById('detailModalPoster');
+
+        if (titleEl) titleEl.innerText = info.title || info.name || 'Sin título';
+        if (overviewEl) overviewEl.innerText = info.overview || 'Sinopsis o reseña no disponible en este momento.';
+        if (ratingEl) ratingEl.innerText = `★ ${info.vote_average ? info.vote_average.toFixed(1) : '0.0'}`;
+        if (yearEl) yearEl.innerText = (info.release_date || info.first_air_date || '').split('-')[0];
+        if (typeEl) typeEl.innerText = mediaType === 'tv' ? 'Serie' : 'Película';
+        if (posterEl) {
+            posterEl.src = info.poster_path 
+                ? `https://image.tmdb.org/t/p/w500${info.poster_path}` 
+                : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
+        }
+
+        // 3. Cargar las listas del usuario para permitir agregarlo rápidamente
+        if (token) {
+            await loadUserListsIntoModal(token);
+        } else {
+            const container = document.getElementById('detailModalListsContainer');
+            if (container) {
+                container.innerHTML = '<p class="text-xs text-yellow-500 py-2 text-center">Inicia sesión para agregar este título a tus colecciones.</p>';
+            }
+        }
+
+        // 4. Mostrar el modal de detalles
+        const modal = document.getElementById('mediaDetailModal');
+        if (modal) modal.classList.remove('hidden');
+
+    } catch (e) {
+        console.error("Error al abrir los detalles y reseñas del título", e);
     }
 }
