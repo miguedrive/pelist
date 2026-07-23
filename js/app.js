@@ -850,7 +850,7 @@ async function addMovieDirectly(listId, tmdbId, mediaType) {
 
         const data = await res.json();
         if (data.success) {
-            alert('¡Título agregado con éxito!');
+            showToast('¡Título agregado con éxito!');
             closeAddContentModal();
             reloadCurrentList();
         } else {
@@ -1560,3 +1560,48 @@ document.addEventListener('DOMContentLoaded', () => {
     updateNavUserUI();
 });
 updateNavUserUI();
+// ==========================================
+// SISTEMA DE NOTIFICACIONES MODERNAS (TOAST)
+// ==========================================
+function showToast(message) {
+    // 1. Crear el contenedor principal si no existe (abajo a la derecha)
+    let toastContainer = document.getElementById('toast-container');
+    if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.id = 'toast-container';
+        toastContainer.className = 'fixed bottom-5 right-5 z-[9999] flex flex-col gap-3 pointer-events-none';
+        document.body.appendChild(toastContainer);
+    }
+
+    // 2. Crear el elemento de la notificación
+    const toast = document.createElement('div');
+    // Estilos Tailwind: fondo oscuro, borde sutil, sombra y transiciones fluidas
+    toast.className = 'flex items-center gap-3 bg-[#121212] border border-white/10 text-white px-4 py-3 rounded-2xl shadow-2xl transform transition-all duration-300 translate-y-10 opacity-0 pointer-events-auto';
+
+    // 3. Insertar el icono de Tilde Verde y el mensaje
+    toast.innerHTML = `
+        <div class="bg-green-500/20 text-green-400 p-1.5 rounded-full flex-shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+            </svg>
+        </div>
+        <span class="text-sm font-semibold">${message}</span>
+    `;
+
+    toastContainer.appendChild(toast);
+
+    // 4. Animar la entrada (pequeño delay para que el navegador procese el CSS)
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            toast.classList.remove('translate-y-10', 'opacity-0');
+        });
+    });
+
+    // 5. Animar la salida y eliminar del DOM después de 3 segundos
+    setTimeout(() => {
+        toast.classList.add('translate-y-10', 'opacity-0');
+        setTimeout(() => {
+            toast.remove();
+        }, 300); // Espera a que termine la animación de salida
+    }, 3000);
+}
