@@ -126,26 +126,27 @@ async function loadDashboard() {
     }
 }
 
+// ==========================================
+// FILTRAR LISTAS POR GÉNERO / ETIQUETA
+// ==========================================
 function filterByTag(tag) {
-    const selectedTag = tag ? tag.trim() : 'Todos';
-
-    // Cambiar clases visuales en todos los botones de la barra
+    // 1. Actualizar el diseño visual de los botones (marcar el seleccionado y apagar el resto)
     const buttons = document.querySelectorAll('.tag-filter-btn');
     buttons.forEach(btn => {
         const btnText = btn.innerText.trim();
-        if (btnText.toUpperCase() === selectedTag.toUpperCase()) {
+        if (btnText.toUpperCase() === tag.toUpperCase()) {
             btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow cursor-pointer";
         } else {
             btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer";
         }
     });
 
-    // Mostrar las listas correspondientes
+    // 2. Filtrar las listas en pantalla usando tu variable global
     if (typeof globalCommunityLists !== 'undefined' && Array.isArray(globalCommunityLists)) {
-        if (selectedTag.toUpperCase() === 'TODOS' || selectedTag.toUpperCase() === 'ALL') {
+        if (tag.toUpperCase() === 'TODOS' || tag.toUpperCase() === 'ALL') {
             renderLists(globalCommunityLists);
         } else {
-            const filtered = globalCommunityLists.filter(l => l.tags && l.tags.trim().toUpperCase() === selectedTag.toUpperCase());
+            const filtered = globalCommunityLists.filter(l => l.tags && l.tags.trim().toUpperCase() === tag.toUpperCase());
             renderLists(filtered);
         }
     }
