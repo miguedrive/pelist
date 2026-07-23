@@ -1487,17 +1487,31 @@ function openUserOwnProfile() {
     }
     openPublicProfile(currentUsername);
 }
+// ==========================================
+// ACTUALIZAR ESTADO DE LA BARRA SUPERIOR
+// ==========================================
 function updateNavUserUI() {
     const currentUsername = localStorage.getItem('pelist_user');
     const nameDisplay = document.getElementById('navUsernameDisplay');
     const avatarDisplay = document.getElementById('navUserAvatar');
 
     if (currentUsername) {
+        // Si hay sesión activa
         if (nameDisplay) nameDisplay.innerText = currentUsername;
         
         const savedAvatar = localStorage.getItem(`pelist_avatar_${currentUsername}`);
         if (avatarDisplay && savedAvatar) {
             avatarDisplay.src = savedAvatar;
         }
+    } else {
+        // Si NO hay sesión activa
+        if (nameDisplay) nameDisplay.innerText = 'Iniciar Sesión';
+        if (avatarDisplay) {
+            avatarDisplay.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
+        }
     }
 }
+document.addEventListener('DOMContentLoaded', () => {
+    updateNavUserUI();
+});
+updateNavUserUI();
