@@ -661,19 +661,19 @@ async function openPublicProfile(username, event) {
             if (statItemsEl) statItemsEl.innerText = totalItemsCount;
 
             container.innerHTML = userLists.map(lista => `
-                <div onclick="openList(${lista.id}, '${lista.title.replace(/'/g, "\\'")}', '${lista.username}')" class="bg-surface border border-white/10 rounded-2xl p-6 shadow-xl hover:border-brand transition-all cursor-pointer flex flex-col justify-between group">
-                    <div>
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="text-[10px] bg-brand text-white font-bold uppercase px-2.5 py-1 rounded-full">${lista.tags || 'General'}</span>
-                        </div>
-                        <h4 class="text-white font-bold text-lg mb-2 group-hover:text-brand transition-colors">${lista.title}</h4>
-                        <p class="text-gray-400 text-xs line-clamp-2 leading-relaxed">${lista.description || 'Sin descripción.'}</p>
-                    </div>
-                    <div class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-400">
-                        <span>Ver colección &rarr;</span>
-                    </div>
-                </div>
-            `).join('');
+    <div onclick="openProfileListInline(${lista.id}, '${lista.title.replace(/'/g, "\\'")}')" class="bg-surface border border-white/10 rounded-2xl p-6 shadow-xl hover:border-brand transition-all cursor-pointer flex flex-col justify-between group">
+        <div>
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] bg-brand text-white font-bold uppercase px-2.5 py-1 rounded-full">${lista.tags || 'General'}</span>
+            </div>
+            <h4 class="text-white font-bold text-lg mb-2 group-hover:text-brand transition-colors">${lista.title}</h4>
+            <p class="text-gray-400 text-xs line-clamp-2 leading-relaxed">${lista.description || 'Sin descripción.'}</p>
+        </div>
+        <div class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-400">
+            <span>Ver contenido &rarr;</span>
+        </div>
+    </div>
+`).join('');
         }
     } catch (e) {
         console.error("Error cargando perfil público", e);
@@ -1958,4 +1958,99 @@ function loadUserReviewsIntoProfile() {
             </div>
         `).join('');
     });
+}
+// ==========================================
+// MOSTRAR CONTENIDO DE LISTA DENTRO DEL PERFIL (ABAJO DE TODO)
+// ==========================================
+async function openProfileListInline(listId, title) {
+    // Buscamos o creamos el contenedor inferior dentro de la vista de perfil
+    let inlineContainer = document.getElementById('profileInlineListWrapper');
+    
+    if (!inlineContainer) {
+        inlineContainer = document.createElement('div');
+        inlineContainer.id = 'profileInlineListWrapper';
+        inlineContainer.className = "mt-12 pt-8 border-t border-white/10 w-full animate-fadeIn";
+        
+        // Lo inyectamos al final del todo dentro de la vista de perfil público
+        const publicProfileView = document.getElementById('publicProfileView');
+        if (publicProfileView) publicProfileView.appendChild(inlineContainer);
+    }
+
+    inlineContainer.classList.remove('hidden');
+    inlineContainer.innerHTML = `
+        <div class="flex items-center justify-between mb-6 bg-surface/80 border border-white/10 p-6 rounded-2xl shadow-xl">
+            <div>
+                <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">Visualizando Lista</span>
+                <h3 class="text-2xl font-black text-white tracking-tight mt-1">${title}</h3>
+                <p id="inlineListStats" class="text-xs text-brand font-bold uppercase mt-1"></p>
+            </div>
+            <button onclick="document.getElementById('profileInlineListWrapper').remove()" class="bg-white/10 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                ✕ Cerrar vista
+            </button>
+        </div>
+        <div id="inlineMoviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <p class="text-xs text-gray-500 col-span-full py-8 text-center animate-pulse">Cargando películas de la lista...</p>
+        </div>
+    `;
+
+    // Desplazamos la pantalla suavemente hacia abajo para que el usuario vea el contenido desplegado
+    inlineContainer.scrollIntoView({ behavior: 'smooth' });
+
+    // Cargamos los elementos
+    try {
+        const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${listId}`);
+        const items = await res.json();
+        const container = document.getElementById('inlineMoviesContainer');
+
+        if (!Array.isArray(items) || items.length === 0) {
+            container.innerHTML = '<div class="col-span-full py-12 text-center border border-dashed border-white/10 rounded-2xl"><p class="text-gray-400 text-xs">Esta colección está vacía.</p></div>';
+            return;
+        }
+
+        const promesasTMDB = items.map(async item => {
+            try {
+                const r = await fetch(`https://api.themoviedb.org/3/${item.media_type}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`);
+                return await r.json();
+            } catch (err) {
+                return null;
+            }
+        });
+
+        const detallesTMDB = await Promise.all(promesasTMDB);
+
+        let totalMinutos = 0;
+        detallesTMDB.forEach(info => {
+            if (info && info.runtime) totalMinutos += info.runtime;
+        });
+
+        const statsElement = document.getElementById('inlineListStats');
+        if (statsElement && totalMinutos > 0) {
+            const horas = Math.floor(totalMinutos / 60);
+            const minutos = totalMinutos % 60;
+            statsElement.innerText = `⏱️ Tiempo estimado de maratón: ${horas}h ${minutos}m`;
+        }
+
+        container.innerHTML = detallesTMDB.map((info, idx) => {
+            if (!info || info.success === false) return '';
+            const movieTitle = info.title || info.name;
+            const poster = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
+            const year = (info.release_date || info.first_air_date || '').split('-')[0];
+            const mediaType = items[idx].media_type;
+            const tmdbId = items[idx].tmdb_id;
+
+            return `
+                <div onclick="openTitleDetails(${tmdbId}, '${mediaType}', event)" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border border-white/10 hover:border-brand transition-all cursor-pointer">
+                    <img src="${poster}" alt="${movieTitle}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                        <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full w-fit mb-1">${mediaType}</span>
+                        <h4 class="text-white font-bold text-xs truncate">${movieTitle}</h4>
+                        <span class="text-[10px] text-gray-400">${year}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+    } catch (e) {
+        console.error("Error cargando elementos de la lista en línea", e);
+    }
 }
