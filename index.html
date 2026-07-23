@@ -27,9 +27,9 @@
     <!-- HEADER / NAVEGACIÓN -->
     <header class="border-b border-white/10 bg-surface/80 backdrop-blur-md sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-            <div class="flex items-center gap-3 cursor-pointer" onclick="loadDashboard()">
-                <h1 class="text-2xl font-black tracking-tighter text-brand">PELIST<span class="text-white">.</span></h1>
-            </div>
+            <a href="/" class="flex items-center gap-3 cursor-pointer no-underline">
+    <h1 class="text-2xl font-black tracking-tighter text-brand">PELIST<span class="text-white">.</span></h1>
+</a>
             
             <!-- ZONA DE USUARIO / ACCIONES (Barra Superior) -->
             <div class="flex items-center gap-3">
@@ -148,9 +148,9 @@
             <!-- Cabecera de la lista -->
             <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-6">
                 <div>
-                    <button type="button" onclick="loadDashboard()" class="text-gray-400 hover:text-white text-sm flex items-center gap-2 mb-4 transition-colors font-medium cursor-pointer">
-                        &larr; Volver al inicio
-                    </button>
+                    <button onclick="window.location.href='index.html'" class="tu-clase-de-tailwind-aqui">
+    ⬅ Volver a Inicio
+</button>
                     <h2 id="currentListTitle" class="text-3xl md:text-5xl font-black text-white tracking-tight mb-2"></h2>
                     <p id="listStatsText" class="text-xs text-brand font-bold tracking-wider uppercase"></p>
                     <div id="listProgressBarContainer" class="flex items-center gap-3 mt-2 hidden">
@@ -186,9 +186,9 @@
         <!-- VISTA: PERFIL PÚBLICO -->
         <!-- ========================================== -->
         <div id="publicProfileView" class="w-full hidden">
-            <button type="button" onclick="loadDashboard()" class="text-gray-400 hover:text-white text-sm flex items-center gap-2 mb-6 transition-colors font-medium cursor-pointer">
-                &larr; Volver al inicio
-            </button>
+            <button onclick="window.location.href='index.html'" class="tu-clase-de-tailwind-aqui">
+    ⬅ Volver a Inicio
+</button>
             
             <div class="bg-surface border border-white/10 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xl relative overflow-hidden">
                 <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
