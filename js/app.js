@@ -399,6 +399,16 @@ async function openList(listId, title, username) {
         if (btnInvitar) btnInvitar.classList.add('hidden');
     }
 
+    // Adaptar dinámicamente el botón "Volver" para que regrese al perfil del usuario
+    const backButton = document.querySelector('#listView a');
+    if (backButton) {
+        backButton.innerHTML = `&larr; Volver al perfil de ${username}`;
+        backButton.onclick = (e) => {
+            e.preventDefault();
+            openPublicProfile(username);
+        };
+    }
+
     await loadListItems(listId);
 }
 
@@ -1787,5 +1797,87 @@ if (mediaDetailModal) {
         if (e.target === mediaDetailModal) {
             closeMediaDetailModal();
         }
+    });
+}
+// ==========================================
+// CAMBIAR ENTRE PESTAÑAS DEL PERFIL (Listas / Reseñas)
+// ==========================================
+function switchProfileTab(tab) {
+    const listsTabBtn = document.getElementById('btnProfileListsTab');
+    const reviewsTabBtn = document.getElementById('btnProfileReviewsTab');
+    const listsSection = document.getElementById('profileListsSection');
+    const reviewsSection = document.getElementById('profileReviewsSection');
+
+    const activeStyle = "px-5 py-2 rounded-full text-xs font-bold transition-all bg-brand text-white shadow-lg cursor-pointer";
+    const inactiveStyle = "px-5 py-2 rounded-full text-xs font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer";
+
+    if (tab === 'lists') {
+        if (listsTabBtn) listsTabBtn.className = activeStyle;
+        if (reviewsTabBtn) reviewsTabBtn.className = inactiveStyle;
+        if (listsSection) listsSection.classList.remove('hidden');
+        if (reviewsSection) reviewsSection.classList.add('hidden');
+    } else {
+        if (listsTabBtn) listsTabBtn.className = inactiveStyle;
+        if (reviewsTabBtn) reviewsTabBtn.className = activeStyle;
+        if (listsSection) listsSection.classList.add('hidden');
+        if (reviewsSection) reviewsSection.classList.remove('hidden');
+        
+        loadUserReviewsIntoProfile();
+    }
+}
+
+// Cargar las reseñas escritas por el usuario actual en su perfil
+function loadUserReviewsIntoProfile() {
+    const container = document.getElementById('publicUserReviewsContainer');
+    if (!container) return;
+
+    const savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+    const reviewIds = Object.keys(savedReviews);
+
+    if (reviewIds.length === 0) {
+        container.innerHTML = '<p class="text-xs text-gray-500 italic col-span-full py-8 text-center">Este usuario aún no ha escrito reseñas personales.</p>';
+        return;
+    }
+
+    container.innerHTML = '<p class="text-xs text-gray-500 col-span-full py-2 animate-pulse">Cargando reseñas...</p>';
+
+    // Consultamos la info de TMDB para cada película reseñada
+    Promise.all(reviewIds.map(async tmdbId => {
+        try {
+            // Intentamos como película primero, si falla como serie
+            let res = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
+            let data = await res.json();
+            if (!data.title) {
+                res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
+                data = await res.json();
+            }
+            return {
+                tmdbId,
+                title: data.title || data.name || 'Título desconocido',
+                poster: data.poster_path ? `https://image.tmdb.org/t/p/w200${data.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=60',
+                review: savedReviews[tmdbId]
+            };
+        } catch(e) {
+            return null;
+        }
+    })).then(results => {
+        const validReviews = results.filter(r => r !== null && r.review);
+        
+        if (validReviews.length === 0) {
+            container.innerHTML = '<p class="text-xs text-gray-500 italic col-span-full py-8 text-center">No hay reseñas disponibles.</p>';
+            return;
+        }
+
+        container.innerHTML = validReviews.map(item => `
+            <div class="bg-surface border border-white/10 rounded-2xl p-4 flex gap-4 items-start shadow-xl">
+                <img src="${item.poster}" class="w-16 h-24 object-cover rounded-xl border border-white/10 flex-shrink-0" alt="Poster">
+                <div class="flex flex-col justify-between h-full">
+                    <div>
+                        <h4 class="text-white font-bold text-base mb-1">${item.title}</h4>
+                        <p class="text-gray-300 text-xs italic leading-relaxed bg-darker p-3 rounded-xl border border-white/5 mt-2">"${item.review}"</p>
+                    </div>
+                </div>
+            </div>
+        `).join('');
     });
 }
