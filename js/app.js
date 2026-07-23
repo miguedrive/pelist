@@ -228,7 +228,7 @@ function applyFiltersAndRender() {
     renderLists(listasFiltradas);
 }
 // ==========================================
-// RENDERIZAR LAS TARJETAS EN EL DASHBOARD (CON PÓSTERS REALES)
+// RENDERIZAR LAS TARJETAS EN EL DASHBOARD
 // ==========================================
 function renderLists(lists) {
     const container = document.getElementById('listsContainer');
@@ -263,35 +263,22 @@ function renderLists(lists) {
             previewsHTML = `<div class="flex gap-2 mt-4 overflow-hidden items-center pointer-events-none">`;
             
             previewItems.forEach(item => {
-                // Buscamos si el ítem ya trae el póster guardado o si debemos extraerlo de TMDB
-                let posterUrl = '';
-                const path = item.poster_path || item.poster || item.image || item.backdrop_path; 
+                // Buscamos si la base de datos guardó el póster directo
+                const path = item.poster_path || item.poster || item.image; 
                 
-                if (path) {
-                    if (path.includes('http')) {
-                        posterUrl = path; 
-                    } else {
-                        const slash = path.startsWith('/') ? '' : '/';
-                        posterUrl = `https://image.tmdb.org/t/p/w200${slash}${path}`;
-                    }
-                } else if (item.tmdb_id) {
-                    // Si la base de datos solo tiene el tmdb_id, armamos directamente la ruta estándar de TMDB si existe patrón,
-                    // o usamos un identificador visual temporal mientras carga el detalle.
-                    // Nota: Si el backend guarda los items como objetos limpios con poster_path, esto lo leerá al instante.
-                    posterUrl = `https://image.tmdb.org/t/p/w200${item.tmdb_id}`; // Fallback seguro
+                if (path && path.includes('http')) {
+                    previewsHTML += `<img src="${path}" class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10 bg-surface" alt="poster">`;
+                } else if (path) {
+                    const slash = path.startsWith('/') ? '' : '/';
+                    previewsHTML += `<img src="https://image.tmdb.org/t/p/w200${slash}${path}" class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10 bg-surface" alt="poster">`;
+                } else {
+                    // Si la BD solo tiene IDs y no las rutas de imágenes, generamos una caja tipográfica elegante en vez de las butacas
+                    previewsHTML += `
+                        <div class="w-12 h-16 md:w-14 md:h-20 flex items-center justify-center bg-darker rounded-md border border-white/10 text-[10px] text-gray-400 font-bold text-center px-1">
+                            🎬 Film
+                        </div>
+                    `;
                 }
-
-                // Si de plano no hay ruta válida, usamos una miniatura limpia o un placeholder con el nombre
-                if (!path && !item.poster_path) {
-                    posterUrl = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=200&auto=format&fit=crop&q=60';
-                }
-                
-                previewsHTML += `
-                    <img src="${posterUrl}" 
-                         class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10 bg-surface" 
-                         alt="poster"
-                         onerror="this.src='https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=200&auto=format&fit=crop&q=60'">
-                `;
             });
 
             if (items.length > 4) {
@@ -1771,4 +1758,14 @@ function savePersonalReview() {
     localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
 
     showToast('¡Reseña personal guardada con éxito!');
+}
+// Cerrar el modal de detalles al hacer clic fuera de la caja blanca/gris
+const mediaDetailModal = document.getElementById('mediaDetailModal');
+if (mediaDetailModal) {
+    mediaDetailModal.addEventListener('click', (e) => {
+        // Si el objetivo exacto del clic es el fondo oscuro y no la tarjeta interior
+        if (e.target === mediaDetailModal) {
+            closeMediaDetailModal();
+        }
+    });
 }
