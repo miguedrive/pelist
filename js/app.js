@@ -231,48 +231,80 @@ function applyFiltersAndRender() {
 // ==========================================
 // RENDERIZAR LAS TARJETAS EN EL DASHBOARD
 // ==========================================
+// ==========================================
+// RENDERIZAR LAS TARJETAS EN EL DASHBOARD (CON PREVIEWS)
+// ==========================================
 function renderLists(lists) {
-    // 1. Obtener el contenedor del HTML (Asegúrate de que este ID sea el correcto en tu index.html)
     const container = document.getElementById('listsContainer');
     if (!container) return;
 
-    // 2. Limpiar el contenedor antes de cargar las nuevas tarjetas
     container.innerHTML = '';
 
-    // 3. Manejo de estado vacío (cuando no hay resultados)
     if (!lists || lists.length === 0) {
         container.innerHTML = '<p class="text-gray-500 text-sm italic col-span-full py-8 text-center w-full">No se encontraron colecciones.</p>';
         return;
     }
 
-    // 4. Recorrer el array y generar el HTML para cada tarjeta
     lists.forEach(lista => {
-        // FIX: Asignar "General" por defecto si la lista no tiene etiqueta
         const displayTag = lista.tags ? lista.tags.trim() : 'General';
-        
-        // Variables seguras para evitar errores si faltan datos en la base de datos
         const listId = lista.id;
         const title = lista.title || 'Lista sin título';
         const author = lista.username || lista.author || 'Anónimo';
-        
-        // Estado del Like (con el código que armamos previamente)
         const isLiked = lista.user_liked ? '❤️' : '🤍';
         const likesCount = lista.likes_count || 0;
 
-        // Crear el elemento contenedor de la tarjeta
-        const card = document.createElement('div');
-        card.className = "bg-surface border border-white/10 rounded-xl p-4 flex flex-col gap-3 transition-all hover:border-white/20 hover:shadow-lg relative overflow-hidden group";
+        // ----------------------------------------------------
+        // LÓGICA DE PREVIEWS (Miniaturas)
+        // ----------------------------------------------------
+        let items = [];
+        // Intentamos parsear los items (por si vienen como string JSON desde la BD)
+        try {
+            items = typeof lista.items === 'string' ? JSON.parse(lista.items) : (lista.items || []);
+        } catch(e) { 
+            items = []; 
+        }
 
-        // Inyectar el diseño de la tarjeta
+        let previewsHTML = '';
+        if (items.length > 0) {
+            // Tomamos solo las primeras 4 películas para la preview
+            const previewItems = items.slice(0, 4);
+            previewsHTML = `<div class="flex gap-2 mt-4 overflow-hidden items-center">`;
+            
+            previewItems.forEach(item => {
+                // Si tienes poster_path, armamos la URL de TMDB, si no, usamos un gris de fondo
+                const posterUrl = item.poster_path 
+                    ? `https://image.tmdb.org/t/p/w200${item.poster_path}` 
+                    : 'https://via.placeholder.com/200x300/1a1a1a/ffffff?text=Sin+Poster';
+                
+                previewsHTML += `
+                    <img src="${posterUrl}" 
+                         class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10" 
+                         alt="poster">
+                `;
+            });
+
+            // Si hay más de 4 pelis, mostramos un contador "+X"
+            if (items.length > 4) {
+                 previewsHTML += `
+                    <div class="w-12 h-16 md:w-14 md:h-20 flex items-center justify-center bg-white/5 rounded-md border border-white/10 text-xs text-gray-400 font-bold">
+                        +${items.length - 4}
+                    </div>
+                 `;
+            }
+            previewsHTML += `</div>`;
+        } else {
+            previewsHTML = `<div class="mt-4 h-16 md:h-20 flex items-center"><p class="text-xs text-gray-500 italic">Lista vacía</p></div>`;
+        }
+        // ----------------------------------------------------
+
+        const card = document.createElement('div');
+        card.className = "bg-surface border border-white/10 rounded-xl p-4 flex flex-col transition-all hover:border-white/20 hover:shadow-lg relative overflow-hidden group";
+
         card.innerHTML = `
-            <!-- Cabecera: Etiqueta y Acciones -->
             <div class="flex justify-between items-start z-10 relative">
-                <!-- ETIQUETA DE GÉNERO -->
                 <span class="px-3 py-1 bg-black/60 border border-brand/30 text-brand text-[10px] font-black uppercase tracking-wider rounded-full backdrop-blur-md">
                     ${displayTag}
                 </span>
-                
-                <!-- ACCIONES (Compartir y Likes) -->
                 <div class="flex items-center gap-3">
                     <span onclick="shareList(${listId}, event)" class="text-xs font-semibold text-gray-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1">
                         🔗 Compartir
@@ -283,16 +315,17 @@ function renderLists(lists) {
                 </div>
             </div>
 
-            <!-- Cuerpo de la tarjeta: Título y Autor (Click para abrir detalles) -->
-            <div class="z-10 relative mt-2 cursor-pointer flex-grow" onclick="openListDetails(${listId})">
+            <div class="z-10 relative mt-3 cursor-pointer flex-grow" onclick="openListDetails(${listId})">
                 <h3 class="text-xl font-bold text-white mb-1 group-hover:text-brand transition-colors line-clamp-2">
                     ${title}
                 </h3>
                 <p class="text-sm text-gray-400">Por <span class="text-brand font-semibold">${author}</span></p>
+                
+                <!-- AQUÍ INYECTAMOS LOS PÓSTERS -->
+                ${previewsHTML}
             </div>
         `;
 
-        // Agregar la tarjeta terminada al contenedor
         container.appendChild(card);
     });
 }
