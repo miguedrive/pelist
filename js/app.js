@@ -105,45 +105,48 @@ function setTab(tab) {
 // ==========================================
 // DASHBOARD Y CARGA DE LISTAS
 // ==========================================
+// Aseguramos que la variable global exista desde el principio
+window.globalCommunityLists = [];
+
 async function loadDashboard() {
-    const dashboardView = document.getElementById('dashboardView');
-    const listView = document.getElementById('listView');
-    const publicProfileView = document.getElementById('publicProfileView');
-
-    if (dashboardView) dashboardView.classList.remove('hidden');
-    if (listView) listView.classList.add('hidden');
-    if (publicProfileView) publicProfileView.classList.add('hidden');
-
     try {
+        // Llama a tu backend (asegúrate de que MI_API_URL esté definida)
         const res = await fetch(`${MI_API_URL}?action=get_lists`);
-        window.globalCommunityLists = data;
-        allLists = await res.json();
-        if (!Array.isArray(allLists)) allLists = [];
-        
-        applyFiltersAndRender();
-        loadPersonalizedRecommendations();
-        renderLists(data);
-    } catch (e) {
-        console.error("Error cargando dashboard", e);
+        const data = await res.json();
+
+        // 1. CRÍTICO: Guardar la data en la variable global
+        // Verificamos si data es un array, o si viene dentro de un objeto (ej. data.lists)
+        window.globalCommunityLists = Array.isArray(data) ? data : (data.lists || []);
+
+        // 2. Renderizar todas las listas inicialmente
+        renderLists(window.globalCommunityLists);
+
+        // 3. Asegurar que el botón "Todos" empiece seleccionado
+        const buttons = document.querySelectorAll('.tag-filter-btn');
+        buttons.forEach(btn => {
+            if (btn.innerText.trim().toUpperCase() === 'TODOS') {
+                btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow cursor-pointer";
+            } else {
+                btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer";
+            }
+        });
+
+    } catch (error) {
+        console.error("Error al cargar el dashboard:", error);
     }
 }
 
 // ==========================================
 // FILTRAR LISTAS POR GÉNERO / ETIQUETA
 // ==========================================
-// ==========================================
-// FILTRAR LISTAS POR GÉNERO / ETIQUETA (DEBUG & BULLETPROOF)
-// ==========================================
 function filterByTag(tag) {
-    console.log("🔍 Filtro clickeado:", tag);
-    console.log("📦 Datos en memoria para filtrar:", window.globalCommunityLists);
-
-    if (!window.globalCommunityLists || !Array.isArray(window.globalCommunityLists)) {
-        console.error("❌ ERROR: window.globalCommunityLists no existe o está vacío. Revisa el Paso 1.");
+    // Si no hay datos cargados en memoria, abortar para no dar error
+    if (!window.globalCommunityLists || window.globalCommunityLists.length === 0) {
+        console.warn("No hay colecciones cargadas en la memoria global todavía.");
         return;
     }
 
-    // 1. Manejo visual de los botones
+    // 1. Manejo visual de los botones (marcar el activo)
     const buttons = document.querySelectorAll('.tag-filter-btn');
     buttons.forEach(btn => {
         if (btn.innerText.trim().toUpperCase() === tag.toUpperCase()) {
@@ -153,30 +156,42 @@ function filterByTag(tag) {
         }
     });
 
-    // 2. Si es 'Todos', renderizamos el array completo y salimos
+    // 2. Si el botón es 'Todos', mostrar todo el array original
     if (tag.toUpperCase() === 'TODOS' || tag.toUpperCase() === 'ALL') {
         renderLists(window.globalCommunityLists);
         return;
     }
 
-    // 3. Normalizador de texto (Quita tildes, espacios y pasa a mayúsculas: "Acción" -> "ACCION")
-    const normalizeText = (text) => {
-        return text ? text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase() : "";
+    // 3. Función normalizadora: quita tildes, espacios extra y pasa a minúsculas
+    // Ej: "Acción" -> "accion"
+    const normalizeText = (str) => {
+        if (!str) return "";
+        return str.toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
     };
 
     const targetTag = normalizeText(tag);
 
-    // 4. Filtrado robusto
-    const filtered = window.globalCommunityLists.filter(lista => {
-        if (!lista.tags) return false; // Si la lista en la BD no tiene tags, se descarta
-        
-        const listTags = normalizeText(lista.tags);
-        // Usamos includes() por si en la BD guardaste "Acción, Aventura"
-        return listTags.includes(targetTag); 
+    // 4. Filtrar el array en memoria
+    const filteredLists = window.globalCommunityLists.filter(lista => {
+        // Si la lista no tiene la propiedad tags, se omite
+        if (!lista.tags) return false;
+
+        // Caso A: Si los tags en tu BD son un array (ej. ["Terror", "Sci-Fi"])
+        if (Array.isArray(lista.tags)) {
+            return lista.tags.some(t => normalizeText(t) === targetTag || normalizeText(t).includes(targetTag));
+        }
+
+        // Caso B: Si los tags en tu BD son un string (ej. "Terror, Sci-Fi")
+        if (typeof lista.tags === 'string') {
+            const listTagsArray = lista.tags.split(',').map(t => normalizeText(t));
+            return listTagsArray.some(t => t === targetTag || t.includes(targetTag));
+        }
+
+        return false;
     });
 
-    console.log(`✅ Resultados encontrados para '${tag}':`, filtered.length);
-    renderLists(filtered);
+    // 5. Renderizar el resultado del filtro
+    renderLists(filteredLists);
 }
 
 function applyFiltersAndRender() {
