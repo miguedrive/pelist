@@ -228,7 +228,7 @@ function applyFiltersAndRender() {
     renderLists(listasFiltradas);
 }
 // ==========================================
-// RENDERIZAR LAS TARJETAS (SIN BUCLES INFINITOS)
+// RENDERIZAR LAS TARJETAS EN EL DASHBOARD
 // ==========================================
 function renderLists(lists) {
     const container = document.getElementById('listsContainer');
@@ -241,14 +241,12 @@ function renderLists(lists) {
         return;
     }
 
-    // 1. Imagen base64 nativa (Nunca falla, no requiere internet)
-    const fallbackImg = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='300' style='background:%231a1a1a'%3E%3C/svg%3E";
-
     lists.forEach(lista => {
         const displayTag = lista.tags ? lista.tags.trim() : 'General';
         const listId = lista.id;
         const title = lista.title || 'Lista sin título';
         const author = lista.username || lista.author || 'Anónimo';
+        const titleEscaped = title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
         const isLiked = lista.user_liked ? '❤️' : '🤍';
         const likesCount = lista.likes_count || 0;
 
@@ -262,12 +260,12 @@ function renderLists(lists) {
         let previewsHTML = '';
         if (items.length > 0) {
             const previewItems = items.slice(0, 4);
-            // pointer-events-none evita que las imágenes bloqueen el clic de la tarjeta
             previewsHTML = `<div class="flex gap-2 mt-4 overflow-hidden items-center pointer-events-none">`;
             
             previewItems.forEach(item => {
-                let posterUrl = fallbackImg;
-                const path = item.poster_path || item.poster || item.image; 
+                // Soporte para múltiples formatos en los que la BD o TMDB guarden la imagen
+                const path = item.poster_path || item.poster || item.image || item.backdrop_path; 
+                let posterUrl = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=200&auto=format&fit=crop&q=60'; // Imagen de respaldo de cine real
                 
                 if (path) {
                     if (path.includes('http')) {
@@ -278,12 +276,10 @@ function renderLists(lists) {
                     }
                 }
                 
-                // 2. this.onerror=null previene el bucle infinito
                 previewsHTML += `
                     <img src="${posterUrl}" 
                          class="w-12 h-16 md:w-14 md:h-20 object-cover rounded-md shadow-md border border-white/10" 
-                         alt=""
-                         onerror="this.onerror=null; this.src='${fallbackImg}'">
+                         alt="poster">
                 `;
             });
 
@@ -298,14 +294,14 @@ function renderLists(lists) {
         } else {
             previewsHTML = `<div class="mt-4 h-16 md:h-20 flex items-center"><p class="text-xs text-gray-500 italic pointer-events-none">Lista vacía</p></div>`;
         }
-        const titleEscaped = title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
         const card = document.createElement('div');
         card.className = "bg-surface border border-white/10 rounded-xl p-4 flex flex-col transition-all hover:border-white/20 hover:shadow-lg relative overflow-hidden group";
 
-        // 3. ¡ATENCIÓN AL ONCLICK AQUÍ ABAJO!
         card.innerHTML = `
             <div class="flex justify-between items-start z-10 relative">
-                <span class="px-3 py-1 bg-white/5 border border-white/10 text-gray-300 text-[10px] font-bold uppercase tracking-wider rounded-full pointer-events-none">
+                <!-- ETIQUETA MÁS PEQUEÑA Y SUTIL (text-[9px] y px-2.5 py-0.5) -->
+                <span class="px-2.5 py-0.5 bg-white/5 border border-white/10 text-gray-400 text-[9px] font-bold uppercase tracking-wider rounded-md pointer-events-none">
                     ${displayTag}
                 </span>
                 
@@ -319,7 +315,6 @@ function renderLists(lists) {
                 </div>
             </div>
 
-            <!-- 👇 REVISA ESTA LÍNEA 👇 -->
             <div class="z-10 relative mt-3 cursor-pointer flex-grow" onclick="openList(${listId}, '${titleEscaped}', '${author}')">
                 <h3 class="text-xl font-bold text-white mb-1 group-hover:text-brand transition-colors line-clamp-2">
                     ${title}
@@ -454,8 +449,9 @@ async function loadListItems(listId) {
             let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
             const isWatched = items[idx].watched == 1 || items[idx].watched === true || watchedMap[tmdbId] === true;
 
+            // AQUí AGREGAMOS EL ONCLICK PARA QUE ABRA EL MODAL DE RESEÑA Y DETALLE AL HACER CLIC EN LA TARJETA
             return `
-                <div class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border ${isWatched ? 'border-green-500/50' : 'border-white/10'} hover:border-brand transition-all cursor-pointer">
+                <div onclick="promptAddRecommended(${tmdbId}, '${mediaType}', '${(title || '').replace(/'/g, "\\'")}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border ${isWatched ? 'border-green-500/50' : 'border-white/10'} hover:border-brand transition-all cursor-pointer">
                     <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
                     
                     <div class="absolute top-2 left-2 z-20">
@@ -477,7 +473,8 @@ async function loadListItems(listId) {
                 </div>
             `;
         }).join('');
-    updateListProgress(listId, items.length);
+        
+        updateListProgress(listId, items.length);
     } catch (e) {
         console.error("Error cargando items de lista", e);
     }
