@@ -248,30 +248,9 @@
 
     </main>
 
-    <!-- MODAL: LOGIN / REGISTRO -->
-    <div id="authModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[100] flex items-center justify-center hidden p-4">
-        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-md p-8 shadow-2xl relative">
-            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer">&times;</button>
-            <h3 id="authTitle" class="text-2xl font-bold text-white mb-6">Iniciar Sesión</h3>
-            <form id="authForm" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Usuario</label>
-                    <input type="text" id="authUsername" required class="w-full bg-darker border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Contraseña</label>
-                    <input type="password" id="authPassword" required class="w-full bg-darker border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand">
-                </div>
-                <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-colors cursor-pointer shadow-lg shadow-brand/20">Continuar</button>
-            </form>
-            <div class="mt-6 text-center">
-                <button onclick="toggleAuthMode()" id="authToggleText" class="text-xs text-gray-400 hover:text-white cursor-pointer underline">¿No tienes cuenta? Regístrate aquí</button>
-            </div>
-        </div>
-    </div>
-<!-- MODAL: DETALLE Y SELECCIÓN DE LISTA PARA AGREGAR CONTENIDO -->
-    <div id="mediaDetailModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[130] flex items-center justify-center hidden p-4">
-        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-lg p-6 shadow-2xl relative flex flex-col max-h-[90vh]">
+   <!-- MODAL: DETALLE Y SELECCIÓN DE LISTA PARA AGREGAR CONTENIDO -->
+    <div id="mediaDetailModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[130] flex items-center justify-center hidden p-4 overflow-y-auto">
+        <div class="bg-surface border border-white/10 rounded-2xl w-full max-w-lg p-6 shadow-2xl relative flex flex-col max-h-[90vh] overflow-y-auto">
             <button onclick="closeMediaDetailModal()" class="absolute top-4 right-4 bg-white/10 hover:bg-brand text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer z-10">&times;</button>
             
             <div class="flex gap-4 mb-6">
@@ -287,7 +266,55 @@
             </div>
 
             <p id="detailModalOverview" class="text-xs text-gray-300 leading-relaxed mb-6 max-h-24 overflow-y-auto pr-1">Sinopsis...</p>
-            <div class="mt-4 pt-4 border-t border-white/10">
+            
+            <hr class="border-white/10 my-2">
+
+            <!-- Sistema de Puntuación Personal -->
+            <div class="py-3">
+                <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Mi Puntuación:</label>
+                <div class="flex items-center gap-2">
+                    <select id="userPersonalRatingSelect" class="w-full bg-darker border border-white/10 rounded-xl px-3 py-2.5 text-white text-xs outline-none focus:border-brand cursor-pointer">
+                        <option value="0">Sin calificar</option>
+                        <option value="1">⭐ 1/5 - Muy mala</option>
+                        <option value="2">⭐⭐ 2/5 - Regular</option>
+                        <option value="3">⭐⭐⭐ 3/5 - Buena</option>
+                        <option value="4">⭐⭐⭐⭐ 4/5 - Muy buena</option>
+                        <option value="5">⭐⭐⭐⭐⭐ 5/5 - Obra maestra</option>
+                    </select>
+                    <button onclick="savePersonalRating()" class="bg-white/10 hover:bg-brand text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer flex-shrink-0 border border-white/10">
+                        Calificar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sistema de Reseña Personal -->
+            <div class="py-3">
+                <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Mi Reseña Personal:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="userPersonalReviewInput" placeholder="Escribe una breve opinión..." class="w-full bg-darker border border-white/10 rounded-xl px-3 py-2.5 text-white text-xs outline-none focus:border-brand">
+                    <button onclick="savePersonalReview()" class="bg-white/10 hover:bg-brand text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors cursor-pointer flex-shrink-0 border border-white/10">
+                        Guardar
+                    </button>
+                </div>
+            </div>
+
+            <hr class="border-white/10 my-2">
+
+            <div class="pt-3 flex flex-col gap-3">
+                <label class="block text-xs font-semibold text-gray-400 uppercase">Selecciona una de tus colecciones:</label>
+                <div id="detailModalListsContainer" class="flex flex-col gap-2 max-h-40 overflow-y-auto pr-1">
+                    <!-- Se inyectan las listas del usuario dinámicamente -->
+                </div>
+
+                <div class="mt-2 pt-3 border-t border-white/10 flex items-center justify-between">
+                    <span class="text-xs text-gray-400">¿No tienes la lista ideal?</span>
+                    <button onclick="createListFromModal()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                        + Crear nueva lista
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
     <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Mi Reseña Personal:</label>
     <div class="flex gap-2">
         <input type="text" id="userPersonalReviewInput" placeholder="Escribe una breve opinión..." class="w-full bg-darker border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-brand">
@@ -295,6 +322,22 @@
             Guardar
         </button>
     </div>
+    <div class="mt-4 pt-4 border-t border-white/10">
+    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Mi Puntuación:</label>
+    <div class="flex items-center gap-2">
+        <select id="userPersonalRatingSelect" class="bg-darker border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-brand cursor-pointer">
+            <option value="0">Sin calificar</option>
+            <option value="1">⭐ 1/5 - Muy mala</option>
+            <option value="2">⭐⭐ 2/5 - Regular</option>
+            <option value="3">⭐⭐⭐ 3/5 - Buena</option>
+            <option value="4">⭐⭐⭐⭐ 4/5 - Muy buena</option>
+            <option value="5">⭐⭐⭐⭐⭐ 5/5 - Obra maestra</option>
+        </select>
+        <button onclick="savePersonalRating()" class="bg-white/10 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer flex-shrink-0">
+            Calificar
+        </button>
+    </div>
+</div>
 </div>
 
             <div class="border-t border-white/10 pt-4 flex flex-col gap-3">

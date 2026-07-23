@@ -1810,34 +1810,68 @@ async function openTitleDetails(tmdbId, mediaType, event) {
     const token = localStorage.getItem('pelist_token');
     
     try {
-        const resTmdb = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
-        const info = await resTmdb.json();
+        const resTmdb = await fetch(`https://image.tmdb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`); // Nota: Mantén tu URL original de TMDB aquí
+        const resTmdbReal = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
+        const info = await resTmdbReal.json();
 
         selectedMediaForAdd = { tmdbId, mediaType, title: info.title || info.name };
 
-        document.getElementById('detailModalTitle').innerText = info.title || info.name || 'Sin título';
-        document.getElementById('detailModalOverview').innerText = info.overview || 'Sinopsis o reseña oficial no disponible.';
-        document.getElementById('detailModalRating').innerText = `★ ${info.vote_average ? info.vote_average.toFixed(1) : '0.0'}`;
-        document.getElementById('detailModalYear').innerText = (info.release_date || info.first_air_date || '').split('-')[0];
-        document.getElementById('detailModalMediaType').innerText = mediaType === 'tv' ? 'Serie' : 'Película';
-        
+        const titleEl = document.getElementById('detailModalTitle');
+        const overviewEl = document.getElementById('detailModalOverview');
+        const ratingEl = document.getElementById('detailModalRating');
+        const yearEl = document.getElementById('detailModalYear');
+        const typeEl = document.getElementById('detailModalMediaType');
         const posterEl = document.getElementById('detailModalPoster');
+
+        if (titleEl) titleEl.innerText = info.title || info.name || 'Sin título';
+        if (overviewEl) overviewEl.innerText = info.overview || 'Sinopsis o reseña oficial no disponible.';
+        if (ratingEl) ratingEl.innerText = `★ ${info.vote_average ? info.vote_average.toFixed(1) : '0.0'}`;
+        if (yearEl) yearEl.innerText = (info.release_date || info.first_air_date || '').split('-')[0];
+        if (typeEl) typeEl.innerText = mediaType === 'tv' ? 'Serie' : 'Película';
         if (posterEl) {
             posterEl.src = info.poster_path 
                 ? `https://image.tmdb.org/t/p/w500${info.poster_path}` 
                 : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
         }
 
-        // Cargar reseña personal guardada previamente si existe
+        // Manejo de la reseña e input de puntuación según el estado de sesión
         const reviewInput = document.getElementById('userPersonalReviewInput');
-        if (reviewInput) {
-            const savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
-            reviewInput.value = savedReviews[tmdbId] || '';
-        }
+        const reviewBtn = reviewInput ? reviewInput.nextElementSibling : null;
+        
+        const ratingSelect = document.getElementById('userPersonalRatingSelect');
+        const ratingBtn = ratingSelect ? ratingSelect.nextElementSibling : null;
 
         if (token) {
+            if (reviewInput) {
+                reviewInput.disabled = false;
+                reviewInput.placeholder = 'Escribe una breve opinión...';
+            }
+            if (reviewBtn) reviewBtn.style.display = 'block';
+
+            if (ratingSelect) ratingSelect.disabled = false;
+            if (ratingBtn) ratingBtn.style.display = 'block';
+            
+            const savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+            reviewInput.value = savedReviews[tmdbId] || '';
+
+            const savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+            ratingSelect.value = savedRatings[tmdbId] || '0';
+            
             await loadUserListsIntoModal(token);
         } else {
+            if (reviewInput) {
+                reviewInput.value = '';
+                reviewInput.disabled = true;
+                reviewInput.placeholder = 'Inicia sesión para escribir una reseña...';
+            }
+            if (reviewBtn) reviewBtn.style.display = 'none';
+
+            if (ratingSelect) {
+                ratingSelect.value = '0';
+                ratingSelect.disabled = true;
+            }
+            if (ratingBtn) ratingBtn.style.display = 'none';
+
             const container = document.getElementById('detailModalListsContainer');
             if (container) {
                 container.innerHTML = '<p class="text-xs text-yellow-500 py-2 text-center">Inicia sesión para agregar este título a tus colecciones.</p>';
@@ -1851,9 +1885,37 @@ async function openTitleDetails(tmdbId, mediaType, event) {
         console.error("Error al abrir los detalles del título", e);
     }
 }
+function savePersonalRating() {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión para calificar un título.');
+        openAuthModal();
+        return;
+    }
+
+    if (!selectedMediaForAdd) return;
+    const ratingSelect = document.getElementById('userPersonalRatingSelect');
+    if (!ratingSelect) return;
+
+    const ratingValue = ratingSelect.value;
+    const tmdbId = selectedMediaForAdd.tmdbId;
+
+    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+    savedRatings[tmdbId] = ratingValue;
+    localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
+
+    showToast('¡Puntuación guardada con éxito!');
+}
 
 // Función para guardar la reseña personal
 function savePersonalReview() {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión para guardar una reseña.');
+        openAuthModal();
+        return;
+    }
+
     if (!selectedMediaForAdd) return;
     const reviewInput = document.getElementById('userPersonalReviewInput');
     if (!reviewInput) return;
