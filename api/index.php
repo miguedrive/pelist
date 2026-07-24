@@ -32,10 +32,18 @@ try {
     exit;
 }
 
-// Función auxiliar para autenticar mediante Token Bearer
+// Función auxiliar para autenticar mediante Token Bearer (compatible con Apache y Nginx)
 function requireAuth($pdo) {
-    $headers = getallheaders();
-    $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+    $authHeader = '';
+    
+    if (isset($_SERVER['Authorization'])) {
+        $authHeader = $_SERVER['Authorization'];
+    } elseif (isset($_SERVER['HTTP_AUTHORIZATION'])) {
+        $authHeader = $_SERVER['HTTP_AUTHORIZATION'];
+    } elseif (function_exists('getallheaders')) {
+        $headers = getallheaders();
+        $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+    }
     
     if (!preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
         echo json_encode(['success' => false, 'error' => 'No autorizado. Token faltante.']);
@@ -341,11 +349,16 @@ try {
         exit;
     }
 
-    // --- 15. ACTUALIZAR PERFIL (Con subida segura de imagen) ---
+    // --- 15. ACTUALIZAR PERFIL (Con subida segura de imagen y manejo correcto del avatar previo) ---
     if ($action === 'update_profile' && $method === 'POST') {
         $user = requireAuth($pdo);
         $bio = trim($_POST['bio'] ?? '');
-        $avatar_url = null;
+        
+        // Primero obtenemos el avatar actual que ya tiene guardado el usuario en la base de datos
+        $stmtCurrent = $pdo->prepare("SELECT avatar_url FROM users WHERE id = ?");
+        $stmtCurrent->execute([$user['id']]);
+        $currentUserData = $stmtCurrent->fetch();
+        $avatar_url = $currentUserData['avatar_url'] ?? null;
 
         if (isset($_FILES['avatar']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
             $file = $_FILES['avatar'];
@@ -380,18 +393,13 @@ try {
             }
         }
 
-        if ($avatar_url) {
-            $stmt = $pdo->prepare("UPDATE users SET avatar_url = ?, bio = ? WHERE id = ?");
-            $stmt->execute([$avatar_url, $bio, $user['id']]);
-        } else {
-            $stmt = $pdo->prepare("UPDATE users SET bio = ? WHERE id = ?");
-            $stmt->execute([$bio, $user['id']]);
-        }
+        // Actualizamos siempre tanto la biografía como el avatar (manteniendo el anterior o aplicando el nuevo)
+        $stmt = $pdo->prepare("UPDATE users SET avatar_url = ?, bio = ? WHERE id = ?");
+        $stmt->execute([$avatar_url, $bio, $user['id']]);
 
         echo json_encode(['success' => true, 'avatar_url' => $avatar_url]);
         exit;
     }
-
     // --- 16. OBTENER PERFIL PÚBLICO Y SUS LISTAS ---
     if ($action === 'get_public_profile' && $method === 'GET') {
         $username = trim($_GET['username'] ?? '');

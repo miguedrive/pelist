@@ -28,9 +28,9 @@ function setupEventListeners() {
     const btnPrivadas = document.getElementById('btnTabPrivadas');
     const searchListsInput = document.getElementById('searchListsInput');
 
-    if (btnPublicas) btnPublicas.addEventListener('click', () => { setTab('public'); applyFiltersAndRender(); });
-    if (btnPopulares) btnPopulares.addEventListener('click', () => { setTab('popular'); applyFiltersAndRender(); });
-    if (btnPrivadas) btnPrivadas.addEventListener('click', () => { setTab('private'); applyFiltersAndRender(); });
+    if (btnPublicas) btnPublicas.addEventListener('click', () => { showPublicLists(); });
+    if (btnPopulares) btnPopulares.addEventListener('click', () => { showPopularLists(); });
+    if (btnPrivadas) btnPrivadas.addEventListener('click', () => { showPrivateLists(); });
     if (searchListsInput) searchListsInput.addEventListener('input', () => applyFiltersAndRender());
 }
 
@@ -105,26 +105,20 @@ function setTab(tab) {
 // ==========================================
 // DASHBOARD Y CARGA DE LISTAS
 // ==========================================
-// Aseguramos que la variable global exista desde el principio
 window.globalCommunityLists = [];
 
 async function loadDashboard() {
     try {
-        // 0. MOSTRAR SKELETONS MIENTRAS SE ESPERA LA RESPUESTA
-        renderSkeletons(8); // Dibuja 8 tarjetas fantasma inicialmente
+        renderSkeletons(8);
         
-        // Llama a tu backend (asegúrate de que MI_API_URL esté definida)
         const res = await fetch(`${MI_API_URL}?action=get_lists`);
         const data = await res.json();
 
-        // 1. CRÍTICO: Guardar la data en la variable global
-        // Verificamos si data es un array, o si viene dentro de un objeto (ej. data.lists)
         window.globalCommunityLists = Array.isArray(data) ? data : (data.lists || []);
+        allLists = window.globalCommunityLists;
 
-        // 2. Renderizar todas las listas inicialmente (Esto reemplazará los esqueletos)
-        renderLists(window.globalCommunityLists);
+        applyFiltersAndRender();
 
-        // 3. Asegurar que el botón "Todos" empiece seleccionado
         const buttons = document.querySelectorAll('.tag-filter-btn');
         buttons.forEach(btn => {
             if (btn.innerText.trim().toUpperCase() === 'TODOS') {
@@ -136,25 +130,21 @@ async function loadDashboard() {
 
     } catch (error) {
         console.error("Error al cargar el dashboard:", error);
-        
-        // Limpiar los esqueletos y mostrar un mensaje amigable si falla la conexión
         const container = document.getElementById('listsContainer');
         if (container) {
             container.innerHTML = '<p class="text-red-500 text-sm col-span-full py-8 text-center w-full">Ocurrió un error al cargar las colecciones. Intenta recargar la página.</p>';
         }
     }
 }
+
 // ==========================================
 // FILTRAR LISTAS POR GÉNERO / ETIQUETA
 // ==========================================
 function filterByTag(tag) {
-    // Si no hay datos cargados en memoria, abortar para no dar error
-    if (!window.globalCommunityLists || window.globalCommunityLists.length === 0) {
-        console.warn("No hay colecciones cargadas en la memoria global todavía.");
-        return;
-    }
+    currentSelectedTag = tag;
+    applyFiltersAndRender();
 
-    // 1. Manejo visual de los botones (marcar el activo)
+    // Manejo visual de los botones de etiquetas
     const buttons = document.querySelectorAll('.tag-filter-btn');
     buttons.forEach(btn => {
         if (btn.innerText.trim().toUpperCase() === tag.toUpperCase()) {
@@ -163,43 +153,6 @@ function filterByTag(tag) {
             btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer";
         }
     });
-
-    // 2. Si el botón es 'Todos', mostrar todo el array original
-    if (tag.toUpperCase() === 'TODOS' || tag.toUpperCase() === 'ALL') {
-        renderLists(window.globalCommunityLists);
-        return;
-    }
-
-    // 3. Función normalizadora: quita tildes, espacios extra y pasa a minúsculas
-    // Ej: "Acción" -> "accion"
-    const normalizeText = (str) => {
-        if (!str) return "";
-        return str.toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-    };
-
-    const targetTag = normalizeText(tag);
-
-    // 4. Filtrar el array en memoria
-    const filteredLists = window.globalCommunityLists.filter(lista => {
-        // Si la lista no tiene la propiedad tags, se omite
-        if (!lista.tags) return false;
-
-        // Caso A: Si los tags en tu BD son un array (ej. ["Terror", "Sci-Fi"])
-        if (Array.isArray(lista.tags)) {
-            return lista.tags.some(t => normalizeText(t) === targetTag || normalizeText(t).includes(targetTag));
-        }
-
-        // Caso B: Si los tags en tu BD son un string (ej. "Terror, Sci-Fi")
-        if (typeof lista.tags === 'string') {
-            const listTagsArray = lista.tags.split(',').map(t => normalizeText(t));
-            return listTagsArray.some(t => t === targetTag || t.includes(targetTag));
-        }
-
-        return false;
-    });
-
-    // 5. Renderizar el resultado del filtro
-    renderLists(filteredLists);
 }
 
 function applyFiltersAndRender() {
@@ -207,7 +160,7 @@ function applyFiltersAndRender() {
     const query = searchListsInput ? searchListsInput.value.toLowerCase() : '';
     const currentUsername = localStorage.getItem('pelist_user');
     
-    let listasFiltradas = allLists.filter(lista => {
+    let listasFiltradas = (window.globalCommunityLists || allLists).filter(lista => {
         let pasaFiltroPestana = false;
         if (currentTab === 'public' || currentTab === 'popular') {
             pasaFiltroPestana = (lista.is_private == 0 || lista.is_private === false);
@@ -216,7 +169,21 @@ function applyFiltersAndRender() {
         }
 
         let pasaFiltroTexto = (lista.title || '').toLowerCase().includes(query);
-        let pasaFiltroTag = (currentSelectedTag === 'Todos' || lista.tags === currentSelectedTag);
+        
+        let pasaFiltroTag = true;
+        if (currentSelectedTag && currentSelectedTag !== 'Todos' && currentSelectedTag !== 'ALL') {
+            const normalizeText = (str) => str ? str.toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() : "";
+            const targetTag = normalizeText(currentSelectedTag);
+            
+            if (Array.isArray(lista.tags)) {
+                pasaFiltroTag = lista.tags.some(t => normalizeText(t) === targetTag || normalizeText(t).includes(targetTag));
+            } else if (typeof lista.tags === 'string') {
+                const listTagsArray = lista.tags.split(',').map(t => normalizeText(t));
+                pasaFiltroTag = listTagsArray.some(t => t === targetTag || t.includes(targetTag));
+            } else {
+                pasaFiltroTag = false;
+            }
+        }
 
         return pasaFiltroPestana && pasaFiltroTexto && pasaFiltroTag;
     });
@@ -227,8 +194,9 @@ function applyFiltersAndRender() {
 
     renderLists(listasFiltradas);
 }
+
 // ==========================================
-// RENDERIZAR LAS TARJETAS EN EL DASHBOARD (CON PÓSTERS REALES DESDE TMDB)
+// RENDERIZAR LAS TARJETAS EN EL DASHBOARD
 // ==========================================
 function renderLists(lists) {
     const container = document.getElementById('listsContainer');
@@ -242,7 +210,7 @@ function renderLists(lists) {
     }
 
     lists.forEach(lista => {
-        const displayTag = lista.tags ? lista.tags.trim() : 'General';
+        const displayTag = lista.tags ? (Array.isArray(lista.tags) ? lista.tags.join(', ') : lista.tags.trim()) : 'General';
         const listId = lista.id;
         const title = lista.title || 'Lista sin título';
         const author = lista.username || lista.author || 'Anónimo';
@@ -263,18 +231,15 @@ function renderLists(lists) {
             previewsHTML = `<div class="flex gap-2 mt-4 overflow-hidden items-center pointer-events-none">`;
             
             previewItems.forEach((item, index) => {
-                // Si la BD ya trae el póster de alguna forma, lo usamos, sino generamos un ID único para buscarlo asíncronamente
                 let posterUrl = '';
                 const path = item.poster_path || item.poster || item.image; 
                 
                 if (path) {
                     posterUrl = path.includes('http') ? path : `https://image.tmdb.org/t/p/w200${path.startsWith('/') ? '' : '/'}${path}`;
                 } else if (item.tmdb_id) {
-                    // ID único para actualizar la imagen de forma asíncrona abajo
                     const imgId = `preview-img-${listId}-${index}`;
                     const mediaType = item.media_type || 'movie';
                     
-                    // Llamamos a TMDB en segundo plano para traer el póster real
                     fetch(`https://api.themoviedb.org/3/${mediaType}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`)
                         .then(res => res.json())
                         .then(data => {
@@ -283,9 +248,8 @@ function renderLists(lists) {
                                 if (el) el.src = `https://image.tmdb.org/t/p/w200${data.poster_path}`;
                             }
                         })
-                        .catch(err => {}); // Silenciar error si falla una petición puntual
+                        .catch(err => {});
 
-                    // Imagen temporal transparente mientras carga la API
                     posterUrl = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='300' style='background:%231a1a1a'%3E%3C/svg%3E";
                     
                     previewsHTML += `
@@ -329,7 +293,7 @@ function renderLists(lists) {
                         🔗 Compartir
                     </span>
                     <span onclick="toggleLike(${listId}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer flex items-center gap-1">
-                        ${isLiked} <span id="likes-count-${listId}">${likesCount}</span>
+                        ${isLiked} <span id="likes-count-${listId}">${Number.isInteger(likesCount) ? likesCount : (lista.likes_count || 0)}</span>
                     </span>
                 </div>
             </div>
@@ -346,22 +310,30 @@ function renderLists(lists) {
         container.appendChild(card);
     });
 }
-async function loadMiniPoster(tmdbId, mediaType, imgElementId) {
-    try {
-        const res = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
-        const data = await res.json();
-        const imgEl = document.getElementById(imgElementId);
-        if (imgEl && data.poster_path) {
-            imgEl.src = `https://image.tmdb.org/t/p/w200${data.poster_path}`;
-            imgEl.classList.remove('hidden');
-        }
-    } catch (e) {
-        // Silenciar error
-    }
+
+// ==========================================
+// PESTAÑAS PRINCIPALES CORREGIDAS (CON RESETEO DE ETIQUETAS)
+// ==========================================
+function showPublicLists() {
+    setTab('public');
+    currentSelectedTag = 'Todos'; // Resetea el filtro de género para evitar pantallas vacías
+    applyFiltersAndRender();
+}
+
+function showPopularLists() {
+    setTab('popular');
+    currentSelectedTag = 'Todos'; // Resetea el filtro de género
+    applyFiltersAndRender();
+}
+
+function showPrivateLists() {
+    setTab('private');
+    currentSelectedTag = 'Todos'; // Resetea el filtro de género
+    applyFiltersAndRender();
 }
 
 // ==========================================
-// ABRIR VISTA DE DETALLE DE LISTA (NATURAL Y LIMPIA)
+// ABRIR VISTA DE DETALLE DE LISTA
 // ==========================================
 async function openList(listId, title, username) {
     currentActiveListId = listId;
@@ -372,18 +344,15 @@ async function openList(listId, title, username) {
     const listView = document.getElementById('listView');
     const publicProfileView = document.getElementById('publicProfileView');
 
-    // Ocultar dashboard y perfil, mostrar exclusivamente la vista de la lista
     if (dashboardView) dashboardView.classList.add('hidden');
     if (publicProfileView) publicProfileView.classList.add('hidden');
     if (listView) listView.classList.remove('hidden');
 
-    // Limpiar el contenedor de lista activa por si quedó basura del intento anterior
     const activeListContainer = document.getElementById('profileActiveListContainer');
     if (activeListContainer) activeListContainer.remove();
 
     const titleEl = document.getElementById('currentListTitle');
     if (titleEl) {
-        // Título limpio y debajo el "Creado por @usuario" interactivo
         titleEl.innerHTML = `
             ${title}
             <div class="text-sm font-normal text-gray-400 mt-2">
@@ -397,7 +366,6 @@ async function openList(listId, title, username) {
     const btnAgregarContenido = document.getElementById('btnAgregarContenido');
     const btnInvitar = document.getElementById('btnInvitar');
 
-    // Permisos de dueño de lista
     if (currentUsername && currentUsername === username) {
         if (btnEliminar) btnEliminar.classList.remove('hidden');
         if (btnAgregarContenido) btnAgregarContenido.classList.remove('hidden');
@@ -408,86 +376,13 @@ async function openList(listId, title, username) {
         if (btnInvitar) btnInvitar.classList.add('hidden');
     }
 
-    // Botón de retorno natural al inicio
     const backButton = document.querySelector('#listView a');
     if (backButton) {
         backButton.innerHTML = `&larr; Volver al Inicio`;
-        backButton.onclick = null; // Resetea eventos extra
+        backButton.onclick = null;
     }
 
     await loadListItems(listId);
-}
-
-// Función para cerrar la lista activa y volver a ver las colecciones generales del perfil
-function closeProfileActiveList() {
-    const activeListContainer = document.getElementById('profileActiveListContainer');
-    if (activeListContainer) {
-        activeListContainer.classList.add('hidden');
-        activeListContainer.innerHTML = '';
-    }
-    currentActiveListId = null;
-}
-
-// Versión adaptada de carga de items para el perfil
-async function loadListItemsIntoProfile(listId) {
-    const container = document.getElementById('profileMoviesContainer');
-    if (!container) return;
-
-    try {
-        const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${listId}`);
-        const items = await res.json();
-
-        if (!Array.isArray(items) || items.length === 0) {
-            container.innerHTML = '<div class="col-span-full py-10 text-center border border-dashed border-white/10 rounded-2xl"><p class="text-gray-400 text-xs">Esta colección está vacía.</p></div>';
-            return;
-        }
-
-        const promesasTMDB = items.map(async item => {
-            try {
-                const r = await fetch(`https://api.themoviedb.org/3/${item.media_type}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`);
-                return await r.json();
-            } catch (err) {
-                return null;
-            }
-        });
-
-        const detallesTMDB = await Promise.all(promesasTMDB);
-
-        let totalMinutos = 0;
-        detallesTMDB.forEach(info => {
-            if (info && info.runtime) totalMinutos += info.runtime;
-        });
-
-        const statsElement = document.getElementById('profileListStatsText');
-        if (statsElement && totalMinutos > 0) {
-            const horas = Math.floor(totalMinutos / 60);
-            const minutos = totalMinutos % 60;
-            statsElement.innerText = `⏱️ Tiempo estimado de maratón: ${horas}h ${minutos}m`;
-        }
-
-        container.innerHTML = detallesTMDB.map((info, idx) => {
-            if (!info || info.success === false) return '';
-            const title = info.title || info.name;
-            const poster = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
-            const year = (info.release_date || info.first_air_date || '').split('-')[0];
-            const mediaType = items[idx].media_type;
-            const tmdbId = items[idx].tmdb_id;
-
-            return `
-                <div onclick="openTitleDetails(${tmdbId}, '${mediaType}', event)" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border border-white/10 hover:border-brand transition-all cursor-pointer">
-                    <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
-                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
-                        <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full w-fit mb-1">${mediaType}</span>
-                        <h4 class="text-white font-bold text-xs truncate">${title}</h4>
-                        <span class="text-[10px] text-gray-400">${year}</span>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-    } catch (e) {
-        console.error("Error cargando items en perfil", e);
-    }
 }
 
 function reloadCurrentList() {
@@ -556,7 +451,6 @@ async function loadListItems(listId) {
             let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
             const isWatched = items[idx].watched == 1 || items[idx].watched === true || watchedMap[tmdbId] === true;
 
-            // AQUí AGREGAMOS EL ONCLICK PARA QUE ABRA EL MODAL DE RESEÑA Y DETALLE AL HACER CLIC EN LA TARJETA
            return `
                 <div onclick="openTitleDetails(${tmdbId}, '${mediaType}', event)" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border ${isWatched ? 'border-green-500/50' : 'border-white/10'} hover:border-brand transition-all cursor-pointer">
                     <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
@@ -597,12 +491,10 @@ async function openPublicProfile(username, event) {
     const listView = document.getElementById('listView');
     const publicProfileView = document.getElementById('publicProfileView');
 
-    // Ocultar vistas principales y mostrar la del perfil
     if (dashboardView) dashboardView.classList.add('hidden');
     if (listView) listView.classList.add('hidden');
     if (publicProfileView) publicProfileView.classList.remove('hidden');
 
-    // Forzar que el contenedor principal del perfil sea visible y tenga display block/flex si es necesario
     publicProfileView.style.display = 'block';
 
     const nameEl = document.getElementById('publicUserName');
@@ -661,78 +553,42 @@ async function openPublicProfile(username, event) {
             if (statItemsEl) statItemsEl.innerText = totalItemsCount;
 
             container.innerHTML = userLists.map(lista => `
-    <div onclick="openProfileListInline(${lista.id}, '${lista.title.replace(/'/g, "\\'")}')" class="bg-surface border border-white/10 rounded-2xl p-6 shadow-xl hover:border-brand transition-all cursor-pointer flex flex-col justify-between group">
-        <div>
-            <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] bg-brand text-white font-bold uppercase px-2.5 py-1 rounded-full">${lista.tags || 'General'}</span>
-            </div>
-            <h4 class="text-white font-bold text-lg mb-2 group-hover:text-brand transition-colors">${lista.title}</h4>
-            <p class="text-gray-400 text-xs line-clamp-2 leading-relaxed">${lista.description || 'Sin descripción.'}</p>
-        </div>
-        <div class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-400">
-            <span>Ver contenido &rarr;</span>
-        </div>
-    </div>
-`).join('');
+                <div onclick="openProfileListInline(${lista.id}, '${lista.title.replace(/'/g, "\\'")}')" class="bg-surface border border-white/10 rounded-2xl p-6 shadow-xl hover:border-brand transition-all cursor-pointer flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-[10px] bg-brand text-white font-bold uppercase px-2.5 py-1 rounded-full">${lista.tags || 'General'}</span>
+                        </div>
+                        <h4 class="text-white font-bold text-lg mb-2 group-hover:text-brand transition-colors">${lista.title}</h4>
+                        <p class="text-gray-400 text-xs line-clamp-2 leading-relaxed">${lista.description || 'Sin descripción.'}</p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-400">
+                        <span>Ver contenido &rarr;</span>
+                    </div>
+                </div>
+            `).join('');
         }
     } catch (e) {
         console.error("Error cargando perfil público", e);
     }
 }
 
-// 2. Función para actualizar la barra superior con el nombre de usuario real
 function updateNavUserUI() {
     const currentUsername = localStorage.getItem('pelist_user');
     const nameDisplay = document.getElementById('navUsernameDisplay');
     const avatarDisplay = document.getElementById('navUserAvatar');
 
     if (currentUsername) {
-        // Si hay sesión activa, muestra el nombre y el avatar guardado
         if (nameDisplay) nameDisplay.innerText = currentUsername;
-        
         const savedAvatar = localStorage.getItem(`pelist_avatar_${currentUsername}`);
         if (avatarDisplay && savedAvatar) {
             avatarDisplay.src = savedAvatar;
         }
     } else {
-        // Si NO hay sesión, muestra un texto claro para invitar al login
         if (nameDisplay) nameDisplay.innerText = 'Iniciar Sesión';
         if (avatarDisplay) {
-            // Imagen genérica por defecto o icono de invitado
             avatarDisplay.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
         }
     }
-}
-
-function renderPublicUserLists(lists) {
-    const container = document.getElementById('publicUserListsContainer');
-    if (!container) return;
-
-    if (lists.length === 0) {
-        container.innerHTML = '<p class="text-gray-500 text-sm col-span-full italic">Este usuario no tiene colecciones públicas.</p>';
-        return;
-    }
-
-    container.innerHTML = lists.map(lista => {
-        const tagBadge = lista.tags ? `<span class="text-[10px] bg-brand/10 text-brand border border-brand/20 px-2 py-0.5 rounded-full font-bold">${lista.tags}</span>` : '';
-        const titleEscaped = (lista.title || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-        const username = lista.username;
-
-        return `
-            <div onclick="openList(${lista.id}, '${titleEscaped}', '${username}')" class="bg-surface border border-white/10 rounded-2xl p-6 hover:border-brand/50 transition-all duration-300 shadow-xl cursor-pointer group flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between gap-2 mb-3">
-                        <div class="flex items-center gap-2">${tagBadge}</div>
-                        <span class="text-xs font-semibold text-gray-400">❤️ ${lista.likes_count || 0}</span>
-                    </div>
-                    <h3 class="text-xl font-bold text-white group-hover:text-brand transition-colors mb-1">${lista.title}</h3>
-                </div>
-                <div class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-500">
-                    <span>Ver colección &rarr;</span>
-                </div>
-            </div>
-        `;
-    }).join('');
 }
 
 // ==========================================
@@ -909,7 +765,6 @@ function openAddContentModal() {
         return;
     }
 
-    // Doble validación de seguridad por si intentan forzarlo
     const currentUsername = localStorage.getItem('pelist_user');
     if (currentUsername !== activeListUsername) {
         alert('No tienes permisos para editar esta lista.');
@@ -1108,9 +963,6 @@ function checkUrlInviteParam() {
 // ==========================================
 // LIKES Y RECOMENDACIONES
 // ==========================================
-// ==========================================
-// DAR O QUITAR LIKE A UNA LISTA
-// ==========================================
 async function toggleLike(listId, event) {
     if (event) event.stopPropagation();
 
@@ -1121,7 +973,6 @@ async function toggleLike(listId, event) {
     }
 
     try {
-        // Petición al backend para alternar el like
         const res = await fetch(`${MI_API_URL}?action=toggle_like`, {
             method: 'POST',
             headers: {
@@ -1134,7 +985,6 @@ async function toggleLike(listId, event) {
         const data = await res.json();
 
         if (res.ok && data.success !== false) {
-            // Actualizar en el array global para mantener la consistencia
             if (typeof globalCommunityLists !== 'undefined' && Array.isArray(globalCommunityLists)) {
                 const targetList = globalCommunityLists.find(l => l.id == listId);
                 if (targetList) {
@@ -1143,13 +993,11 @@ async function toggleLike(listId, event) {
                 }
             }
 
-            // Actualizar visualmente el botón en el DOM al instante
             const countSpan = document.getElementById(`likes-count-${listId}`);
             const containerSpan = countSpan ? countSpan.closest('span') : null;
 
             if (countSpan) countSpan.innerText = data.likes_count;
             if (containerSpan) {
-                // Reemplazar el icono del corazón según el estado
                 const textContent = containerSpan.innerHTML;
                 if (data.user_liked) {
                     containerSpan.innerHTML = textContent.replace('🤍', '❤️').replace('❤️', '❤️');
@@ -1165,133 +1013,6 @@ async function toggleLike(listId, event) {
         }
     } catch (e) {
         console.error("Error de red al dar like", e);
-    }
-}
-
-async function loadPersonalizedRecommendations() {
-    const section = document.getElementById('recommendationsSection');
-    const container = document.getElementById('recommendationsContainer');
-    const token = localStorage.getItem('pelist_token');
-
-    if (!token || !section || !container) {
-        if(section) section.classList.add('hidden');
-        return;
-    }
-
-    try {
-        const resLists = await fetch(`${MI_API_URL}?action=get_lists`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const lists = await resLists.json();
-        if (!Array.isArray(lists)) return;
-
-        const currentUsername = localStorage.getItem('pelist_user');
-        const userLists = lists.filter(l => l.username === currentUsername);
-        
-        if (userLists.length === 0) {
-            section.classList.add('hidden');
-            return;
-        }
-
-        let userMovieIds = new Set();
-        let sampleTmdbId = null;
-        let sampleMediaType = 'movie';
-
-        for (const l of userLists) {
-            const resItems = await fetch(`${MI_API_URL}?action=get_items&list_id=${l.id}`);
-            const items = await resItems.json();
-            if (Array.isArray(items)) {
-                items.forEach(i => {
-                    userMovieIds.add(`${i.media_type}_${i.tmdb_id}`);
-                    if (!sampleTmdbId) {
-                        sampleTmdbId = i.tmdb_id;
-                        sampleMediaType = i.media_type;
-                    }
-                });
-            }
-        }
-
-        if (!sampleTmdbId) {
-            section.classList.add('hidden');
-            return;
-        }
-
-        const resTmdb = await fetch(`https://api.themoviedb.org/3/${sampleMediaType}/${sampleTmdbId}/recommendations?api_key=${TMDB_API_KEY}&language=es-ES&page=1`);
-        const dataTmdb = await resTmdb.json();
-
-        if (!dataTmdb.results || dataTmdb.results.length === 0) {
-            section.classList.add('hidden');
-            return;
-        }
-
-        const recomendaciones = dataTmdb.results
-            .filter(item => !userMovieIds.has(`${sampleMediaType}_${item.id}`))
-            .slice(0, 6);
-
-        if (recomendaciones.length === 0) {
-            section.classList.add('hidden');
-            return;
-        }
-
-        section.classList.remove('hidden');
-        container.innerHTML = recomendaciones.map(item => {
-            const title = item.title || item.name;
-            const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
-            const mediaType = item.name ? 'tv' : 'movie';
-            const titleEscaped = (title || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-
-            // Al hacer clic, si estás en el inicio, te pedirá elegir entre tus listas o abrir una tuya
-            return `
-                <div onclick="promptAddRecommended(${item.id}, '${mediaType}', '${titleEscaped}')" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface transition-all cursor-pointer border border-white/10 hover:border-brand">
-                    <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
-                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
-                        <span class="text-white text-xs font-bold truncate">${title}</span>
-                        <span class="text-[10px] text-brand font-semibold mt-1">+ Agregar a una lista</span>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-    } catch (e) {
-        console.warn("No se pudieron cargar recomendaciones", e);
-    }
-}
-
-// Función auxiliar para seleccionar a qué lista tuya agregar la recomendación
-async function promptAddRecommended(tmdbId, mediaType, title) {
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión.');
-        return;
-    }
-
-    try {
-        const resLists = await fetch(`${MI_API_URL}?action=get_lists`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const lists = await resLists.json();
-        const currentUsername = localStorage.getItem('pelist_user');
-        const myLists = lists.filter(l => l.username === currentUsername);
-
-        if (myLists.length === 0) {
-            alert('No tienes listas creadas para agregar contenido.');
-            return;
-        }
-
-        let listaNombres = myLists.map((l, index) => `${index + 1}. ${l.title}`).join('\n');
-        let seleccion = prompt(`¿A qué lista deseas agregar "${title}"?\n\nEscribe el número de tu lista:\n${listaNombres}`);
-        
-        if (!seleccion) return;
-        let indexSeleccionado = parseInt(seleccion) - 1;
-
-        if (myLists[indexSeleccionado]) {
-            const targetListId = myLists[indexSeleccionado].id;
-            addMovieDirectly(targetListId, tmdbId, mediaType);
-        } else {
-            alert('Selección inválida.');
-        }
-    } catch (e) {
-        console.error(e);
     }
 }
 
@@ -1321,6 +1042,7 @@ async function deleteCurrentList() {
         alert('Error de conexión.');
     }
 }
+
 // ==========================================
 // CARRUSEL DE TENDENCIAS EN HERO
 // ==========================================
@@ -1348,14 +1070,24 @@ function updateHeroCard() {
     const title = item.title || item.name || 'Sin título';
     const overview = item.overview || 'Sin sinopsis disponible.';
     const rating = item.vote_average ? item.vote_average.toFixed(1) : '0.0';
-    const backdrop = `https://image.tmdb.org/t/p/w780${item.backdrop_path}`;
+    const backdrop = item.backdrop_path ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}` : '';
     const mediaType = item.media_type === 'tv' ? 'Serie' : 'Película';
 
     document.getElementById('heroTitle').innerText = title;
     document.getElementById('heroOverview').innerText = overview;
     document.getElementById('heroRating').innerText = `★ ${rating}`;
-    document.getElementById('heroBackdrop').src = backdrop;
+    if (backdrop) document.getElementById('heroBackdrop').src = backdrop;
     document.getElementById('heroMediaType').innerText = mediaType;
+
+    const heroCard = document.getElementById('heroTrendingCard');
+    if (heroCard) {
+        heroCard.classList.add('cursor-pointer');
+        heroCard.onclick = (e) => {
+            if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+            const rawMediaType = item.media_type || (item.title ? 'movie' : 'tv');
+            openTitleDetails(item.id, rawMediaType, e);
+        };
+    }
 }
 
 function nextTrending(event) {
@@ -1371,6 +1103,7 @@ function prevTrending(event) {
     currentTrendingIndex = (currentTrendingIndex - 1 + trendingItems.length) % trendingItems.length;
     updateHeroCard();
 }
+
 // ==========================================
 // BUSCADOR GLOBAL DE TMDB
 // ==========================================
@@ -1431,48 +1164,17 @@ if (tmdbGlobalInput && tmdbGlobalResults) {
         }, 350);
     });
 
-    // Ocultar resultados al hacer clic fuera
     document.addEventListener('click', (e) => {
         if (!tmdbGlobalInput.contains(e.target) && !tmdbGlobalResults.contains(e.target)) {
             tmdbGlobalResults.classList.add('hidden');
         }
     });
 }
+
 // ==========================================
 // MODAL DE DETALLE Y SELECCIÓN DE LISTA
 // ==========================================
 let selectedMediaForAdd = null;
-
-async function promptAddRecommended(tmdbId, mediaType, title) {
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión.');
-        openAuthModal();
-        return;
-    }
-
-    try {
-        // Obtenemos los detalles de TMDB para mostrar la reseña y puntuación
-        const resTmdb = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
-        const info = await resTmdb.json();
-
-        selectedMediaForAdd = { tmdbId, mediaType, title };
-
-        document.getElementById('detailModalTitle').innerText = info.title || info.name || title;
-        document.getElementById('detailModalOverview').innerText = info.overview || 'Sinopsis no disponible.';
-        document.getElementById('detailModalRating').innerText = `★ ${info.vote_average ? info.vote_average.toFixed(1) : '0.0'}`;
-        document.getElementById('detailModalYear').innerText = (info.release_date || info.first_air_date || '').split('-')[0];
-        document.getElementById('detailModalMediaType').innerText = mediaType === 'tv' ? 'Serie' : 'Película';
-        document.getElementById('detailModalPoster').src = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
-
-        // Cargamos las listas del usuario dentro del modal
-        await loadUserListsIntoModal(token);
-
-        document.getElementById('mediaDetailModal').classList.remove('hidden');
-    } catch (e) {
-        console.error("Error abriendo detalle", e);
-    }
-}
 
 async function loadUserListsIntoModal(token) {
     const container = document.getElementById('detailModalListsContainer');
@@ -1517,14 +1219,9 @@ function createListFromModal() {
     closeMediaDetailModal();
     openCreateListModal();
 }
+
 // ==========================================
-// MARCAR COMO VISTO / TILDAR PELÍCULA O SERIE
-// ==========================================
-// ==========================================
-// MARCAR COMO VISTO (LOCAL Y AL INSTANTE)
-// ==========================================
-// ==========================================
-// MARCAR COMO VISTO AL INSTANTE (SIN RECARGA VISUAL)
+// MARCAR COMO VISTO
 // ==========================================
 function toggleWatched(listId, tmdbId, event) {
     if (event) event.stopPropagation();
@@ -1532,19 +1229,16 @@ function toggleWatched(listId, tmdbId, event) {
     const storageKey = `pelist_watched_${listId}`;
     let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
     
-    // Invertir estado
     const newState = !watchedMap[tmdbId];
     watchedMap[tmdbId] = newState;
     localStorage.setItem(storageKey, JSON.stringify(watchedMap));
     
-    // Buscar la tarjeta actual en el DOM para actualizar sus clases visuales al instante
     const card = event.currentTarget.closest('.group');
     if (card) {
         const btn = event.currentTarget;
         const yearSpan = card.querySelector('span.text-xs.text-gray-400');
         
         if (newState) {
-            // Activar estado visto
             card.classList.remove('border-white/10');
             card.classList.add('border-green-500/50');
             
@@ -1555,7 +1249,6 @@ function toggleWatched(listId, tmdbId, event) {
                 yearSpan.innerHTML += ' <span class="text-green-400 font-semibold">• Visto</span>';
             }
         } else {
-            // Desactivar estado visto
             card.classList.remove('border-green-500/50');
             card.classList.add('border-white/10');
             
@@ -1565,16 +1258,12 @@ function toggleWatched(listId, tmdbId, event) {
             if (yearSpan) {
                 yearSpan.innerHTML = yearSpan.innerHTML.replace(' <span class="text-green-400 font-semibold">• Visto</span>', '');
             }
-            
-            // Actualizar barra de progreso al vuelo
-    const totalCards = document.querySelectorAll('#moviesContainer > div').length;
-    updateListProgress(listId, totalCards);
         }
+        const totalCards = document.querySelectorAll('#moviesContainer > div').length;
+        updateListProgress(listId, totalCards);
     }
 }
-// ==========================================
-// CALCULAR Y ACTUALIZAR PROGRESO DE VISTA
-// ==========================================
+
 function updateListProgress(listId, totalItems) {
     const container = document.getElementById('listProgressBarContainer');
     const fill = document.getElementById('listProgressBarFill');
@@ -1587,15 +1276,9 @@ function updateListProgress(listId, totalItems) {
         return;
     }
 
-    const storageKey = `pelist_watched_${listId}`;
-    let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
-
-    // Contar cuántos elementos de esta lista específica están marcados como vistos
     let watchedCount = 0;
-    // Recorremos las tarjetas actuales en el DOM o el mapa local
     const cards = document.querySelectorAll('#moviesContainer > div');
     
-    // Si tenemos elementos en pantalla, contamos cuántos tienen el borde verde de visto
     cards.forEach(card => {
         if (card.classList.contains('border-green-500/50')) {
             watchedCount++;
@@ -1608,6 +1291,7 @@ function updateListProgress(listId, totalItems) {
     text.innerText = `${percentage}% visto (${watchedCount}/${totalItems})`;
     container.classList.remove('hidden');
 }
+
 function openEditProfileModal() {
     const currentUsername = localStorage.getItem('pelist_user');
     if (!currentUsername) return;
@@ -1615,7 +1299,6 @@ function openEditProfileModal() {
     const savedBio = localStorage.getItem(`pelist_bio_${currentUsername}`) || '';
     document.getElementById('editBioInput').value = savedBio;
     
-    // Limpiar input de archivo al abrir
     const fileInput = document.getElementById('editAvatarFile');
     if (fileInput) fileInput.value = '';
 
@@ -1645,7 +1328,6 @@ function saveUserProfile() {
             alert('¡Perfil e imagen actualizados con éxito!');
             closeEditProfileModal();
             
-            // Si estás actualmente en tu propio perfil público, recárgalo para ver el cambio
             if (typeof openPublicProfile === 'function') {
                 const nameEl = document.getElementById('publicUserName');
                 if (nameEl && nameEl.innerText === currentUsername) {
@@ -1660,70 +1342,23 @@ function saveUserProfile() {
         closeEditProfileModal();
     }
 }
-function showPopularLists() {
-    // Cambiar estilos activos de pestañas
-    document.getElementById('btnTabPopulares').className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand";
-    document.getElementById('btnTabPublicas').className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30";
-    
-    // Ordenar de mayor a menor según los likes
-    const sortedLists = [...globalCommunityLists].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
-    renderLists(sortedLists);
-}
 
-function showPublicLists() {
-    document.getElementById('btnTabPublicas').className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-brand text-white shadow-lg cursor-pointer border border-brand";
-    document.getElementById('btnTabPopulares').className = "px-5 py-2 rounded-full text-sm font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer hover:border-white/30";
-    
-    renderLists(globalCommunityLists);
-}
 function openUserOwnProfile() {
     const currentUsername = localStorage.getItem('pelist_user');
     if (!currentUsername) {
-        // Abrir el modal de inicio de sesión de tu aplicación
         const loginModal = document.getElementById('authModal') || document.getElementById('loginModal');
         if (loginModal) {
             loginModal.classList.remove('hidden');
-        } else {
-            // Si tu app usa otra función para abrir el modal, ponla aquí
-            console.log("No se encontró el modal de auth");
         }
         return;
     }
     openPublicProfile(currentUsername);
 }
-// ==========================================
-// ACTUALIZAR ESTADO DE LA BARRA SUPERIOR
-// ==========================================
-function updateNavUserUI() {
-    const currentUsername = localStorage.getItem('pelist_user');
-    const nameDisplay = document.getElementById('navUsernameDisplay');
-    const avatarDisplay = document.getElementById('navUserAvatar');
 
-    if (currentUsername) {
-        // Si hay sesión activa
-        if (nameDisplay) nameDisplay.innerText = currentUsername;
-        
-        const savedAvatar = localStorage.getItem(`pelist_avatar_${currentUsername}`);
-        if (avatarDisplay && savedAvatar) {
-            avatarDisplay.src = savedAvatar;
-        }
-    } else {
-        // Si NO hay sesión activa
-        if (nameDisplay) nameDisplay.innerText = 'Iniciar Sesión';
-        if (avatarDisplay) {
-            avatarDisplay.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
-        }
-    }
-}
-document.addEventListener('DOMContentLoaded', () => {
-    updateNavUserUI();
-});
-updateNavUserUI();
 // ==========================================
-// SISTEMA DE NOTIFICACIONES MODERNAS (TOAST)
+// NOTIFICACIONES TOAST
 // ==========================================
 function showToast(message) {
-    // 1. Crear el contenedor principal si no existe (abajo a la derecha)
     let toastContainer = document.getElementById('toast-container');
     if (!toastContainer) {
         toastContainer = document.createElement('div');
@@ -1732,12 +1367,9 @@ function showToast(message) {
         document.body.appendChild(toastContainer);
     }
 
-    // 2. Crear el elemento de la notificación
     const toast = document.createElement('div');
-    // Estilos Tailwind: fondo oscuro, borde sutil, sombra y transiciones fluidas
     toast.className = 'flex items-center gap-3 bg-[#121212] border border-white/10 text-white px-4 py-3 rounded-2xl shadow-2xl transform transition-all duration-300 translate-y-10 opacity-0 pointer-events-auto';
 
-    // 3. Insertar el icono de Tilde Verde y el mensaje
     toast.innerHTML = `
         <div class="bg-green-500/20 text-green-400 p-1.5 rounded-full flex-shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -1749,49 +1381,38 @@ function showToast(message) {
 
     toastContainer.appendChild(toast);
 
-    // 4. Animar la entrada (pequeño delay para que el navegador procese el CSS)
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
             toast.classList.remove('translate-y-10', 'opacity-0');
         });
     });
 
-    // 5. Animar la salida y eliminar del DOM después de 3 segundos
     setTimeout(() => {
         toast.classList.add('translate-y-10', 'opacity-0');
         setTimeout(() => {
             toast.remove();
-        }, 300); // Espera a que termine la animación de salida
+        }, 300);
     }, 3000);
 }
-// ==========================================
-// MOSTRAR SKELETON LOADERS (CARGA FANTASMA)
-// ==========================================
+
 function renderSkeletons(cantidad = 8) {
     const container = document.getElementById('listsContainer');
     if (!container) return;
 
-    // Limpiamos el contenedor
     container.innerHTML = '';
 
-    // Generamos la cantidad de tarjetas fantasma solicitadas
     for (let i = 0; i < cantidad; i++) {
         const skeleton = document.createElement('div');
-        // Usamos la misma estructura base que tu tarjeta original, más 'animate-pulse'
         skeleton.className = "bg-surface border border-white/10 rounded-xl p-4 flex flex-col gap-3 animate-pulse h-[120px]";
         
         skeleton.innerHTML = `
-            <!-- Cabecera fantasma -->
             <div class="flex justify-between items-start">
-                <!-- Simula la etiqueta 'General' -->
                 <div class="w-16 h-6 bg-white/10 rounded-full"></div>
-                <!-- Simula los botones de compartir y like -->
                 <div class="flex gap-3">
                     <div class="w-16 h-4 bg-white/10 rounded"></div>
                     <div class="w-10 h-4 bg-white/10 rounded"></div>
                 </div>
             </div>
-            <!-- Cuerpo fantasma (Título y autor) -->
             <div class="mt-auto flex flex-col gap-2">
                 <div class="w-3/4 h-6 bg-white/10 rounded"></div>
                 <div class="w-1/3 h-4 bg-white/10 rounded"></div>
@@ -1801,6 +1422,7 @@ function renderSkeletons(cantidad = 8) {
         container.appendChild(skeleton);
     }
 }
+
 // ==========================================
 // MODAL DE DETALLE Y RESEÑA DE UN TÍTULO
 // ==========================================
@@ -1810,7 +1432,6 @@ async function openTitleDetails(tmdbId, mediaType, event) {
     const token = localStorage.getItem('pelist_token');
     
     try {
-        const resTmdb = await fetch(`https://image.tmdb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`); // Nota: Mantén tu URL original de TMDB aquí
         const resTmdbReal = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
         const info = await resTmdbReal.json();
 
@@ -1834,7 +1455,6 @@ async function openTitleDetails(tmdbId, mediaType, event) {
                 : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
         }
 
-        // Manejo de la reseña e input de puntuación según el estado de sesión
         const reviewInput = document.getElementById('userPersonalReviewInput');
         const reviewBtn = reviewInput ? reviewInput.nextElementSibling : null;
         
@@ -1884,9 +1504,10 @@ async function openTitleDetails(tmdbId, mediaType, event) {
     } catch (e) {
         console.error("Error al abrir los detalles del título", e);
     }
-    // Cargar reseñas de la comunidad para este tmdbId
-        loadCommunityReviewsForModal(tmdbId);
+    
+    loadCommunityReviewsForModal(tmdbId);
 }
+
 function savePersonalRating() {
     const token = localStorage.getItem('pelist_token');
     if (!token) {
@@ -1909,7 +1530,6 @@ function savePersonalRating() {
     showToast('¡Puntuación guardada con éxito!');
 }
 
-// Función para guardar la reseña personal
 function savePersonalReview() {
     const token = localStorage.getItem('pelist_token');
     if (!token) {
@@ -1931,19 +1551,16 @@ function savePersonalReview() {
 
     showToast('¡Reseña personal guardada con éxito!');
 }
-// Cerrar el modal de detalles al hacer clic fuera de la caja blanca/gris
+
 const mediaDetailModal = document.getElementById('mediaDetailModal');
 if (mediaDetailModal) {
     mediaDetailModal.addEventListener('click', (e) => {
-        // Si el objetivo exacto del clic es el fondo oscuro y no la tarjeta interior
         if (e.target === mediaDetailModal) {
             closeMediaDetailModal();
         }
     });
 }
-// ==========================================
-// CAMBIAR ENTRE PESTAÑAS DEL PERFIL (Listas / Reseñas)
-// ==========================================
+
 function switchProfileTab(tab) {
     const listsTabBtn = document.getElementById('btnProfileListsTab');
     const reviewsTabBtn = document.getElementById('btnProfileReviewsTab');
@@ -1968,7 +1585,6 @@ function switchProfileTab(tab) {
     }
 }
 
-// Cargar las reseñas escritas por el usuario actual en su perfil
 function loadUserReviewsIntoProfile() {
     const container = document.getElementById('publicUserReviewsContainer');
     if (!container) return;
@@ -1983,10 +1599,8 @@ function loadUserReviewsIntoProfile() {
 
     container.innerHTML = '<p class="text-xs text-gray-500 col-span-full py-2 animate-pulse">Cargando reseñas...</p>';
 
-    // Consultamos la info de TMDB para cada película reseñada
     Promise.all(reviewIds.map(async tmdbId => {
         try {
-            // Intentamos como película primero, si falla como serie
             let res = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
             let data = await res.json();
             if (!data.title) {
@@ -2023,11 +1637,8 @@ function loadUserReviewsIntoProfile() {
         `).join('');
     });
 }
-// ==========================================
-// MOSTRAR CONTENIDO DE LISTA DENTRO DEL PERFIL (ABAJO DE TODO)
-// ==========================================
+
 async function openProfileListInline(listId, title) {
-    // Buscamos o creamos el contenedor inferior dentro de la vista de perfil
     let inlineContainer = document.getElementById('profileInlineListWrapper');
     
     if (!inlineContainer) {
@@ -2035,7 +1646,6 @@ async function openProfileListInline(listId, title) {
         inlineContainer.id = 'profileInlineListWrapper';
         inlineContainer.className = "mt-12 pt-8 border-t border-white/10 w-full animate-fadeIn";
         
-        // Lo inyectamos al final del todo dentro de la vista de perfil público
         const publicProfileView = document.getElementById('publicProfileView');
         if (publicProfileView) publicProfileView.appendChild(inlineContainer);
     }
@@ -2057,10 +1667,8 @@ async function openProfileListInline(listId, title) {
         </div>
     `;
 
-    // Desplazamos la pantalla suavemente hacia abajo para que el usuario vea el contenido desplegado
     inlineContainer.scrollIntoView({ behavior: 'smooth' });
 
-    // Cargamos los elementos
     try {
         const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${listId}`);
         const items = await res.json();
@@ -2118,21 +1726,17 @@ async function openProfileListInline(listId, title) {
         console.error("Error cargando elementos de la lista en línea", e);
     }
 }
-// ==========================================
-// CARGAR RESEÑAS DE OTROS USUARIOS EN EL MODAL
-// ==========================================
+
 function loadCommunityReviewsForModal(targetTmdbId) {
     const container = document.getElementById('communityReviewsContainer');
     if (!container) return;
 
     container.innerHTML = '<p class="text-xs text-gray-500 italic">Buscando opiniones...</p>';
 
-    // Recorremos el localStorage buscando todas las reseñas guardadas
     const allKeys = Object.keys(localStorage);
     let communityReviews = [];
 
     allKeys.forEach(key => {
-        // Identificamos las claves de reseñas (por ejemplo, cuando se guarden globalmente o por usuario)
         if (key === 'pelist_user_reviews') {
             try {
                 const reviewsMap = JSON.parse(localStorage.getItem(key) || '{}');
@@ -2146,7 +1750,6 @@ function loadCommunityReviewsForModal(targetTmdbId) {
             } catch(e) {}
         }
         
-        // Si tienes perfiles múltiples guardados bajo prefijos de usuario en el storage
         if (key.startsWith('pelist_reviews_')) {
             const username = key.replace('pelist_reviews_', '');
             try {
@@ -2161,7 +1764,6 @@ function loadCommunityReviewsForModal(targetTmdbId) {
         }
     });
 
-    // También podemos revisar las valoraciones guardadas
     const ratingsMap = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
     const currentRating = ratingsMap[targetTmdbId];
 
