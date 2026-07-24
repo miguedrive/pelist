@@ -445,6 +445,33 @@ try {
         ]);
         exit;
     }
+    // --- 17. ACTUALIZAR TÍTULO DE LISTA ---
+    if ($action === 'update_list_title' && $method === 'POST') {
+        $user = requireAuth($pdo);
+        $list_id = intval($data['list_id'] ?? 0);
+        $new_title = trim($data['new_title'] ?? '');
+
+        if (!$list_id || !$new_title) {
+            echo json_encode(['success' => false, 'error' => 'Datos incompletos.']);
+            exit;
+        }
+
+        // Verificar que el usuario sea el dueño de la lista
+        $stmt = $pdo->prepare("SELECT user_id FROM lists WHERE id = ?");
+        $stmt->execute([$list_id]);
+        $list = $stmt->fetch();
+
+        if (!$list || $list['user_id'] != $user['id']) {
+            echo json_encode(['success' => false, 'error' => 'No tienes permisos para modificar esta lista.']);
+            exit;
+        }
+
+        $stmtUpdate = $pdo->prepare("UPDATE lists SET title = ? WHERE id = ?");
+        $stmtUpdate.execute([$new_title, $list_id]);
+
+        echo json_encode(['success' => true]);
+        exit;
+    }
 
     http_response_code(404);
     echo json_encode(['error' => 'Acción no encontrada.']);

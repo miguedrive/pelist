@@ -89,8 +89,8 @@
             <div class="bg-surface/80 border border-white/5 rounded-3xl p-10 mb-12 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-10 backdrop-blur-sm">
                 <div class="max-w-xl z-10">
                     <span class="text-[10px] uppercase tracking-[0.2em] text-accent font-black mb-4 block opacity-80">El Arte de Coleccionar</span>
-                    <h2 class="text-4xl sm:text-6xl font-black text-white tracking-tighter mb-5 leading-tight">Comparte<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand to-yellow-500">tu visión del cine.</span></h2>
-                    <p class="text-gray-400 text-sm leading-relaxed font-light">Descubre películas, series y comparte! No sabes que ver? Querés recomendar algo? Acá tenes el lugar.</p>
+                    <h2 class="text-4xl sm:text-6xl font-black text-white tracking-tighter mb-5 leading-tight">En efecto,<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand to-yellow-500">es cine 🚬.</span></h2>
+                    <p class="text-gray-400 text-sm leading-relaxed font-light">Descubre películas, series y comparte! No sabés que ver? Querés recomendar algo? Acá tenes el lugar.</p>
                 </div>
                 
                 <div id="heroTrendingCard" class="w-full md:w-[420px] bg-darker/60 border border-white/10 rounded-2xl p-5 shadow-2xl relative z-10 flex flex-col justify-between overflow-hidden group transition-all duration-500 hover:-translate-y-2 hover:shadow-float">
@@ -167,39 +167,24 @@
 
         <!-- VISTA: DETALLE DE LISTA (Espaciado de títulos corregido para evitar solapamiento) -->
         <div id="listView" class="w-full hidden animate-fade-in">
-            <div class="mb-12 flex flex-col items-center justify-center text-center gap-2 border-b border-white/5 pb-10 mt-6 relative">
-                <button onclick="window.location.reload()" class="absolute left-0 top-0 hidden md:flex items-center gap-2 px-4 py-2 text-xs font-bold text-gray-400 bg-surface/50 border border-white/10 rounded-full hover:text-white hover:bg-white/5 transition-all cursor-pointer group">
-                    <span class="group-hover:-translate-x-1 transition-transform">&larr;</span> Regresar
-                </button>
-                
-                <p id="listStatsText" class="text-[10px] text-accent font-black tracking-[0.2em] uppercase mb-1"></p>
-                
-                <!-- Título y autor separados limpiamente en bloque para que no se encimen -->
-                <div class="w-full max-w-4xl px-4">
-                    <h2 id="currentListTitle" class="text-3xl md:text-5xl font-black text-white tracking-tight leading-none mb-3"></h2>
-                </div>
-                
-                <div id="listProgressBarContainer" class="flex items-center justify-center gap-3 mt-4 w-full max-w-md hidden">
-                    <span id="listProgressText" class="text-[10px] text-gray-500 font-semibold uppercase tracking-wider w-20 text-right">0% visto</span>
-                    <div class="w-full bg-surface border border-white/10 rounded-full h-1.5 overflow-hidden">
-                        <div id="listProgressBarFill" class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full transition-all duration-700 ease-out" style="width: 0%"></div>
-                    </div>
-                </div>
-                
-                <div class="flex items-center justify-center gap-3 flex-wrap mt-6">
-                    <button type="button" id="btnAgregarContenido" onclick="openAddContentModal()" class="bg-white text-darker hover:bg-gray-200 font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer shadow-lg">
-                        + Añadir Título
-                    </button>
-                    <button type="button" onclick="shareCurrentList()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
-                        Compartir
-                    </button>
-                    <button type="button" id="btnInvitar" onclick="openInviteModal()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
-                        Invitar
-                    </button>
-                    <button id="btnEliminarLista" type="button" onclick="deleteCurrentList()" class="text-red-500/70 hover:text-red-500 font-bold px-4 py-2.5 text-xs transition-colors cursor-pointer underline decoration-red-500/30 underline-offset-4">
-                        Eliminar
-                    </button>
-                </div>
+           <div class="flex items-center justify-center gap-3 flex-wrap mt-6">
+    <button type="button" id="btnAgregarContenido" onclick="openAddContentModal()" class="bg-white text-darker hover:bg-gray-200 font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer shadow-lg">
+        + Añadir Título
+    </button>
+    <!-- NUEVO BOTÓN DE RENOMBRAR -->
+    <button type="button" id="btnRenombrarLista" onclick="renameCurrentList()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
+        Renombrar
+    </button>
+    <button type="button" onclick="shareCurrentList()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
+        Compartir
+    </button>
+    <button type="button" id="btnInvitar" onclick="openInviteModal()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
+        Invitar
+    </button>
+    <button id="btnEliminarLista" type="button" onclick="deleteCurrentList()" class="text-red-500/70 hover:text-red-500 font-bold px-4 py-2.5 text-xs transition-colors cursor-pointer underline decoration-red-500/30 underline-offset-4">
+        Eliminar
+    </button>
+</div>
             </div>
 
             <div id="moviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6"></div>

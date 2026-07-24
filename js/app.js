@@ -1771,3 +1771,43 @@ function loadCommunityReviewsForModal(targetTmdbId) {
         </div>
     `).join('');
 }
+
+async function renameCurrentList() {
+    if (!currentActiveListId) return;
+
+    const currentTitle = activeListTitle || '';
+    const newTitle = prompt('Ingresa el nuevo nombre para esta colección:', currentTitle);
+    
+    if (!newTitle || !newTitle.trim() || newTitle.trim() === currentTitle) return;
+
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión.');
+        return;
+    }
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=update_list_title`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ list_id: currentActiveListId, new_title: newTitle.trim() })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+            activeListTitle = newTitle.trim();
+            showToast('¡Nombre de la colección actualizado!');
+            // Recargar la vista actual de la lista
+            openList(currentActiveListId, activeListTitle, activeListUsername);
+            loadDashboard(); // Actualiza el dashboard en segundo plano
+        } else {
+            alert(data.error || 'No se pudo actualizar el nombre.');
+        }
+    } catch (e) {
+        console.error(e);
+        alert('Error de conexión.');
+    }
+}
