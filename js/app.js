@@ -292,8 +292,8 @@ function renderLists(lists) {
                     <span onclick="shareList(${listId}, event)" class="text-xs font-semibold text-gray-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1">
                         🔗 Compartir
                     </span>
-                    <span onclick="toggleLike(${listId}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer flex items-center gap-1">
-                        ${isLiked} <span id="likes-count-${listId}">${Number.isInteger(likesCount) ? likesCount : (lista.likes_count || 0)}</span>
+                    <span id="like-btn-container-${listId}" onclick="toggleLike(${listId}, event)" class="text-xs font-semibold text-gray-400 hover:text-brand transition-colors cursor-pointer flex items-center gap-1">
+                        ${isLiked} <span id="likes-count-${listId}">${Number.isInteger(likesCount) ? likesCount : 0}</span>
                     </span>
                 </div>
             </div>
@@ -966,6 +966,7 @@ async function toggleLike(listId, event) {
     const token = localStorage.getItem('pelist_token');
     if (!token) {
         alert('Debes iniciar sesión para dar "Me gusta".');
+        openAuthModal();
         return;
     }
 
@@ -991,12 +992,12 @@ async function toggleLike(listId, event) {
                 }
             }
 
-            // Actualizar el DOM instantáneamente sin undefined
-            const containerSpan = event.currentTarget;
-            if (containerSpan) {
+            // Actualizar el DOM de forma segura usando el ID del contenedor del like
+            const likeContainer = document.getElementById(`like-btn-container-${listId}`);
+            if (likeContainer) {
                 const icon = data.user_liked ? '❤️' : '🤍';
                 const count = data.likes_count ?? 0;
-                containerSpan.innerHTML = `${icon} <span id="likes-count-${listId}">${count}</span>`;
+                likeContainer.innerHTML = `${icon} <span id="likes-count-${listId}">${count}</span>`;
             }
         } else {
             console.error("Error al procesar el like", data);
@@ -1005,7 +1006,6 @@ async function toggleLike(listId, event) {
         console.error("Error de red al dar like", e);
     }
 }
-
 async function deleteCurrentList() {
     if (!currentActiveListId) return;
     if (!confirm('¿Estás seguro de eliminar por completo esta colección?')) return;
