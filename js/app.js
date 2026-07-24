@@ -280,8 +280,7 @@ function renderLists(lists) {
         }
 
         const card = document.createElement('div');
-        card.className = "bg-surface border border-white/10 rounded-xl p-4 flex flex-col transition-all hover:border-white/25 hover:shadow-xl relative overflow-hidden group";
-
+        card.className = "bg-surface/60 backdrop-blur-sm border border-white/5 rounded-2xl p-5 flex flex-col transition-all duration-500 hover:-translate-y-1 hover:border-brand/40 hover:shadow-float relative overflow-hidden group cursor-pointer";
         card.innerHTML = `
             <div class="flex justify-between items-start z-10 relative">
                 <span class="px-2.5 py-0.5 bg-white/5 border border-white/10 text-gray-400 text-[9px] font-bold uppercase tracking-wider rounded-md pointer-events-none">
