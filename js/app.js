@@ -1884,6 +1884,8 @@ async function openTitleDetails(tmdbId, mediaType, event) {
     } catch (e) {
         console.error("Error al abrir los detalles del título", e);
     }
+    // Cargar reseñas de la comunidad para este tmdbId
+        loadCommunityReviewsForModal(tmdbId);
 }
 function savePersonalRating() {
     const token = localStorage.getItem('pelist_token');
@@ -2115,4 +2117,66 @@ async function openProfileListInline(listId, title) {
     } catch (e) {
         console.error("Error cargando elementos de la lista en línea", e);
     }
+}
+// ==========================================
+// CARGAR RESEÑAS DE OTROS USUARIOS EN EL MODAL
+// ==========================================
+function loadCommunityReviewsForModal(targetTmdbId) {
+    const container = document.getElementById('communityReviewsContainer');
+    if (!container) return;
+
+    container.innerHTML = '<p class="text-xs text-gray-500 italic">Buscando opiniones...</p>';
+
+    // Recorremos el localStorage buscando todas las reseñas guardadas
+    const allKeys = Object.keys(localStorage);
+    let communityReviews = [];
+
+    allKeys.forEach(key => {
+        // Identificamos las claves de reseñas (por ejemplo, cuando se guarden globalmente o por usuario)
+        if (key === 'pelist_user_reviews') {
+            try {
+                const reviewsMap = JSON.parse(localStorage.getItem(key) || '{}');
+                if (reviewsMap[targetTmdbId]) {
+                    const currentLoggedUser = localStorage.getItem('pelist_user') || 'Usuario';
+                    communityReviews.push({
+                        username: currentLoggedUser,
+                        review: reviewsMap[targetTmdbId]
+                    });
+                }
+            } catch(e) {}
+        }
+        
+        // Si tienes perfiles múltiples guardados bajo prefijos de usuario en el storage
+        if (key.startsWith('pelist_reviews_')) {
+            const username = key.replace('pelist_reviews_', '');
+            try {
+                const userReviews = JSON.parse(localStorage.getItem(key) || '{}');
+                if (userReviews[targetTmdbId]) {
+                    communityReviews.push({
+                        username: username,
+                        review: userReviews[targetTmdbId]
+                    });
+                }
+            } catch(e) {}
+        }
+    });
+
+    // También podemos revisar las valoraciones guardadas
+    const ratingsMap = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+    const currentRating = ratingsMap[targetTmdbId];
+
+    if (communityReviews.length === 0) {
+        container.innerHTML = '<p class="text-xs text-gray-500 italic">Aún no hay reseñas de la comunidad para este título. ¡Sé el primero en opinar!</p>';
+        return;
+    }
+
+    container.innerHTML = communityReviews.map(item => `
+        <div class="bg-darker border border-white/5 rounded-xl p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-brand">@${item.username}</span>
+                ${currentRating ? `<span class="text-[10px] text-yellow-400 font-semibold">★ ${currentRating}/5</span>` : ''}
+            </div>
+            <p class="text-xs text-gray-300 leading-relaxed">"${item.review}"</p>
+        </div>
+    `).join('');
 }
