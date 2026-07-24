@@ -266,19 +266,29 @@ try {
         exit;
     }
 
-    // --- 9. TOGGLE LIKE ---
+  // --- 9. TOGGLE LIKE ---
     if ($action === 'toggle_like' && $method === 'POST') {
         $user = requireAuth($pdo);
         $list_id = intval($data['list_id'] ?? 0);
 
         $stmt = $pdo->prepare("SELECT id FROM list_likes WHERE list_id = ? AND user_id = ?");
         $stmt->execute([$list_id, $user['id']]);
+        
+        $user_liked = false;
         if ($stmt->fetch()) {
             $pdo->prepare("DELETE FROM list_likes WHERE list_id = ? AND user_id = ?")->execute([$list_id, $user['id']]);
+            $user_liked = false;
         } else {
             $pdo->prepare("INSERT INTO list_likes (list_id, user_id) VALUES (?, ?)")->execute([$list_id, $user['id']]);
+            $user_liked = true;
         }
-        echo json_encode(['success' => true]);
+
+        // Obtener el nuevo total de likes actualizado para esta lista
+        $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM list_likes WHERE list_id = ?");
+        $stmtCount->execute([$list_id]);
+        $likes_count = $stmtCount->fetchColumn();
+
+        echo json_encode(['success' => true, 'user_liked' => $user_liked, 'likes_count' => $likes_count]);
         exit;
     }
 

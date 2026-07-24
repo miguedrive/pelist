@@ -960,9 +960,6 @@ function checkUrlInviteParam() {
     }
 }
 
-// ==========================================
-// LIKES Y RECOMENDACIONES
-// ==========================================
 async function toggleLike(listId, event) {
     if (event) event.stopPropagation();
 
@@ -985,6 +982,7 @@ async function toggleLike(listId, event) {
         const data = await res.json();
 
         if (res.ok && data.success !== false) {
+            // Actualizar en el array global
             if (typeof globalCommunityLists !== 'undefined' && Array.isArray(globalCommunityLists)) {
                 const targetList = globalCommunityLists.find(l => l.id == listId);
                 if (targetList) {
@@ -993,20 +991,12 @@ async function toggleLike(listId, event) {
                 }
             }
 
-            const countSpan = document.getElementById(`likes-count-${listId}`);
-            const containerSpan = countSpan ? countSpan.closest('span') : null;
-
-            if (countSpan) countSpan.innerText = data.likes_count;
+            // Actualizar el DOM instantáneamente sin undefined
+            const containerSpan = event.currentTarget;
             if (containerSpan) {
-                const textContent = containerSpan.innerHTML;
-                if (data.user_liked) {
-                    containerSpan.innerHTML = textContent.replace('🤍', '❤️').replace('❤️', '❤️');
-                    if (!containerSpan.innerHTML.includes('❤️')) {
-                        containerSpan.innerHTML = `❤️ <span id="likes-count-${listId}">${data.likes_count}</span>`;
-                    }
-                } else {
-                    containerSpan.innerHTML = textContent.replace('❤️', '🤍');
-                }
+                const icon = data.user_liked ? '❤️' : '🤍';
+                const count = data.likes_count ?? 0;
+                containerSpan.innerHTML = `${icon} <span id="likes-count-${listId}">${count}</span>`;
             }
         } else {
             console.error("Error al procesar el like", data);
