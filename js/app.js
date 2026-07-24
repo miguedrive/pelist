@@ -1413,7 +1413,7 @@ function renderSkeletons(cantidad = 8) {
 }
 
 // ==========================================
-// MODAL DE DETALLE Y RESEÑA DE UN TÍTULO
+// MODAL DE DETALLE Y RESEÑA DE UN TÍTULO (COMPLETA)
 // ==========================================
 async function openTitleDetails(tmdbId, mediaType, event) {
     if (event) event.stopPropagation();
@@ -1445,26 +1445,21 @@ async function openTitleDetails(tmdbId, mediaType, event) {
         }
 
         const reviewInput = document.getElementById('userPersonalReviewInput');
-        const reviewBtn = reviewInput ? reviewInput.nextElementSibling : null;
-        
-        const ratingSelect = document.getElementById('userPersonalRatingSelect');
-        const ratingBtn = ratingSelect ? ratingSelect.nextElementSibling : null;
+        const ratingInput = document.getElementById('userPersonalRatingInput');
 
         if (token) {
             if (reviewInput) {
                 reviewInput.disabled = false;
-                reviewInput.placeholder = 'Escribe una breve opinión...';
+                reviewInput.placeholder = '¿Qué te pareció esta película o serie?...';
             }
-            if (reviewBtn) reviewBtn.style.display = 'block';
 
-            if (ratingSelect) ratingSelect.disabled = false;
-            if (ratingBtn) ratingBtn.style.display = 'block';
-            
             const savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
-            reviewInput.value = savedReviews[tmdbId] || '';
+            if (reviewInput) reviewInput.value = savedReviews[tmdbId] || '';
 
             const savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
-            ratingSelect.value = savedRatings[tmdbId] || '0';
+            const currentRating = parseInt(savedRatings[tmdbId] || '0');
+            if (ratingInput) ratingInput.value = currentRating;
+            updateStarUI(currentRating);
             
             await loadUserListsIntoModal(token);
         } else {
@@ -1473,18 +1468,19 @@ async function openTitleDetails(tmdbId, mediaType, event) {
                 reviewInput.disabled = true;
                 reviewInput.placeholder = 'Inicia sesión para escribir una reseña...';
             }
-            if (reviewBtn) reviewBtn.style.display = 'none';
 
-            if (ratingSelect) {
-                ratingSelect.value = '0';
-                ratingSelect.disabled = true;
-            }
-            if (ratingBtn) ratingBtn.style.display = 'none';
+            if (ratingInput) ratingInput.value = '0';
+            updateStarUI(0);
 
             const container = document.getElementById('detailModalListsContainer');
             if (container) {
                 container.innerHTML = '<p class="text-xs text-yellow-500 py-2 text-center">Inicia sesión para agregar este título a tus colecciones.</p>';
             }
+        }
+
+        // Asegurar que siempre se abra en la pestaña principal de sinopsis
+        if (typeof switchDetailTab === 'function') {
+            switchDetailTab('overview');
         }
 
         const modal = document.getElementById('mediaDetailModal');
@@ -1810,4 +1806,103 @@ async function renameCurrentList() {
         console.error(e);
         alert('Error de conexión.');
     }
+}
+// ==========================================
+// CONTROL DE PESTAÑAS EN EL MODAL DE DETALLE
+// ==========================================
+function switchDetailTab(tabName) {
+    const tabOverview = document.getElementById('detailTabOverview');
+    const tabReview = document.getElementById('detailTabReview');
+    const tabLists = document.getElementById('detailTabLists');
+
+    const btnOverview = document.getElementById('tabBtnOverview');
+    const btnReview = document.getElementById('tabBtnReview');
+    const btnLists = document.getElementById('tabBtnLists');
+
+    const activeStyle = "text-xs font-bold transition-all text-brand border-b-2 border-brand pb-1 cursor-pointer uppercase tracking-wider";
+    const inactiveStyle = "text-xs font-bold transition-all text-gray-400 hover:text-white border-b-2 border-transparent pb-1 cursor-pointer uppercase tracking-wider";
+
+    // Ocultar todo y resetear estilos
+    tabOverview.classList.add('hidden');
+    tabReview.classList.add('hidden');
+    tabLists.classList.add('hidden');
+
+    btnOverview.className = inactiveStyle;
+    btnReview.className = inactiveStyle;
+    btnLists.className = inactiveStyle;
+
+    // Activar la pestaña seleccionada
+    if (tabName === 'overview') {
+        tabOverview.classList.remove('hidden');
+        btnOverview.className = activeStyle;
+    } else if (tabName === 'review') {
+        tabReview.classList.remove('hidden');
+        btnReview.className = activeStyle;
+    } else if (tabName === 'lists') {
+        tabLists.classList.remove('hidden');
+        btnLists.className = activeStyle;
+    }
+}
+
+// ==========================================
+// SISTEMA DE CALIFICACIÓN POR ESTRELLAS
+// ==========================================
+function setStarRating(rating) {
+    document.getElementById('userPersonalRatingInput').value = rating;
+    updateStarUI(rating);
+}
+
+function updateStarUI(rating) {
+    const stars = document.querySelectorAll('.star-btn');
+    const textSpan = document.getElementById('starRatingText');
+    
+    const descriptions = {
+        1: '⭐ 1/5 - Muy mala',
+        2: '⭐⭐ 2/5 - Regular',
+        3: '⭐⭐⭐ 3/5 - Buena',
+        4: '⭐⭐⭐⭐ 4/5 - Muy buena',
+        5: '⭐⭐⭐⭐⭐ 5/5 - Obra maestra'
+    };
+
+    stars.forEach((star, index) => {
+        if (index < rating) {
+            star.classList.remove('text-gray-600');
+            star.classList.add('text-yellow-400');
+        } else {
+            star.classList.remove('text-yellow-400');
+            star.classList.add('text-gray-600');
+        }
+    });
+
+    if (textSpan) {
+        textSpan.innerText = descriptions[rating] || 'Sin calificar';
+    }
+}
+
+function savePersonalReviewAndRating() {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión para calificar y dejar reseñas.');
+        openAuthModal();
+        return;
+    }
+
+    if (!selectedMediaForAdd) return;
+    
+    const tmdbId = selectedMediaForAdd.tmdbId;
+    const ratingValue = document.getElementById('userPersonalRatingInput').value;
+    const reviewText = document.getElementById('userPersonalReviewInput').value.trim();
+
+    // Guardar calificación
+    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+    savedRatings[tmdbId] = ratingValue;
+    localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
+
+    // Guardar reseña
+    let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+    savedReviews[tmdbId] = reviewText;
+    localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
+
+    showToast('¡Reseña y calificación guardadas con éxito!');
+    loadCommunityReviewsForModal(tmdbId);
 }

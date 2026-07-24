@@ -88,8 +88,14 @@
             <!-- HERO SECTION -->
             <div class="bg-surface/80 border border-white/5 rounded-3xl p-10 mb-12 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-10 backdrop-blur-sm">
                 <div class="max-w-xl z-10">
-                    <span class="text-[10px] uppercase tracking-[0.2em] text-accent font-black mb-4 block opacity-80">El Arte de Coleccionar</span>
-                    <h2 class="text-4xl sm:text-6xl font-black text-white tracking-tighter mb-5 leading-tight">En efecto,<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand to-yellow-500">es cine 🚬.</span></h2>
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-accent font-black mb-4 block opacity-80">El Arte de Coleccionar y de compartir</span>
+                    <h2 class="text-4xl sm:text-6xl font-black text-white tracking-tighter mb-5 leading-tight flex items-center gap-3 flex-wrap">
+                        En efecto,<br>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand to-yellow-500">es cine 🚬.</span>
+                        <svg class="w-10 h-10 md:w-14 md:h-14 text-brand inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h18M3 16h18M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z"/>
+                        </svg>
+                    </h2>
                     <p class="text-gray-400 text-sm leading-relaxed font-light">Descubre películas, series y comparte! No sabés que ver? Querés recomendar algo? Acá tenes el lugar.</p>
                 </div>
                 
@@ -165,26 +171,43 @@
             <div id="listsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
         </div>
 
-        <!-- VISTA: DETALLE DE LISTA (Espaciado de títulos corregido para evitar solapamiento) -->
+        <!-- VISTA: DETALLE DE LISTA (Estructura corregida) -->
         <div id="listView" class="w-full hidden animate-fade-in">
-           <div class="flex items-center justify-center gap-3 flex-wrap mt-6">
-    <button type="button" id="btnAgregarContenido" onclick="openAddContentModal()" class="bg-white text-darker hover:bg-gray-200 font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer shadow-lg">
-        + Añadir Título
-    </button>
-    <!-- NUEVO BOTÓN DE RENOMBRAR -->
-    <button type="button" id="btnRenombrarLista" onclick="renameCurrentList()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
-        Renombrar
-    </button>
-    <button type="button" onclick="shareCurrentList()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
-        Compartir
-    </button>
-    <button type="button" id="btnInvitar" onclick="openInviteModal()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
-        Invitar
-    </button>
-    <button id="btnEliminarLista" type="button" onclick="deleteCurrentList()" class="text-red-500/70 hover:text-red-500 font-bold px-4 py-2.5 text-xs transition-colors cursor-pointer underline decoration-red-500/30 underline-offset-4">
-        Eliminar
-    </button>
-</div>
+            <div class="mb-12 flex flex-col items-center justify-center text-center gap-2 border-b border-white/5 pb-10 mt-6 relative">
+                <button onclick="window.location.reload()" class="absolute left-0 top-0 hidden md:flex items-center gap-2 px-4 py-2 text-xs font-bold text-gray-400 bg-surface/50 border border-white/10 rounded-full hover:text-white hover:bg-white/5 transition-all cursor-pointer group">
+                    <span class="group-hover:-translate-x-1 transition-transform">&larr;</span> Regresar
+                </button>
+                
+                <p id="listStatsText" class="text-[10px] text-accent font-black tracking-[0.2em] uppercase mb-1"></p>
+                
+                <div class="w-full max-w-4xl px-4">
+                    <h2 id="currentListTitle" class="text-3xl md:text-5xl font-black text-white tracking-tight leading-none mb-3"></h2>
+                </div>
+                
+                <div id="listProgressBarContainer" class="flex items-center justify-center gap-3 mt-4 w-full max-w-md hidden">
+                    <span id="listProgressText" class="text-[10px] text-gray-500 font-semibold uppercase tracking-wider w-20 text-right">0% visto</span>
+                    <div class="w-full bg-surface border border-white/10 rounded-full h-1.5 overflow-hidden">
+                        <div id="listProgressBarFill" class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full transition-all duration-700 ease-out" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-center gap-3 flex-wrap mt-6">
+                    <button type="button" id="btnAgregarContenido" onclick="openAddContentModal()" class="bg-white text-darker hover:bg-gray-200 font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer shadow-lg">
+                        + Añadir Título
+                    </button>
+                    <button type="button" id="btnRenombrarLista" onclick="renameCurrentList()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
+                        Renombrar
+                    </button>
+                    <button type="button" onclick="shareCurrentList()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
+                        Compartir
+                    </button>
+                    <button type="button" id="btnInvitar" onclick="openInviteModal()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer">
+                        Invitar
+                    </button>
+                    <button id="btnEliminarLista" type="button" onclick="deleteCurrentList()" class="text-red-500/70 hover:text-red-500 font-bold px-4 py-2.5 text-xs transition-colors cursor-pointer underline decoration-red-500/30 underline-offset-4">
+                        Eliminar
+                    </button>
+                </div>
             </div>
 
             <div id="moviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6"></div>
@@ -250,7 +273,7 @@
         </div>
     </footer>
 
-    <!-- MODAL: AUTENTICACIÓN (LOGIN / REGISTRO - Restaurado para que funcione el click) -->
+    <!-- MODAL: AUTENTICACIÓN -->
     <div id="authModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[140] flex items-center justify-center hidden p-4">
         <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-md p-8 shadow-float relative animate-fade-in">
             <button onclick="closeAuthModal()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer">&times;</button>
@@ -276,76 +299,90 @@
 
     <!-- MODAL: DETALLE, RESEÑA Y PUNTUACIÓN -->
     <div id="mediaDetailModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[130] flex items-center justify-center hidden p-4 overflow-y-auto">
-        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-lg p-8 shadow-float relative flex flex-col max-h-[90vh] animate-fade-in">
-            <button onclick="closeMediaDetailModal()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer z-10 bg-black/40 rounded-full w-8 h-8 flex items-center justify-center backdrop-blur-sm">&times;</button>
-            
-            <div class="flex gap-5 mb-6 relative z-10 shrink-0">
-                <img id="detailModalPoster" src="" class="w-28 h-40 object-cover rounded-lg shadow-xl border border-white/5 flex-shrink-0" alt="Poster">
-                <div class="flex flex-col justify-center">
-                    <span id="detailModalMediaType" class="text-[9px] border border-brand/30 text-accent font-bold uppercase tracking-wider px-2 py-0.5 rounded w-fit mb-2">Película</span>
-                    <h3 id="detailModalTitle" class="text-2xl font-black text-white leading-tight mb-2 tracking-tight">Título</h3>
-                    <div class="flex items-center gap-3">
-                        <span id="detailModalRating" class="text-xs text-white font-bold px-2 py-1 rounded bg-white/10 shadow-inner">★ 0.0</span>
-                        <span id="detailModalYear" class="text-xs text-gray-400 font-light">2026</span>
-                    </div>
+    <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-xl p-8 shadow-float relative flex flex-col max-h-[90vh] animate-fade-in">
+        <button onclick="closeMediaDetailModal()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer z-10 bg-black/40 rounded-full w-8 h-8 flex items-center justify-center backdrop-blur-sm">&times;</button>
+        
+        <!-- Cabecera fija del título y póster -->
+        <div class="flex gap-5 mb-6 relative z-10 shrink-0 border-b border-white/5 pb-6">
+            <img id="detailModalPoster" src="" class="w-24 h-36 object-cover rounded-lg shadow-xl border border-white/5 flex-shrink-0" alt="Poster">
+            <div class="flex flex-col justify-center">
+                <span id="detailModalMediaType" class="text-[9px] border border-brand/30 text-accent font-bold uppercase tracking-wider px-2 py-0.5 rounded w-fit mb-2">Película</span>
+                <h3 id="detailModalTitle" class="text-2xl font-black text-white leading-tight mb-2 tracking-tight">Título</h3>
+                <div class="flex items-center gap-3">
+                    <span id="detailModalRating" class="text-xs text-white font-bold px-2 py-1 rounded bg-white/10 shadow-inner">★ 0.0</span>
+                    <span id="detailModalYear" class="text-xs text-gray-400 font-light">2026</span>
                 </div>
             </div>
+        </div>
 
-            <div class="overflow-y-auto pr-2 custom-scrollbar flex-grow">
-                <p id="detailModalOverview" class="text-xs text-gray-300 font-light leading-relaxed mb-6">Sinopsis...</p>
+        <!-- Pestañas de Navegación  -->
+        <div class="flex items-center gap-6 border-b border-white/5 pb-3 mb-6 shrink-0">
+            <button onclick="switchDetailTab('overview')" id="tabBtnOverview" class="text-xs font-bold transition-all text-brand border-b-2 border-brand pb-1 cursor-pointer uppercase tracking-wider">
+                Sinopsis
+            </button>
+            <button onclick="switchDetailTab('review')" id="tabBtnReview" class="text-xs font-bold transition-all text-gray-400 hover:text-white border-b-2 border-transparent pb-1 cursor-pointer uppercase tracking-wider">
+                Mi Actividad & Reseña
+            </button>
+            <button onclick="switchDetailTab('lists')" id="tabBtnLists" class="text-xs font-bold transition-all text-gray-400 hover:text-white border-b-2 border-transparent pb-1 cursor-pointer uppercase tracking-wider">
+                Colecciones
+            </button>
+        </div>
+
+        <!-- Contenido dinámico de las pestañas -->
+        <div class="overflow-y-auto pr-1 custom-scrollbar flex-grow">
+            
+            <!-- PESTAÑA 1: SINOPSIS -->
+            <div id="detailTabOverview" class="space-y-4">
+                <p id="detailModalOverview" class="text-sm text-gray-300 font-light leading-relaxed">Sinopsis...</p>
                 
-                <hr class="border-white/5 my-4">
-
-                <div class="py-2">
-                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-2">Mi Puntuación:</label>
-                    <div class="flex items-center gap-2">
-                        <select id="userPersonalRatingSelect" class="w-full bg-darker/50 border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-brand cursor-pointer transition-colors">
-                            <option value="0">Sin calificar</option>
-                            <option value="1">⭐ 1/5 - Muy mala</option>
-                            <option value="2">⭐⭐ 2/5 - Regular</option>
-                            <option value="3">⭐⭐⭐ 3/5 - Buena</option>
-                            <option value="4">⭐⭐⭐⭐ 4/5 - Muy buena</option>
-                            <option value="5">⭐⭐⭐⭐⭐ 5/5 - Obra maestra</option>
-                        </select>
-                        <button onclick="savePersonalRating()" class="bg-white/5 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer flex-shrink-0 border border-white/10">
-                            Calificar
-                        </button>
-                    </div>
-                </div>
-
-                <div class="py-2 mt-2">
-                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-2">Mi Reseña Personal:</label>
-                    <div class="flex gap-2">
-                        <input type="text" id="userPersonalReviewInput" placeholder="Escribe una breve opinión..." class="w-full bg-darker/50 border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-brand transition-colors">
-                        <button onclick="savePersonalReview()" class="bg-white/5 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer flex-shrink-0 border border-white/10">
-                            Guardar
-                        </button>
-                    </div>
-                </div>
-
-                <div class="mt-4 pt-4 border-t border-white/5">
+                <div class="mt-6 pt-4 border-t border-white/5">
                     <h4 class="text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-3">Reseñas de la comunidad:</h4>
                     <div id="communityReviewsContainer" class="flex flex-col gap-2.5">
                         <p class="text-xs text-gray-500 italic">Buscando opiniones de otros usuarios...</p>
                     </div>
                 </div>
+            </div>
 
-                <hr class="border-white/5 my-4">
-
-                <div class="pt-2 flex flex-col gap-3">
-                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500">Selecciona una de tus colecciones:</label>
-                    <div id="detailModalListsContainer" class="flex flex-col gap-2"></div>
-
-                    <div class="mt-2 pt-3 border-t border-white/5 flex items-center justify-between">
-                        <span class="text-xs text-gray-500 font-light">¿No tienes la lista ideal?</span>
-                        <button onclick="createListFromModal()" class="bg-white/5 hover:bg-white/10 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
-                            + Crear nueva lista
-                        </button>
+            <!-- PESTAÑA 2: MI ACTIVIDAD (Calificación por estrellas y Reseña) -->
+            <div id="detailTabReview" class="space-y-6 hidden">
+                <!-- Sistema de Puntuación por Estrellas Interactivas -->
+                <div class="bg-darker/40 border border-white/5 rounded-2xl p-5">
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-3">Calificar Título:</label>
+                    <div class="flex items-center gap-2" id="starRatingContainer">
+                        <button type="button" onclick="setStarRating(1)" class="star-btn text-2xl text-gray-600 hover:text-yellow-400 transition-colors cursor-pointer" data-value="1">★</button>
+                        <button type="button" onclick="setStarRating(2)" class="star-btn text-2xl text-gray-600 hover:text-yellow-400 transition-colors cursor-pointer" data-value="2">★</button>
+                        <button type="button" onclick="setStarRating(3)" class="star-btn text-2xl text-gray-600 hover:text-yellow-400 transition-colors cursor-pointer" data-value="3">★</button>
+                        <button type="button" onclick="setStarRating(4)" class="star-btn text-2xl text-gray-600 hover:text-yellow-400 transition-colors cursor-pointer" data-value="4">★</button>
+                        <button type="button" onclick="setStarRating(5)" class="star-btn text-2xl text-gray-600 hover:text-yellow-400 transition-colors cursor-pointer" data-value="5">★</button>
+                        <span id="starRatingText" class="text-xs text-gray-400 ml-3 font-semibold">Sin calificar</span>
                     </div>
+                    <input type="hidden" id="userPersonalRatingInput" value="0">
+                </div>
+
+                <!-- Sistema de Reseña Personal -->
+                <div class="bg-darker/40 border border-white/5 rounded-2xl p-5">
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-2">Escribe tu reseña:</label>
+                    <textarea id="userPersonalReviewInput" rows="4" placeholder="¿Qué te pareció esta película o serie?..." class="w-full bg-darker border border-white/10 rounded-xl p-3 text-white text-xs outline-none focus:border-brand resize-none mb-3"></textarea>
+                    <button onclick="savePersonalReviewAndRating()" class="bg-brand hover:bg-brand-dark text-white font-bold text-xs px-5 py-2.5 rounded-xl transition-colors cursor-pointer shadow-lg shadow-brand/20">
+                        Guardar Reseña y Calificación
+                    </button>
                 </div>
             </div>
+
+            <!-- PESTAÑA 3: COLECCIONES (Agregar a lista) -->
+            <div id="detailTabLists" class="space-y-4 hidden">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-400">Añadir a tus colecciones:</label>
+                    <button onclick="createListFromModal()" class="text-xs text-brand hover:underline cursor-pointer font-semibold">+ Crear nueva lista</button>
+                </div>
+                <div id="detailModalListsContainer" class="flex flex-col gap-2">
+                    <!-- Se inyectan las listas dinámicamente -->
+                </div>
+            </div>
+
         </div>
     </div>
+</div>
 
     <!-- MODAL: CREAR LISTA -->
     <div id="createListModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center hidden p-4">
