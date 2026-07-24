@@ -32,7 +32,7 @@ try {
     exit;
 }
 
-// Función auxiliar para autenticar mediante Token Bearer (compatible con Apache y Nginx)
+// Función auxiliar para autenticar mediante Token Bearer
 function requireAuth($pdo) {
     $authHeader = '';
     
@@ -266,7 +266,7 @@ try {
         exit;
     }
 
-  // --- 9. TOGGLE LIKE ---
+    // --- 9. TOGGLE LIKE ---
     if ($action === 'toggle_like' && $method === 'POST') {
         $user = requireAuth($pdo);
         $list_id = intval($data['list_id'] ?? 0);
@@ -283,7 +283,6 @@ try {
             $user_liked = true;
         }
 
-        // Obtener el nuevo total de likes actualizado para esta lista
         $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM list_likes WHERE list_id = ?");
         $stmtCount->execute([$list_id]);
         $likes_count = $stmtCount->fetchColumn();
@@ -318,7 +317,7 @@ try {
         exit;
     }
 
-    // --- 12. OBTENER RESEÑAS ---
+    // --- 12. OBTENER RESEÑAS DE UNA PELÍCULA ---
     if ($action === 'get_reviews' && $method === 'GET') {
         $tmdb_id = intval($_GET['tmdb_id'] ?? 0);
         $media_type = trim($_GET['media_type'] ?? 'movie');
@@ -359,12 +358,11 @@ try {
         exit;
     }
 
-    // --- 15. ACTUALIZAR PERFIL (Con subida segura de imagen y manejo correcto del avatar previo) ---
+    // --- 15. ACTUALIZAR PERFIL ---
     if ($action === 'update_profile' && $method === 'POST') {
         $user = requireAuth($pdo);
         $bio = trim($_POST['bio'] ?? '');
         
-        // Primero obtenemos el avatar actual que ya tiene guardado el usuario en la base de datos
         $stmtCurrent = $pdo->prepare("SELECT avatar_url FROM users WHERE id = ?");
         $stmtCurrent->execute([$user['id']]);
         $currentUserData = $stmtCurrent->fetch();
@@ -403,13 +401,13 @@ try {
             }
         }
 
-        // Actualizamos siempre tanto la biografía como el avatar (manteniendo el anterior o aplicando el nuevo)
         $stmt = $pdo->prepare("UPDATE users SET avatar_url = ?, bio = ? WHERE id = ?");
         $stmt->execute([$avatar_url, $bio, $user['id']]);
 
         echo json_encode(['success' => true, 'avatar_url' => $avatar_url]);
         exit;
     }
+
     // --- 16. OBTENER PERFIL PÚBLICO Y SUS LISTAS ---
     if ($action === 'get_public_profile' && $method === 'GET') {
         $username = trim($_GET['username'] ?? '');
@@ -445,6 +443,7 @@ try {
         ]);
         exit;
     }
+
     // --- 17. ACTUALIZAR TÍTULO DE LISTA ---
     if ($action === 'update_list_title' && $method === 'POST') {
         $user = requireAuth($pdo);
@@ -456,7 +455,6 @@ try {
             exit;
         }
 
-        // Verificar que el usuario sea el dueño de la lista
         $stmt = $pdo->prepare("SELECT user_id FROM lists WHERE id = ?");
         $stmt->execute([$list_id]);
         $list = $stmt->fetch();
@@ -470,6 +468,38 @@ try {
         $stmtUpdate.execute([$new_title, $list_id]);
 
         echo json_encode(['success' => true]);
+        exit;
+    }
+
+    // --- 18. OBTENER RESEÑAS DE UN USUARIO ESPECÍFICO (NUEVO) ---
+    if ($action === 'get_user_reviews' && $method === 'GET') {
+        $username = $_GET['username'] ?? '';
+        
+        if (!$username) {
+            echo json_encode(['success' => false, 'error' => 'Usuario no especificado.']);
+            exit;
+        }
+
+        $stmtUser = $pdo->prepare("SELECT id FROM users WHERE username = ?");
+        $stmtUser->execute([$username]);
+        $user = $stmtUser->fetch();
+
+        if (!$user) {
+            echo json_encode(['success' => false, 'error' => 'Usuario no encontrado.']);
+            exit;
+        }
+
+        // Seleccionamos las reseñas hechas por este ID de usuario
+        $stmtReviews = $pdo->prepare("
+            SELECT tmdb_id, media_type, rating, review_text as review 
+            FROM movie_reviews 
+            WHERE user_id = ? 
+            ORDER BY id DESC
+        ");
+        $stmtReviews->execute([$user['id']]);
+        $reviews = $stmtReviews->fetchAll();
+
+        echo json_encode(['success' => true, 'reviews' => $reviews]);
         exit;
     }
 
