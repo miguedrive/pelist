@@ -12,8 +12,7 @@
             theme: {
                 extend: {
                     colors: {
-                        // Paleta Indie / A24 Vibe
-                        brand: '#d97706',       /* amber-600 (Naranja Mostaza) */
+                        brand: '#d97706',       /* amber-600 (Naranja Mostaza A24) */
                         'brand-dark': '#b45309', /* amber-700 */
                         surface: '#161c1a',      /* Pizarra Oscura / Grafito */
                         darker: '#0e1110',       /* Fondo Principal ultra oscuro */
@@ -34,33 +33,35 @@
             position: fixed;
             top: 0; left: 0; width: 100vw; height: 100vh;
             background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-            opacity: 0.03; /* Apenas visible para dar calidez analógica */
+            opacity: 0.03;
             pointer-events: none;
             z-index: 9999;
         }
 
-        /* Ajustes tipográficos editoriales */
-        h1, h2, h3 { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; tracking: -0.05em; }
+        h1, h2, h3 { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         
-        /* Animación suave para modales */
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade-in { animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(217, 119, 6, 0.5); }
     </style>
 </head>
 <body class="bg-darker text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand selection:text-white">
 
-    <!-- Efecto ambiental de fondo (Ambient Glows) -->
+    <!-- Efecto ambiental de fondo -->
     <div class="fixed top-[-20%] left-[-10%] w-[500px] h-[500px] bg-brand/10 rounded-full blur-[120px] pointer-events-none z-[-1]"></div>
     <div class="fixed bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-emerald-900/10 rounded-full blur-[150px] pointer-events-none z-[-1]"></div>
 
-    <!-- HEADER / NAVEGACIÓN (Frosted Glass) -->
+    <!-- HEADER / NAVEGACIÓN -->
     <header class="border-b border-white/5 bg-surface/60 backdrop-blur-xl sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
             <a href="/" class="flex items-center gap-3 cursor-pointer no-underline group">
                 <h1 class="text-2xl font-black tracking-tighter text-brand transition-colors group-hover:text-accent">PELIST<span class="text-white/50">.</span></h1>
             </a>
             
-            <!-- ZONA DE USUARIO / ACCIONES -->
             <div class="flex items-center gap-4">
                 <button type="button" onclick="openUserOwnProfile()" class="flex items-center gap-3 bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-1.5 rounded-full transition-all duration-300 cursor-pointer group" title="Ver mi perfil">
                     <img id="navUserAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60" class="w-7 h-7 rounded-full object-cover border border-white/20 group-hover:border-brand transition-colors">
@@ -77,28 +78,24 @@
                     </button>
                 </div>
             </div>
-            
         </div>
     </header>
 
     <!-- CONTENIDO PRINCIPAL -->
     <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full relative z-10">
 
-        <!-- ========================================== -->
         <!-- VISTA: DASHBOARD PRINCIPAL -->
-        <!-- ========================================== -->
         <div id="dashboardView" class="w-full">
             
-            <!-- BANNER DE BIENVENIDA / HERO SECTION -->
+            <!-- HERO SECTION -->
             <div class="bg-surface/80 border border-white/5 rounded-3xl p-10 mb-12 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-10 backdrop-blur-sm">
-                
                 <div class="max-w-xl z-10">
                     <span class="text-[10px] uppercase tracking-[0.2em] text-accent font-black mb-4 block opacity-80">El Arte de Coleccionar</span>
                     <h2 class="text-4xl sm:text-6xl font-black text-white tracking-tighter mb-5 leading-tight">Tu vida<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand to-yellow-500">en fotogramas.</span></h2>
                     <p class="text-gray-400 text-sm leading-relaxed font-light">Explora curadurías únicas, descubre cine de autor o arma el maratón perfecto para el fin de semana. Todo organizado con un gusto impecable.</p>
                 </div>
                 
-                <!-- Tarjeta de Tendencia Destacada (Hover 3D) -->
+                <!-- Tarjeta de Tendencia Destacada -->
                 <div id="heroTrendingCard" class="w-full md:w-[420px] bg-darker/60 border border-white/10 rounded-2xl p-5 shadow-2xl relative z-10 flex flex-col justify-between overflow-hidden group transition-all duration-500 hover:-translate-y-2 hover:shadow-float">
                     <button onclick="prevTrending(event)" class="absolute left-3 top-1/2 -translate-y-1/2 z-20 bg-black/40 hover:bg-brand backdrop-blur-sm text-white w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer opacity-0 group-hover:opacity-100">&larr;</button>
                     <button onclick="nextTrending(event)" class="absolute right-3 top-1/2 -translate-y-1/2 z-20 bg-black/40 hover:bg-brand backdrop-blur-sm text-white w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer opacity-0 group-hover:opacity-100">&rarr;</button>
@@ -122,10 +119,10 @@
                 </div>
             </div>
 
-            <!-- BUSCADORES (Estilo Minimalista) -->
+            <!-- BUSCADORES (Buscador Global Más Grande 2/3 y Comunidad 1/3) -->
             <div class="flex flex-col md:flex-row gap-4 mb-8 w-full">
                 <!-- Buscador TMDB -->
-                <div class="relative w-full md:w-1/2">
+                <div class="relative w-full md:w-2/3">
                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <svg class="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     </div>
@@ -134,15 +131,15 @@
                 </div>
 
                 <!-- Buscador Colecciones -->
-                <div class="relative w-full md:w-1/2">
+                <div class="relative w-full md:w-1/3">
                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <svg class="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                     </div>
-                    <input type="text" id="searchListsInput" placeholder="Buscar colecciones de la comunidad..." class="w-full bg-surface/50 border border-white/10 rounded-2xl pl-11 pr-6 py-4 text-white text-sm outline-none focus:border-brand focus:bg-surface transition-all shadow-lg placeholder:text-gray-500 font-light">
+                    <input type="text" id="searchListsInput" placeholder="Buscar colecciones..." class="w-full bg-surface/50 border border-white/10 rounded-2xl pl-11 pr-6 py-4 text-white text-sm outline-none focus:border-brand focus:bg-surface transition-all shadow-lg placeholder:text-gray-500 font-light">
                 </div>
             </div>
 
-            <!-- Navegación de Colecciones -->
+            <!-- Pestañas y Filtros -->
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-white/5 pb-4">
                 <div class="flex items-center gap-2 overflow-x-auto scrollbar-none" id="listFiltersContainer">
                     <button id="btnTabPublicas" onclick="showPublicLists()" class="px-5 py-2 rounded-full text-xs font-bold transition-all bg-white text-darker shadow-lg cursor-pointer shrink-0">
@@ -156,7 +153,6 @@
                     </button>
                 </div>
                 
-                <!-- Géneros visualmente simplificados -->
                 <div class="flex items-center gap-2 overflow-x-auto scrollbar-none" id="genreFiltersContainer">
                     <button onclick="filterByTag('Todos')" class="tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all bg-white/10 text-white cursor-pointer shrink-0">All</button>
                     <button onclick="filterByTag('General')" class="tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all text-gray-500 hover:text-white cursor-pointer shrink-0">Gral</button>
@@ -166,15 +162,18 @@
                 </div>
             </div>
 
-            <!-- Grid de Listas (Estilo Editorial) -->
+            <!-- Recomendaciones TMDB -->
+            <div id="recommendationsSection" class="mb-12 hidden">
+                <h3 class="text-xl font-bold text-white mb-4">Recomendado para ti basado en tus colecciones</h3>
+                <div id="recommendationsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+            </div>
+
+            <!-- Grid de Listas -->
             <div id="listsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
         </div>
 
-        <!-- ========================================== -->
         <!-- VISTA: DETALLE DE LISTA -->
-        <!-- ========================================== -->
         <div id="listView" class="w-full hidden animate-fade-in">
-            <!-- Cabecera Editorial -->
             <div class="mb-12 flex flex-col items-center justify-center text-center gap-4 border-b border-white/5 pb-10 mt-6 relative">
                 <button onclick="window.location.reload()" class="absolute left-0 top-0 hidden md:flex items-center gap-2 px-4 py-2 text-xs font-bold text-gray-400 bg-surface/50 border border-white/10 rounded-full hover:text-white hover:bg-white/5 transition-all cursor-pointer group">
                     <span class="group-hover:-translate-x-1 transition-transform">&larr;</span> Regresar
@@ -190,7 +189,6 @@
                     </div>
                 </div>
                 
-                <!-- Botones de Acción -->
                 <div class="flex items-center justify-center gap-3 flex-wrap mt-6">
                     <button type="button" id="btnAgregarContenido" onclick="openAddContentModal()" class="bg-white text-darker hover:bg-gray-200 font-bold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer shadow-lg">
                         + Añadir Título
@@ -207,15 +205,11 @@
                 </div>
             </div>
 
-            <!-- Grid de Películas -->
             <div id="moviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6"></div>
         </div>
 
-        <!-- ========================================== -->
         <!-- VISTA: PERFIL PÚBLICO -->
-        <!-- ========================================== -->
         <div id="publicProfileView" class="w-full hidden animate-fade-in">
-            
             <div class="bg-surface/80 border border-white/5 rounded-3xl p-10 mb-10 shadow-2xl relative overflow-hidden backdrop-blur-sm mt-6">
                 <div class="flex flex-col sm:flex-row items-center gap-8 relative z-10">
                     <div class="relative group">
@@ -246,7 +240,6 @@
                 </div>
             </div>
 
-            <!-- Pestañas Perfil -->
             <div class="flex items-center gap-4 mb-8 border-b border-white/5 pb-4">
                 <button id="btnProfileListsTab" onclick="switchProfileTab('lists')" class="text-sm font-bold transition-all text-white border-b-2 border-brand pb-2 cursor-pointer">
                     Colecciones
@@ -275,15 +268,12 @@
         </div>
     </footer>
 
-    <!-- RESTO DE MODALES (Mantenidos igual en lógica pero actualizados visualmente a A24 Vibe) -->
-    <!-- (Los modales adoptan bg-surface/90 backdrop-blur-xl border border-white/10 rounded-3xl para estética Premium) -->
-    
-    <!-- MODAL DETALLE EJEMPLO ACTUALIZADO -->
+    <!-- MODAL: DETALLE, RESEÑA Y PUNTUACIÓN (100% Completo) -->
     <div id="mediaDetailModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[130] flex items-center justify-center hidden p-4 overflow-y-auto">
-        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-lg p-8 shadow-float relative flex flex-col animate-fade-in">
+        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-lg p-8 shadow-float relative flex flex-col max-h-[90vh] animate-fade-in">
             <button onclick="closeMediaDetailModal()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer z-10 bg-black/40 rounded-full w-8 h-8 flex items-center justify-center backdrop-blur-sm">&times;</button>
             
-            <div class="flex gap-5 mb-6 relative z-10">
+            <div class="flex gap-5 mb-6 relative z-10 shrink-0">
                 <img id="detailModalPoster" src="" class="w-28 h-40 object-cover rounded-lg shadow-xl border border-white/5 flex-shrink-0" alt="Poster">
                 <div class="flex flex-col justify-center">
                     <span id="detailModalMediaType" class="text-[9px] border border-brand/30 text-accent font-bold uppercase tracking-wider px-2 py-0.5 rounded w-fit mb-2">Película</span>
@@ -295,27 +285,151 @@
                 </div>
             </div>
 
-            <!-- ... resto del contenido del modal igual, clases actualizadas a bg-darker y border-white/5 ... -->
-            <p id="detailModalOverview" class="text-xs text-gray-300 font-light leading-relaxed mb-6 max-h-32 overflow-y-auto pr-2 custom-scrollbar">Sinopsis...</p>
-            
-            <hr class="border-white/5 my-4">
-            
-            <!-- (Controles de Puntuación y Reseña omitidos por brevedad, asume que heredan los estilos base) -->
-            <div class="text-center pt-4">
-                 <button onclick="closeMediaDetailModal()" class="text-xs text-gray-500 hover:text-white uppercase tracking-wider font-bold transition-colors">Cerrar</button>
+            <div class="overflow-y-auto pr-2 custom-scrollbar flex-grow">
+                <p id="detailModalOverview" class="text-xs text-gray-300 font-light leading-relaxed mb-6">Sinopsis...</p>
+                
+                <hr class="border-white/5 my-4">
+
+                <!-- Sistema de Puntuación Personal -->
+                <div class="py-2">
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-2">Mi Puntuación:</label>
+                    <div class="flex items-center gap-2">
+                        <select id="userPersonalRatingSelect" class="w-full bg-darker/50 border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-brand cursor-pointer transition-colors">
+                            <option value="0">Sin calificar</option>
+                            <option value="1">⭐ 1/5 - Muy mala</option>
+                            <option value="2">⭐⭐ 2/5 - Regular</option>
+                            <option value="3">⭐⭐⭐ 3/5 - Buena</option>
+                            <option value="4">⭐⭐⭐⭐ 4/5 - Muy buena</option>
+                            <option value="5">⭐⭐⭐⭐⭐ 5/5 - Obra maestra</option>
+                        </select>
+                        <button onclick="savePersonalRating()" class="bg-white/5 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer flex-shrink-0 border border-white/10">
+                            Calificar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sistema de Reseña Personal -->
+                <div class="py-2 mt-2">
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-2">Mi Reseña Personal:</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="userPersonalReviewInput" placeholder="Escribe una breve opinión..." class="w-full bg-darker/50 border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-brand transition-colors">
+                        <button onclick="savePersonalReview()" class="bg-white/5 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer flex-shrink-0 border border-white/10">
+                            Guardar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Reseñas de la comunidad -->
+                <div class="mt-4 pt-4 border-t border-white/5">
+                    <h4 class="text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-3">Reseñas de la comunidad:</h4>
+                    <div id="communityReviewsContainer" class="flex flex-col gap-2.5">
+                        <p class="text-xs text-gray-500 italic">Buscando opiniones de otros usuarios...</p>
+                    </div>
+                </div>
+
+                <hr class="border-white/5 my-4">
+
+                <!-- Selección de Colección -->
+                <div class="pt-2 flex flex-col gap-3">
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500">Selecciona una de tus colecciones:</label>
+                    <div id="detailModalListsContainer" class="flex flex-col gap-2"></div>
+
+                    <div class="mt-2 pt-3 border-t border-white/5 flex items-center justify-between">
+                        <span class="text-xs text-gray-500 font-light">¿No tienes la lista ideal?</span>
+                        <button onclick="createListFromModal()" class="bg-white/5 hover:bg-white/10 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                            + Crear nueva lista
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Resto de modales (Create, Edit Profile, etc. mantienen su ID y lógica) -->
-    
+    <!-- MODAL: CREAR LISTA -->
+    <div id="createListModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center hidden p-4">
+        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-md p-8 shadow-float relative animate-fade-in">
+            <button onclick="closeCreateListModal()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer">&times;</button>
+            <h3 class="text-2xl font-black text-white mb-6 tracking-tight">Nueva Colección</h3>
+            <form id="createListForm" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-2">Título de la lista</label>
+                    <input type="text" id="newListTitle" required placeholder="Ej: Maratón de Terror de los 80s" class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-2">Categoría / Género</label>
+                    <select id="newListTag" class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand cursor-pointer">
+                        <option value="Terror">Terror</option>
+                        <option value="Sci-Fi">Sci-Fi</option>
+                        <option value="Acción">Acción</option>
+                        <option value="Comedia">Comedia</option>
+                        <option value="Drama">Drama</option>
+                        <option value="Romántico">Romántico</option>
+                        <option value="Animación">Animación</option>
+                        <option value="Clásicos">Clásicos</option>
+                    </select>
+                </div>
+                <div class="space-y-3 pt-2">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" id="newListPrivate" class="w-4 h-4 accent-brand">
+                        <span class="text-xs text-gray-300 font-light">Hacer lista privada (solo tú podrás verla)</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" id="newListCollaborate" class="w-4 h-4 accent-brand" checked>
+                        <span class="text-xs text-gray-300 font-light">Permitir colaboración abierta</span>
+                    </label>
+                </div>
+                <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-colors cursor-pointer shadow-lg shadow-brand/20 mt-4">Crear Colección</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EDITAR PERFIL -->
+    <div id="editProfileModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[130] flex items-center justify-center hidden p-4">
+        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-md p-6 shadow-float relative flex flex-col animate-fade-in">
+            <button onclick="closeEditProfileModal()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer">&times;</button>
+            <h3 class="text-xl font-bold text-white mb-4">Editar mi perfil</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-1">Subir Foto de Perfil</label>
+                    <input type="file" id="editAvatarFile" accept="image/*" class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-2.5 text-white text-xs file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-brand file:text-white hover:file:bg-brand-dark cursor-pointer outline-none">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-1">Biografía</label>
+                    <textarea id="editBioInput" rows="3" placeholder="Cuéntanos algo sobre ti..." class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand resize-none"></textarea>
+                </div>
+                <button onclick="saveUserProfile()" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-colors cursor-pointer shadow-lg shadow-brand/20">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: BÚSQUEDA RÁPIDA -->
+    <div id="addContentModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[110] flex items-center justify-center hidden p-4">
+        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-2xl p-6 shadow-float relative flex flex-col max-h-[85vh] animate-fade-in">
+            <button onclick="closeAddContentModal()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer z-10">&times;</button>
+            <h3 class="text-xl font-bold text-white mb-4">Agregar contenido a la colección</h3>
+            <div class="relative mb-4">
+                <input type="text" id="quickSearchInput" placeholder="Escribe el nombre de una película o serie..." class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand">
+            </div>
+            <div id="quickSearchResults" class="flex-grow overflow-y-auto space-y-2 pr-1 max-h-[50vh] custom-scrollbar">
+                <p class="text-xs text-gray-500 text-center py-6">Empieza a escribir para buscar...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: INVITAR COLABORADOR -->
+    <div id="inviteModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[120] flex items-center justify-center hidden p-4">
+        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-md p-6 shadow-float relative animate-fade-in">
+            <button onclick="document.getElementById('inviteModal').classList.add('hidden')" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer">&times;</button>
+            <h3 class="text-xl font-bold text-white mb-2">Invitar colaboradores</h3>
+            <p class="text-xs text-gray-400 mb-6 font-light">Cualquier usuario con este enlace podrá editar esta lista.</p>
+            <div class="flex items-center gap-2 bg-darker/50 border border-white/10 rounded-xl p-2 mb-4">
+                <input type="text" id="inviteLinkInput" readonly class="w-full bg-transparent text-xs text-gray-300 px-2 outline-none select-all">
+                <button onclick="copyInviteLink()" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors cursor-pointer shrink-0">Copiar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Principal -->
     <script src="js/app.js"></script>
-    <style>
-        /* Ajuste para scrollbars editoriales */
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(217, 119, 6, 0.5); }
-    </style>
 </body>
 </html>
