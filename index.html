@@ -196,10 +196,14 @@
                 
                 <div class="flex items-center gap-2 overflow-x-auto scrollbar-none" id="genreFiltersContainer">
                     <button onclick="filterByTag('Todos')" class="tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all bg-white/10 text-white cursor-pointer shrink-0">All</button>
-                    <button onclick="filterByTag('General')" class="tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all text-gray-500 hover:text-white cursor-pointer shrink-0">Gral</button>
+                    <button onclick="filterByTag('General')" class="tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all text-gray-500 hover:text-white cursor-pointer shrink-0">General</button>
                     <button onclick="filterByTag('Terror')" class="tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all text-gray-500 hover:text-white cursor-pointer shrink-0">Terror</button>
                     <button onclick="filterByTag('Sci-Fi')" class="tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all text-gray-500 hover:text-white cursor-pointer shrink-0">Sci-Fi</button>
                     <button onclick="filterByTag('Drama')" class="tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all text-gray-500 hover:text-white cursor-pointer shrink-0">Drama</button>
+                    <button onclick="filterByTag('Animación')" class="tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all text-gray-500 hover:text-white cursor-pointer shrink-0">Animacion</button>
+                    <button onclick="filterByTag('Clásicos')" class="tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all text-gray-500 hover:text-white cursor-pointer shrink-0">Clásicos</button>
+
+
                 </div>
             </div>
 
@@ -471,6 +475,7 @@
                 <div>
                     <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-2">Categoría / Género</label>
                     <select id="newListTag" class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand cursor-pointer">
+                        <option value="General">General</option>
                         <option value="Terror">Terror</option>
                         <option value="Sci-Fi">Sci-Fi</option>
                         <option value="Acción">Acción</option>
