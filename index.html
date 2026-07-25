@@ -58,6 +58,29 @@
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(217, 119, 6, 0.5); }
+        .rating-star-container {
+        display: inline-flex;
+        position: relative;
+        cursor: pointer;
+        font-size: 1.8rem;
+    }
+    .rating-star-container .star-half-wrapper {
+        position: relative;
+        display: inline-block;
+        color: #4b5563; /* Gris inactivo */
+    }
+    .rating-star-container .star-half-wrapper .half {
+        position: absolute;
+        top: 0;
+        width: 50%;
+        height: 100%;
+        z-index: 2;
+    }
+    .rating-star-container .star-half-wrapper .half.left { left: 0; }
+    .rating-star-container .star-half-wrapper .half.right { right: 0; }
+    
+    /* Clases de llenado dinámico */
+    .star-filled { color: #facc15 !important; } /* Amarillo */
     </style>
 </head>
 <body class="bg-darker text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand selection:text-white">
@@ -370,27 +393,42 @@
                 </div>
 
                 <!-- PESTAÑA 2: MI ACTIVIDAD (Calificación por estrellas y Reseña) -->
-                <div id="detailTabReview" class="space-y-6 hidden">
-                    <!-- Sistema de Puntuación Estilo Letterboxd (10 mitades) -->
-                    <div class="bg-darker/40 border border-white/5 rounded-2xl p-5">
-                        <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-3">Calificar Título:</label>
-                        <div class="flex items-center gap-3">
-                            <div id="starRatingContainer" class="flex items-center gap-1 cursor-pointer text-2xl">
-                                <span onclick="setRating(1)" onmousemove="hoverRating(1)" class="star-half text-gray-600 transition-colors">★</span>
-                                <span onclick="setRating(2)" onmousemove="hoverRating(2)" class="star-half text-gray-600 transition-colors">★</span>
-                                <span onclick="setRating(3)" onmousemove="hoverRating(3)" class="star-half text-gray-600 transition-colors">★</span>
-                                <span onclick="setRating(4)" onmousemove="hoverRating(4)" class="star-half text-gray-600 transition-colors">★</span>
-                                <span onclick="setRating(5)" onmousemove="hoverRating(5)" class="star-half text-gray-600 transition-colors">★</span>
-                                <span onclick="setRating(6)" onmousemove="hoverRating(6)" class="star-half text-gray-600 transition-colors">★</span>
-                                <span onclick="setRating(7)" onmousemove="hoverRating(7)" class="star-half text-gray-600 transition-colors">★</span>
-                                <span onclick="setRating(8)" onmousemove="hoverRating(8)" class="star-half text-gray-600 transition-colors">★</span>
-                                <span onclick="setRating(9)" onmousemove="hoverRating(9)" class="star-half text-gray-600 transition-colors">★</span>
-                                <span onclick="setRating(10)" onmousemove="hoverRating(10)" class="star-half text-gray-600 transition-colors">★</span>
-                            </div>
-                            <span id="starRatingText" class="text-xs text-gray-400 font-medium">Sin calificar</span>
-                        </div>
-                        <input type="hidden" id="userPersonalRatingInput" value="0">
-                    </div>
+                <div class="bg-darker/40 border border-white/5 rounded-2xl p-5">
+    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-3">Calificar Título:</label>
+    <div class="flex items-center gap-3">
+        <!-- Contenedor de 5 estrellas con soporte de mitades -->
+        <div id="starRatingContainer" class="rating-star-container flex items-center gap-1" onmouseleave="resetStarHover()">
+            <!-- Se generan las 5 estrellas, cada una con su mitad izquierda y derecha -->
+            <div class="star-half-wrapper" data-value="1">
+                <div class="half left" onclick="setHalfRating(0.5)" onmouseenter="hoverHalfRating(0.5)"></div>
+                <div class="half right" onclick="setHalfRating(1)" onmouseenter="hoverHalfRating(1)"></div>
+                <span class="star-icon">★</span>
+            </div>
+            <div class="star-half-wrapper" data-value="2">
+                <div class="half left" onclick="setHalfRating(1.5)" onmouseenter="hoverHalfRating(1.5)"></div>
+                <div class="half right" onclick="setHalfRating(2)" onmouseenter="hoverHalfRating(2)"></div>
+                <span class="star-icon">★</span>
+            </div>
+            <div class="star-half-wrapper" data-value="3">
+                <div class="half left" onclick="setHalfRating(2.5)" onmouseenter="hoverHalfRating(2.5)"></div>
+                <div class="half right" onclick="setHalfRating(3)" onmouseenter="hoverHalfRating(3)"></div>
+                <span class="star-icon">★</span>
+            </div>
+            <div class="star-half-wrapper" data-value="4">
+                <div class="half left" onclick="setHalfRating(3.5)" onmouseenter="hoverHalfRating(3.5)"></div>
+                <div class="half right" onclick="setHalfRating(4)" onmouseenter="hoverHalfRating(4)"></div>
+                <span class="star-icon">★</span>
+            </div>
+            <div class="star-half-wrapper" data-value="5">
+                <div class="half left" onclick="setHalfRating(4.5)" onmouseenter="hoverHalfRating(4.5)"></div>
+                <div class="half right" onclick="setHalfRating(5)" onmouseenter="hoverHalfRating(5)"></div>
+                <span class="star-icon">★</span>
+            </div>
+        </div>
+        <span id="starRatingText" class="text-xs text-gray-400 font-medium ml-2">Sin calificar</span>
+    </div>
+    <input type="hidden" id="userPersonalRatingInput" value="0">
+</div>
 
                     <!-- Sistema de Reseña Personal -->
                     <div class="bg-darker/40 border border-white/5 rounded-2xl p-5">

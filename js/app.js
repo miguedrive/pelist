@@ -1959,3 +1959,69 @@ async function loadCommunityReviewsForModal(targetTmdbId, mediaType = 'movie') {
         container.innerHTML = '<p class="text-xs text-red-500 italic">Error al cargar reseñas de la comunidad.</p>';
     }
 }
+let currentSelectedRating = 0;
+
+function setHalfRating(rating) {
+    currentSelectedRating = rating;
+    const input = document.getElementById('userPersonalRatingInput');
+    if (input) input.value = rating;
+    renderStarsUI(rating);
+    savePersonalRating(); // Guarda automáticamente en localStorage y base de datos
+}
+
+function hoverHalfRating(rating) {
+    renderStarsUI(rating);
+}
+
+function resetStarHover() {
+    const input = document.getElementById('userPersonalRatingInput');
+    const savedRating = input ? parseFloat(input.value || '0') : 0;
+    renderStarsUI(savedRating);
+}
+
+function renderStarsUI(rating) {
+    const wrappers = document.querySelectorAll('.star-half-wrapper');
+    const textSpan = document.getElementById('starRatingText');
+
+    const descriptions = {
+        0.5: '⭐ 0.5/5',
+        1: '⭐ 1/5 - Muy mala',
+        1.5: '⭐ 1.5/5',
+        2: '⭐⭐ 2/5 - Regular',
+        2.5: '⭐⭐ 2.5/5',
+        3: '⭐⭐⭐ 3/5 - Buena',
+        3.5: '⭐⭐⭐ 3.5/5',
+        4: '⭐⭐⭐⭐ 4/5 - Muy buena',
+        4.5: '⭐⭐⭐⭐ 4.5/5',
+        5: '⭐⭐⭐⭐⭐ 5/5 - Obra maestra'
+    };
+
+    wrappers.forEach((wrapper, index) => {
+        const starIndex = index + 1;
+        const icon = wrapper.querySelector('.star-icon');
+        
+        // Limpiamos estilos previos de mitades con pseudo-elementos o clases
+        wrapper.style.background = '';
+        icon.classList.remove('star-filled');
+        
+        if (starIndex <= rating) {
+            // Estrella completa pintada
+            icon.classList.add('star-filled');
+        } else if (starIndex - 0.5 === rating) {
+            // Media estrella pintada (truco visual con degradado lineal de mitad amarilla y mitad gris)
+            icon.style.background = 'linear-gradient(90deg, #facc15 50%, #4b5563 50%)';
+            icon.style.webkitBackgroundClip = 'text';
+            icon.style.webkitTextFillColor = 'transparent';
+        } else {
+            icon.style.color = '#4b5563';
+        }
+    });
+
+    if (textSpan) {
+        if (rating === 0) {
+            textSpan.innerText = 'Sin calificar';
+        } else {
+            textSpan.innerText = descriptions[rating] || `${rating}/5`;
+        }
+    }
+}
