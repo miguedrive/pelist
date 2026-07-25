@@ -358,17 +358,20 @@ async function openList(listId, title, username) {
     const btnAgregarContenido = document.getElementById('btnAgregarContenido');
     const btnInvitar = document.getElementById('btnInvitar');
     const btnRenombrar = document.getElementById('btnRenombrarLista'); 
+    const btnCambiarTag = document.getElementById('btnCambiarTagLista');
 
     if (currentUsername && currentUsername === username) {
         if (btnEliminar) btnEliminar.classList.remove('hidden');
         if (btnAgregarContenido) btnAgregarContenido.classList.remove('hidden');
         if (btnInvitar) btnInvitar.classList.remove('hidden');
         if (btnRenombrar) btnRenombrar.classList.remove('hidden'); 
+        if (btnCambiarTag) btnCambiarTag.classList.remove('hidden');
     } else {
         if (btnEliminar) btnEliminar.classList.add('hidden');
         if (btnAgregarContenido) btnAgregarContenido.classList.add('hidden');
         if (btnInvitar) btnInvitar.classList.add('hidden');
         if (btnRenombrar) btnRenombrar.classList.add('hidden'); 
+        if (btnCambiarTag) btnCambiarTag.classList.add('hidden');
     }
 
     await loadListItems(listId);
@@ -1887,5 +1890,45 @@ async function loadCommunityReviewsForModal(targetTmdbId, mediaType = 'movie') {
     } catch (err) {
         console.error(err);
         container.innerHTML = '<p class="text-xs text-red-500 italic">Error al cargar reseñas de la comunidad.</p>';
+    }
+}
+// ==========================================
+// CAMBIAR CATEGORÍA / TAG DE LA LISTA ACTUAL
+// ==========================================
+async function changeCurrentListTag() {
+    if (!currentActiveListId) return;
+
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión.');
+        return;
+    }
+
+    // Opciones de etiquetas disponibles
+    const availableTags = ['General', 'Terror', 'Sci-Fi', 'Acción', 'Comedia', 'Drama', 'Romántico', 'Animación', 'Clásicos'];
+    const newTag = prompt(`Selecciona o escribe la nueva categoría para esta lista:\n(${availableTags.join(', ')})`);
+
+    if (!newTag || !newTag.trim()) return;
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=update_list_tag`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ list_id: currentActiveListId, new_tag: newTag.trim() })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+            showToast('¡Categoría actualizada con éxito!');
+            loadDashboard(); 
+        } else {
+            alert(data.error || 'No se pudo actualizar la categoría.');
+        }
+    } catch (e) {
+        console.error(e);
+        alert('Error de conexión.');
     }
 }
