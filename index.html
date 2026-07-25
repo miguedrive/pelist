@@ -31,6 +31,7 @@
         }
     </script>
     <style>
+      <style>
         /* Textura de Ruido Cinematográfico (Film Grain) */
         body::before {
             content: "";
@@ -59,7 +60,7 @@
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(217, 119, 6, 0.5); }
 
-        /* Estilos seguros para las estrellas interactivas con mitades */
+        /* Estilos limpios para las estrellas con mitades */
         .rating-star-container {
             display: inline-flex;
             position: relative;
@@ -83,6 +84,7 @@
         .rating-star-container .star-half-wrapper .half.right { right: 0; }
         
         .star-filled { color: #facc15 !important; }
+    </style>
     </style>
 </head>
 <body class="bg-darker text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand selection:text-white">
@@ -135,30 +137,31 @@
                     <p class="text-gray-400 text-sm leading-relaxed font-light">Descubre películas, series y comparte! No sabés que ver? Querés recomendar algo? Acá tenes el lugar.</p>
                 </div>
                 
-                <div id="heroTrendingCard" class="w-full md:w-[420px] bg-darker/60 border border-white/10 rounded-2xl p-5 shadow-2xl relative z-10 flex flex-col justify-between overflow-hidden group transition-all duration-500 hover:-translate-y-2 hover:shadow-float">
-                    <button onclick="prevTrending(event)" class="absolute left-3 top-1/2 -translate-y-1/2 z-20 bg-black/40 hover:bg-brand backdrop-blur-sm text-white w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer opacity-0 group-hover:opacity-100">&larr;</button>
-                    <button onclick="nextTrending(event)" class="absolute right-3 top-1/2 -translate-y-1/2 z-20 bg-black/40 hover:bg-brand backdrop-blur-sm text-white w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer opacity-0 group-hover:opacity-100">&rarr;</button>
+                <div id="heroTrendingCard" class="w-full h-[450px] sm:h-[500px] rounded-3xl mb-12 shadow-2xl relative overflow-hidden flex flex-col justify-between p-8 sm:p-14 group transition-all duration-500 cursor-pointer">
+                <button onclick="prevTrending(event)" class="absolute left-5 top-1/2 -translate-y-1/2 z-20 bg-black/40 hover:bg-brand backdrop-blur-sm text-white w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer opacity-0 group-hover:opacity-100">&larr;</button>
+                <button onclick="nextTrending(event)" class="absolute right-5 top-1/2 -translate-y-1/2 z-20 bg-black/40 hover:bg-brand backdrop-blur-sm text-white w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer opacity-0 group-hover:opacity-100">&rarr;</button>
 
-                    <!-- Imagen de fondo con bordes difuminados estilo Letterboxd -->
-                    <div class="absolute inset-0 z-0 opacity-60 group-hover:scale-110 transition-transform duration-[1.5s] ease-out">
-                        <img id="heroBackdrop" src="" class="w-full h-full object-cover" alt="Tendencia">
-                        <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/50 to-transparent"></div>
-                        <div class="absolute inset-0 bg-gradient-to-r from-darker via-transparent to-darker/80"></div>
-                        <div class="absolute inset-0 bg-gradient-to-b from-darker/80 via-transparent to-transparent"></div>
-                    </div>
-                    
-                    <div class="relative z-10 flex justify-end">
-                        <span id="heroMediaType" class="text-[9px] border border-white/20 bg-black/50 backdrop-blur-md text-white font-bold uppercase tracking-wider px-3 py-1 rounded-full">Destacado</span>
-                    </div>
-                    
-                    <div class="relative z-10 mt-28">
-                        <div class="flex items-end justify-between gap-3 mb-2">
-                            <h4 id="heroTitle" class="text-white font-black text-2xl tracking-tight leading-none drop-shadow-md">Cargando...</h4>
-                            <span id="heroRating" class="text-xs bg-black/50 backdrop-blur-md text-accent font-bold px-2 py-1 rounded-md border border-white/10 shrink-0 shadow-lg">★ 0.0</span>
-                        </div>
-                        <p id="heroOverview" class="text-xs text-gray-300/80 line-clamp-2 leading-relaxed font-light">...</p>
-                    </div>
+                <!-- Imagen de fondo con difuminado lateral y superior -->
+                <div class="absolute inset-0 z-0 opacity-70 group-hover:scale-105 transition-transform duration-[1.5s] ease-out">
+                    <img id="heroBackdrop" src="" class="w-full h-full object-cover" alt="Tendencia">
+                    <!-- Degradado superior y laterales oscurecidos -->
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-darker/90"></div>
+                    <div class="absolute inset-0 bg-gradient-to-r from-darker via-transparent to-darker"></div>
                 </div>
+                
+                <div class="relative z-10 flex justify-between items-center">
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-accent font-black opacity-90">Película Destacada de Hoy</span>
+                    <span id="heroMediaType" class="text-[9px] border border-white/20 bg-black/50 backdrop-blur-md text-white font-bold uppercase tracking-wider px-3 py-1 rounded-full">Destacado</span>
+                </div>
+                
+                <div class="relative z-10 max-w-2xl mt-auto">
+                    <div class="flex items-center gap-3 mb-2">
+                        <h4 id="heroTitle" class="text-white font-black text-3xl sm:text-5xl tracking-tight leading-none drop-shadow-lg">Cargando...</h4>
+                        <span id="heroRating" class="text-xs bg-black/60 backdrop-blur-md text-accent font-bold px-2.5 py-1 rounded-md border border-white/10 shrink-0 shadow-lg">★ 0.0</span>
+                    </div>
+                    <p id="heroOverview" class="text-xs sm:text-sm text-gray-300/90 line-clamp-2 leading-relaxed font-light drop-shadow">...</p>
+                </div>
+            </div>
             </div>
 
             <!-- BUSCADORES -->
@@ -396,12 +399,11 @@
                     </div>
                 </div>
 
-                <!-- PESTAÑA 2: MI ACTIVIDAD (Calificación por estrellas y Reseña) -->
+                <!-- PESTAÑA 2: MI ACTIVIDAD (Calificación con 5 estrellas y mitades exactas) -->
                 <div id="detailTabReview" class="space-y-6 hidden">
                     <div class="bg-darker/40 border border-white/5 rounded-2xl p-5">
                         <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-3">Calificar Título:</label>
                         <div class="flex items-center gap-3">
-                            <!-- Contenedor de 5 estrellas con soporte de mitades exactas estilo Letterboxd -->
                             <div id="starRatingContainer" class="rating-star-container flex items-center gap-1" onmouseleave="resetStarHover()">
                                 <div class="star-half-wrapper" data-value="1">
                                     <div class="half left" onclick="setHalfRating(0.5)" onmouseenter="hoverHalfRating(0.5)"></div>
