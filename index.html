@@ -66,32 +66,32 @@
     <div class="fixed top-[-20%] left-[-10%] w-[500px] h-[500px] bg-brand/10 rounded-full blur-[120px] pointer-events-none z-[-1]"></div>
     <div class="fixed bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-emerald-900/10 rounded-full blur-[150px] pointer-events-none z-[-1]"></div>
 
-    <!-- HEADER / NAVEGACIÓN -->
-    <header class="border-b border-white/5 bg-surface/60 backdrop-blur-xl sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-3 cursor-pointer no-underline group">
-                <h1 class="text-2xl font-black tracking-tighter text-brand transition-colors group-hover:text-accent">PELIST<span class="text-white/50">.</span></h1>
-            </a>
-            
-            <div class="flex items-center gap-4">
-                <button type="button" onclick="openUserOwnProfile()" class="flex items-center gap-3 bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-1.5 rounded-full transition-all duration-300 cursor-pointer group" title="Ver mi perfil">
-                    <img id="navUserAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60" class="w-7 h-7 rounded-full object-cover border border-white/20 group-hover:border-brand transition-colors">
-                    <span id="navUsernameDisplay" class="text-white text-xs font-bold group-hover:text-accent transition-colors">Cargando...</span>
-                </button>
+   <!-- HEADER / NAVEGACIÓN -->
+<header class="border-b border-white/5 bg-surface/60 backdrop-blur-xl sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-3 cursor-pointer no-underline group">
+            <h1 class="text-2xl font-black tracking-tighter text-brand transition-colors group-hover:text-accent">PELIST<span class="text-white/50">.</span></h1>
+        </a>
+        
+        <div class="flex items-center gap-4">
+            <button type="button" onclick="openUserOwnProfile()" class="flex items-center gap-3 bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-1.5 rounded-full transition-all duration-300 cursor-pointer group" title="Ver mi perfil">
+                <img id="navUserAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60" class="w-7 h-7 rounded-full object-cover border border-white/20 group-hover:border-brand transition-colors">
+                <span id="navUsernameDisplay" class="text-white text-xs font-bold group-hover:text-accent transition-colors">Cargando...</span>
+            </button>
 
-                <button type="button" onclick="openCreateListModal()" class="bg-brand hover:bg-brand-dark text-white font-semibold text-xs px-5 py-2.5 rounded-xl transition-all duration-300 cursor-pointer shadow-lg shadow-brand/20 hover:shadow-glow hover:-translate-y-0.5 flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
-                    <span>Nueva Colección</span>
-                </button>
+            <button type="button" onclick="openCreateListModal()" class="bg-brand hover:bg-brand-dark text-white font-semibold text-xs px-5 py-2.5 rounded-xl transition-all duration-300 cursor-pointer shadow-lg shadow-brand/20 hover:shadow-glow hover:-translate-y-0.5 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
+                <span>Nueva Colección</span>
+            </button>
 
-                <div class="flex items-center gap-2 border-l border-white/10 pl-4">
-                    <button type="button" onclick="logout()" class="text-gray-500 hover:text-red-400 transition-colors cursor-pointer" title="Cerrar Sesión">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                    </button>
-                </div>
+            <div class="flex items-center gap-2 border-l border-white/10 pl-4">
+                <button type="button" onclick="logout()" class="text-gray-500 hover:text-red-400 transition-colors cursor-pointer" title="Cerrar Sesión">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                </button>
             </div>
         </div>
-    </header>
+    </div>
+</header>
 
     <!-- CONTENIDO PRINCIPAL -->
     <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full relative z-10">
@@ -371,16 +371,23 @@
 
                 <!-- PESTAÑA 2: MI ACTIVIDAD (Calificación por estrellas y Reseña) -->
                 <div id="detailTabReview" class="space-y-6 hidden">
-                    <!-- Sistema de Puntuación por Estrellas Interactivas -->
+                    <!-- Sistema de Puntuación Estilo Letterboxd (10 mitades) -->
                     <div class="bg-darker/40 border border-white/5 rounded-2xl p-5">
                         <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-3">Calificar Título:</label>
-                        <div class="flex items-center gap-2" id="starRatingContainer">
-                            <button type="button" onclick="setStarRating(1)" class="star-btn text-2xl text-gray-600 hover:text-yellow-400 transition-colors cursor-pointer" data-value="1">★</button>
-                            <button type="button" onclick="setStarRating(2)" class="star-btn text-2xl text-gray-600 hover:text-yellow-400 transition-colors cursor-pointer" data-value="2">★</button>
-                            <button type="button" onclick="setStarRating(3)" class="star-btn text-2xl text-gray-600 hover:text-yellow-400 transition-colors cursor-pointer" data-value="3">★</button>
-                            <button type="button" onclick="setStarRating(4)" class="star-btn text-2xl text-gray-600 hover:text-yellow-400 transition-colors cursor-pointer" data-value="4">★</button>
-                            <button type="button" onclick="setStarRating(5)" class="star-btn text-2xl text-gray-600 hover:text-yellow-400 transition-colors cursor-pointer" data-value="5">★</button>
-                            <span id="starRatingText" class="text-xs text-gray-400 ml-3 font-semibold">Sin calificar</span>
+                        <div class="flex items-center gap-3">
+                            <div id="starRatingContainer" class="flex items-center gap-1 cursor-pointer text-2xl">
+                                <span onclick="setRating(1)" onmousemove="hoverRating(1)" class="star-half text-gray-600 transition-colors">★</span>
+                                <span onclick="setRating(2)" onmousemove="hoverRating(2)" class="star-half text-gray-600 transition-colors">★</span>
+                                <span onclick="setRating(3)" onmousemove="hoverRating(3)" class="star-half text-gray-600 transition-colors">★</span>
+                                <span onclick="setRating(4)" onmousemove="hoverRating(4)" class="star-half text-gray-600 transition-colors">★</span>
+                                <span onclick="setRating(5)" onmousemove="hoverRating(5)" class="star-half text-gray-600 transition-colors">★</span>
+                                <span onclick="setRating(6)" onmousemove="hoverRating(6)" class="star-half text-gray-600 transition-colors">★</span>
+                                <span onclick="setRating(7)" onmousemove="hoverRating(7)" class="star-half text-gray-600 transition-colors">★</span>
+                                <span onclick="setRating(8)" onmousemove="hoverRating(8)" class="star-half text-gray-600 transition-colors">★</span>
+                                <span onclick="setRating(9)" onmousemove="hoverRating(9)" class="star-half text-gray-600 transition-colors">★</span>
+                                <span onclick="setRating(10)" onmousemove="hoverRating(10)" class="star-half text-gray-600 transition-colors">★</span>
+                            </div>
+                            <span id="starRatingText" class="text-xs text-gray-400 font-medium">Sin calificar</span>
                         </div>
                         <input type="hidden" id="userPersonalRatingInput" value="0">
                     </div>

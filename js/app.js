@@ -20,6 +20,16 @@ document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
     checkUrlInviteParam();
     loadHeroTrending();
+    
+    // Configurar evento para restaurar el hover de las estrellas al salir del contenedor
+    const starContainer = document.getElementById('starRatingContainer');
+    if (starContainer) {
+        starContainer.addEventListener('mouseleave', () => {
+            const input = document.getElementById('userPersonalRatingInput');
+            const currentScore = input ? parseInt(input.value || '0') : 0;
+            updateStarUI(currentScore);
+        });
+    }
 });
 
 function setupEventListeners() {
@@ -137,9 +147,6 @@ async function loadDashboard() {
     }
 }
 
-// ==========================================
-// FILTRAR LISTAS POR GÉNERO / ETIQUETA
-// ==========================================
 function filterByTag(tag) {
     currentSelectedTag = tag;
     applyFiltersAndRender();
@@ -194,9 +201,6 @@ function applyFiltersAndRender() {
     renderLists(listasFiltradas);
 }
 
-// ==========================================
-// RENDERIZAR LAS TARJETAS EN EL DASHBOARD
-// ==========================================
 function renderLists(lists) {
     const container = document.getElementById('listsContainer');
     if (!container) return;
@@ -309,9 +313,6 @@ function renderLists(lists) {
     });
 }
 
-// ==========================================
-// PESTAÑAS PRINCIPALES CORREGIDAS
-// ==========================================
 function showPublicLists() {
     setTab('public');
     currentSelectedTag = 'Todos'; 
@@ -331,7 +332,7 @@ function showPrivateLists() {
 }
 
 // ==========================================
-// ABRIR VISTA DE DETALLE DE LISTA (Corregido el Renombrar)
+// ABRIR VISTA DE DETALLE DE LISTA
 // ==========================================
 async function openList(listId, title, username) {
     currentActiveListId = listId;
@@ -483,7 +484,7 @@ async function loadListItems(listId) {
 }
 
 // ==========================================
-// PERFIL PÚBLICO
+// PERFIL PÚBLICO Y SINCRONIZACIÓN DE RESEÑAS
 // ==========================================
 async function openPublicProfile(username, event) {
     if (event) event.stopPropagation();
@@ -573,6 +574,215 @@ async function openPublicProfile(username, event) {
         }
     } catch (e) {
         console.error("Error cargando perfil público", e);
+    }
+}
+
+// Controla las pestañas del perfil
+function switchProfileTab(tab) {
+    const listsTabBtn = document.getElementById('btnProfileListsTab');
+    const reviewsTabBtn = document.getElementById('btnProfileReviewsTab');
+    const listsSection = document.getElementById('profileListsSection');
+    const reviewsSection = document.getElementById('profileReviewsSection');
+
+    const activeStyle = "text-sm font-bold transition-all text-white border-b-2 border-brand pb-2 cursor-pointer";
+    const inactiveStyle = "text-sm font-bold transition-all text-gray-500 hover:text-white border-b-2 border-transparent pb-2 cursor-pointer";
+
+    if (tab === 'lists') {
+        if (listsTabBtn) listsTabBtn.className = activeStyle;
+        if (reviewsTabBtn) reviewsTabBtn.className = inactiveStyle;
+        if (listsSection) listsSection.classList.remove('hidden');
+        if (reviewsSection) reviewsSection.classList.add('hidden');
+    } else {
+        if (listsTabBtn) listsTabBtn.className = inactiveStyle;
+        if (reviewsTabBtn) reviewsTabBtn.className = activeStyle;
+        if (listsSection) listsSection.classList.add('hidden');
+        if (reviewsSection) reviewsSection.classList.remove('hidden');
+        
+        const usernameEl = document.getElementById('publicUserName');
+        if (usernameEl) {
+            loadPublicUserReviews(usernameEl.innerText);
+        }
+    }
+}
+
+// Carga las reseñas en el perfil (con respaldo para datos locales atrapados)
+async function loadPublicUserReviews(username) {
+    const container = document.getElementById('publicUserReviewsContainer');
+    if (!container) return;
+    
+    container.innerHTML = '<p class="text-xs text-gray-500 col-span-full text-center py-10">Cargando el diario de reseñas...</p>';
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=get_user_reviews&username=${encodeURIComponent(username)}`);
+        const data = await res.json();
+        
+        let reviewsToDisplay = [];
+
+        if (data.success && data.reviews && data.reviews.length > 0) {
+            reviewsToDisplay = data.reviews;
+        }
+
+        // --- SISTEMA DE SINCRONIZACIÓN AUTOMÁTICA ---
+        // Si es tu propio perfil, rescata reseñas locales que no estén en la Base de Datos
+        const currentLoggedUser = localStorage.getItem('pelist_user');
+        if (currentLoggedUser === username) {
+            const localReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+            const localRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+            
+            for (const [tmdbIdStr, reviewText] of Object.entries(localReviews)) {
+                const tmdbId = parseInt(tmdbIdStr);
+                const existsInDB = reviewsToDisplay.some(r => parseInt(r.tmdb_id) === tmdbId);
+                
+                if (!existsInDB && reviewText.trim() !== '') {
+                    reviewsToDisplay.push({
+                        tmdb_id: tmdbId,
+                        media_type: 'movie', 
+                        rating: localRatings[tmdbId] || 0,
+                        review: reviewText,
+                        isLocalOnly: true // Bandera para mostrar indicador
+                    });
+                    // Sube la reseña a la BD en segundo plano
+                    syncReviewToDB(tmdbId, 'movie'); 
+                }
+            }
+        }
+
+        if (reviewsToDisplay.length > 0) {
+            container.innerHTML = '';
+            
+            for (const review of reviewsToDisplay) {
+                const mediaType = review.media_type || 'movie';
+                let title = 'Título desconocido';
+                let poster = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=60';
+                
+                try {
+                    const tmdbRes = await fetch(`https://api.themoviedb.org/3/${mediaType}/${review.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`);
+                    const tmdbData = await tmdbRes.json();
+                    poster = tmdbData.poster_path ? `https://image.tmdb.org/t/p/w200${tmdbData.poster_path}` : poster;
+                    title = tmdbData.title || tmdbData.name || title;
+                } catch(e) {}
+
+                const div = document.createElement('div');
+                div.className = "flex gap-4 bg-darker/50 border border-white/5 rounded-2xl p-4 transition-colors hover:border-white/10 relative";
+                
+                // Indicador visual de que se rescató y se está guardando en la nube
+                const syncBadge = review.isLocalOnly ? `<span class="absolute top-3 right-3 flex h-2 w-2" title="Sincronizando a la nube..."><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-brand"></span></span>` : '';
+
+                // Calcular la representación visual de la puntuación en formato de 5 estrellas (soporta decimales como 3.5)
+                const numericRating = Number(review.rating || 0);
+                const displayRatingText = numericRating > 0 ? (numericRating > 10 ? (numericRating / 2).toFixed(1) : numericRating) : '-';
+
+                div.innerHTML = `
+                    <img src="${poster}" class="w-20 h-28 object-cover rounded-xl shadow-lg shrink-0 cursor-pointer border border-white/5" onclick="openTitleDetails(${review.tmdb_id}, '${mediaType}')" alt="${title}">
+                    <div class="flex-grow flex flex-col justify-center relative">
+                        ${syncBadge}
+                        <h4 class="text-white font-bold text-sm mb-2 pr-4 cursor-pointer hover:text-brand transition-colors" onclick="openTitleDetails(${review.tmdb_id}, '${mediaType}')">${title}</h4>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-[10px] text-accent font-bold px-2 py-0.5 rounded bg-white/5 border border-white/5 shadow-inner">★ ${displayRatingText}/5</span>
+                        </div>
+                        <p class="text-xs text-gray-300 italic font-light bg-surface/50 p-3 rounded-xl border border-white/5">"${review.review || review.review_text || 'Sin reseña escrita.'}"</p>
+                    </div>
+                `;
+                container.appendChild(div);
+            }
+        } else {
+            container.innerHTML = `<p class="text-xs text-gray-500 col-span-full text-center py-10 font-light">@${username} aún no ha registrado ninguna reseña en su diario.</p>`;
+        }
+    } catch (e) {
+        console.error("Error al cargar reseñas del perfil:", e);
+        container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-10">Ocurrió un error al cargar las reseñas.</p>';
+    }
+}
+
+// ==========================================
+// LISTAS DENTRO DEL PERFIL (INLINE)
+// ==========================================
+async function openProfileListInline(listId, title) {
+    let inlineContainer = document.getElementById('profileInlineListWrapper');
+    
+    if (!inlineContainer) {
+        inlineContainer = document.createElement('div');
+        inlineContainer.id = 'profileInlineListWrapper';
+        inlineContainer.className = "mt-12 pt-8 border-t border-white/10 w-full animate-fadeIn";
+        
+        const publicProfileView = document.getElementById('publicProfileView');
+        if (publicProfileView) publicProfileView.appendChild(inlineContainer);
+    }
+
+    inlineContainer.classList.remove('hidden');
+    inlineContainer.innerHTML = `
+        <div class="flex items-center justify-between mb-6 bg-surface/80 border border-white/10 p-6 rounded-2xl shadow-xl">
+            <div>
+                <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">Visualizando Lista</span>
+                <h3 class="text-2xl font-black text-white tracking-tight mt-1">${title}</h3>
+                <p id="inlineListStats" class="text-xs text-brand font-bold uppercase mt-1"></p>
+            </div>
+            <button onclick="document.getElementById('profileInlineListWrapper').remove()" class="bg-white/10 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                ✕ Cerrar vista
+            </button>
+        </div>
+        <div id="inlineMoviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <p class="text-xs text-gray-500 col-span-full py-8 text-center animate-pulse">Cargando películas de la lista...</p>
+        </div>
+    `;
+
+    inlineContainer.scrollIntoView({ behavior: 'smooth' });
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${listId}`);
+        const items = await res.json();
+        const container = document.getElementById('inlineMoviesContainer');
+
+        if (!Array.isArray(items) || items.length === 0) {
+            container.innerHTML = '<div class="col-span-full py-12 text-center border border-dashed border-white/10 rounded-2xl"><p class="text-gray-400 text-xs">Esta colección está vacía.</p></div>';
+            return;
+        }
+
+        const promesasTMDB = items.map(async item => {
+            try {
+                const r = await fetch(`https://api.themoviedb.org/3/${item.media_type}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`);
+                return await r.json();
+            } catch (err) {
+                return null;
+            }
+        });
+
+        const detallesTMDB = await Promise.all(promesasTMDB);
+
+        let totalMinutos = 0;
+        detallesTMDB.forEach(info => {
+            if (info && info.runtime) totalMinutos += info.runtime;
+        });
+
+        const statsElement = document.getElementById('inlineListStats');
+        if (statsElement && totalMinutos > 0) {
+            const horas = Math.floor(totalMinutos / 60);
+            const minutos = totalMinutos % 60;
+            statsElement.innerText = `⏱️ Tiempo estimado de maratón: ${horas}h ${minutos}m`;
+        }
+
+        container.innerHTML = detallesTMDB.map((info, idx) => {
+            if (!info || info.success === false) return '';
+            const movieTitle = info.title || info.name;
+            const poster = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
+            const year = (info.release_date || info.first_air_date || '').split('-')[0];
+            const mediaType = items[idx].media_type;
+            const tmdbId = items[idx].tmdb_id;
+
+            return `
+                <div onclick="openTitleDetails(${tmdbId}, '${mediaType}', event)" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border border-white/10 hover:border-brand transition-all cursor-pointer">
+                    <img src="${poster}" alt="${movieTitle}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                        <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full w-fit mb-1">${mediaType}</span>
+                        <h4 class="text-white font-bold text-xs truncate">${movieTitle}</h4>
+                        <span class="text-[10px] text-gray-400">${year}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+    } catch (e) {
+        console.error("Error cargando elementos de la lista en línea", e);
     }
 }
 
@@ -1008,6 +1218,7 @@ async function toggleLike(listId, event) {
         console.error("Error de red al dar like", e);
     }
 }
+
 async function deleteCurrentList() {
     if (!currentActiveListId) return;
     if (!confirm('¿Estás seguro de eliminar por completo esta colección?')) return;
@@ -1416,7 +1627,7 @@ function renderSkeletons(cantidad = 8) {
 }
 
 // ==========================================
-// MODAL DE DETALLE Y RESEÑA DE UN TÍTULO (COMPLETA)
+// MODAL DE DETALLE Y RESEÑA DE UN TÍTULO
 // ==========================================
 async function openTitleDetails(tmdbId, mediaType, event) {
     if (event) event.stopPropagation();
@@ -1471,7 +1682,6 @@ async function openTitleDetails(tmdbId, mediaType, event) {
                 reviewInput.disabled = true;
                 reviewInput.placeholder = 'Inicia sesión para escribir una reseña...';
             }
-
             if (ratingInput) ratingInput.value = '0';
             updateStarUI(0);
 
@@ -1481,10 +1691,7 @@ async function openTitleDetails(tmdbId, mediaType, event) {
             }
         }
 
-        // Asegurar que siempre se abra en la pestaña principal de sinopsis
-        if (typeof switchDetailTab === 'function') {
-            switchDetailTab('overview');
-        }
+        if (typeof switchDetailTab === 'function') switchDetailTab('overview');
 
         const modal = document.getElementById('mediaDetailModal');
         if (modal) modal.classList.remove('hidden');
@@ -1493,7 +1700,8 @@ async function openTitleDetails(tmdbId, mediaType, event) {
         console.error("Error al abrir los detalles del título", e);
     }
     
-    loadCommunityReviewsForModal(tmdbId);
+    // Ahora llama directamente a la base de datos de la comunidad
+    loadCommunityReviewsForModal(tmdbId, mediaType);
 }
 
 const mediaDetailModal = document.getElementById('mediaDetailModal');
@@ -1503,228 +1711,6 @@ if (mediaDetailModal) {
             closeMediaDetailModal();
         }
     });
-}
-
-// ==========================================
-// PESTAÑAS EN EL PERFIL DE USUARIO
-// ==========================================
-function switchProfileTab(tab) {
-    const listsTabBtn = document.getElementById('btnProfileListsTab');
-    const reviewsTabBtn = document.getElementById('btnProfileReviewsTab');
-    const listsSection = document.getElementById('profileListsSection');
-    const reviewsSection = document.getElementById('profileReviewsSection');
-
-    // Mismo estilo usado en el index.html
-    const activeStyle = "text-sm font-bold transition-all text-white border-b-2 border-brand pb-2 cursor-pointer";
-    const inactiveStyle = "text-sm font-bold transition-all text-gray-500 hover:text-white border-b-2 border-transparent pb-2 cursor-pointer";
-
-    if (tab === 'lists') {
-        if (listsTabBtn) listsTabBtn.className = activeStyle;
-        if (reviewsTabBtn) reviewsTabBtn.className = inactiveStyle;
-        if (listsSection) listsSection.classList.remove('hidden');
-        if (reviewsSection) reviewsSection.classList.add('hidden');
-    } else {
-        if (listsTabBtn) listsTabBtn.className = inactiveStyle;
-        if (reviewsTabBtn) reviewsTabBtn.className = activeStyle;
-        if (listsSection) listsSection.classList.add('hidden');
-        if (reviewsSection) reviewsSection.classList.remove('hidden');
-        
-        const usernameEl = document.getElementById('publicUserName');
-        if (usernameEl) {
-            loadPublicUserReviews(usernameEl.innerText);
-        }
-    }
-}
-
-// ==========================================
-// CARGAR RESEÑAS DEL PERFIL DE USUARIO (Desde la Base de Datos)
-// ==========================================
-async function loadPublicUserReviews(username) {
-    const container = document.getElementById('publicUserReviewsContainer');
-    if (!container) return;
-    
-    container.innerHTML = '<p class="text-xs text-gray-500 col-span-full text-center py-10">Cargando el diario de reseñas...</p>';
-
-    try {
-        const res = await fetch(`${MI_API_URL}?action=get_user_reviews&username=${encodeURIComponent(username)}`);
-        const data = await res.json();
-
-        if (data.success && data.reviews && data.reviews.length > 0) {
-            container.innerHTML = '';
-            
-            for (const review of data.reviews) {
-                const tmdbRes = await fetch(`https://api.themoviedb.org/3/${review.media_type || 'movie'}/${review.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`);
-                const tmdbData = await tmdbRes.json();
-                
-                const poster = tmdbData.poster_path ? `https://image.tmdb.org/t/p/w200${tmdbData.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=60';
-                const title = tmdbData.title || tmdbData.name || 'Título desconocido';
-
-                const div = document.createElement('div');
-                div.className = "flex gap-4 bg-darker/50 border border-white/5 rounded-2xl p-4 transition-colors hover:border-white/10";
-                div.innerHTML = `
-                    <img src="${poster}" class="w-20 h-28 object-cover rounded-xl shadow-lg shrink-0 cursor-pointer border border-white/5" onclick="openTitleDetails(${review.tmdb_id}, '${review.media_type || 'movie'}')" alt="${title}">
-                    <div class="flex-grow flex flex-col justify-center">
-                        <h4 class="text-white font-bold text-sm mb-2 cursor-pointer hover:text-brand transition-colors" onclick="openTitleDetails(${review.tmdb_id}, '${review.media_type || 'movie'}')">${title}</h4>
-                        <div class="flex items-center gap-2 mb-3">
-                            <span class="text-[10px] text-accent font-bold px-2 py-0.5 rounded bg-white/5 border border-white/5 shadow-inner">★ ${review.rating > 0 ? review.rating : '-'}</span>
-                        </div>
-                        <p class="text-xs text-gray-300 italic font-light bg-surface/50 p-3 rounded-xl border border-white/5">"${review.review || 'Sin reseña escrita.'}"</p>
-                    </div>
-                `;
-                container.appendChild(div);
-            }
-        } else {
-            container.innerHTML = `<p class="text-xs text-gray-500 col-span-full text-center py-10 font-light">@${username} aún no ha registrado ninguna reseña en su diario.</p>`;
-        }
-    } catch (e) {
-        console.error("Error al cargar reseñas del perfil:", e);
-        container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-10">Ocurrió un error al cargar las reseñas.</p>';
-    }
-}
-
-async function openProfileListInline(listId, title) {
-    let inlineContainer = document.getElementById('profileInlineListWrapper');
-    
-    if (!inlineContainer) {
-        inlineContainer = document.createElement('div');
-        inlineContainer.id = 'profileInlineListWrapper';
-        inlineContainer.className = "mt-12 pt-8 border-t border-white/10 w-full animate-fadeIn";
-        
-        const publicProfileView = document.getElementById('publicProfileView');
-        if (publicProfileView) publicProfileView.appendChild(inlineContainer);
-    }
-
-    inlineContainer.classList.remove('hidden');
-    inlineContainer.innerHTML = `
-        <div class="flex items-center justify-between mb-6 bg-surface/80 border border-white/10 p-6 rounded-2xl shadow-xl">
-            <div>
-                <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">Visualizando Lista</span>
-                <h3 class="text-2xl font-black text-white tracking-tight mt-1">${title}</h3>
-                <p id="inlineListStats" class="text-xs text-brand font-bold uppercase mt-1"></p>
-            </div>
-            <button onclick="document.getElementById('profileInlineListWrapper').remove()" class="bg-white/10 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
-                ✕ Cerrar vista
-            </button>
-        </div>
-        <div id="inlineMoviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            <p class="text-xs text-gray-500 col-span-full py-8 text-center animate-pulse">Cargando películas de la lista...</p>
-        </div>
-    `;
-
-    inlineContainer.scrollIntoView({ behavior: 'smooth' });
-
-    try {
-        const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${listId}`);
-        const items = await res.json();
-        const container = document.getElementById('inlineMoviesContainer');
-
-        if (!Array.isArray(items) || items.length === 0) {
-            container.innerHTML = '<div class="col-span-full py-12 text-center border border-dashed border-white/10 rounded-2xl"><p class="text-gray-400 text-xs">Esta colección está vacía.</p></div>';
-            return;
-        }
-
-        const promesasTMDB = items.map(async item => {
-            try {
-                const r = await fetch(`https://api.themoviedb.org/3/${item.media_type}/${item.tmdb_id}?api_key=${TMDB_API_KEY}&language=es-ES`);
-                return await r.json();
-            } catch (err) {
-                return null;
-            }
-        });
-
-        const detallesTMDB = await Promise.all(promesasTMDB);
-
-        let totalMinutos = 0;
-        detallesTMDB.forEach(info => {
-            if (info && info.runtime) totalMinutos += info.runtime;
-        });
-
-        const statsElement = document.getElementById('inlineListStats');
-        if (statsElement && totalMinutos > 0) {
-            const horas = Math.floor(totalMinutos / 60);
-            const minutos = totalMinutos % 60;
-            statsElement.innerText = `⏱️ Tiempo estimado de maratón: ${horas}h ${minutos}m`;
-        }
-
-        container.innerHTML = detallesTMDB.map((info, idx) => {
-            if (!info || info.success === false) return '';
-            const movieTitle = info.title || info.name;
-            const poster = info.poster_path ? `https://image.tmdb.org/t/p/w500${info.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
-            const year = (info.release_date || info.first_air_date || '').split('-')[0];
-            const mediaType = items[idx].media_type;
-            const tmdbId = items[idx].tmdb_id;
-
-            return `
-                <div onclick="openTitleDetails(${tmdbId}, '${mediaType}', event)" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border border-white/10 hover:border-brand transition-all cursor-pointer">
-                    <img src="${poster}" alt="${movieTitle}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
-                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
-                        <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full w-fit mb-1">${mediaType}</span>
-                        <h4 class="text-white font-bold text-xs truncate">${movieTitle}</h4>
-                        <span class="text-[10px] text-gray-400">${year}</span>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-    } catch (e) {
-        console.error("Error cargando elementos de la lista en línea", e);
-    }
-}
-
-function loadCommunityReviewsForModal(targetTmdbId) {
-    const container = document.getElementById('communityReviewsContainer');
-    if (!container) return;
-
-    container.innerHTML = '<p class="text-xs text-gray-500 italic">Buscando opiniones...</p>';
-
-    const allKeys = Object.keys(localStorage);
-    let communityReviews = [];
-
-    allKeys.forEach(key => {
-        if (key === 'pelist_user_reviews') {
-            try {
-                const reviewsMap = JSON.parse(localStorage.getItem(key) || '{}');
-                if (reviewsMap[targetTmdbId]) {
-                    const currentLoggedUser = localStorage.getItem('pelist_user') || 'Usuario';
-                    communityReviews.push({
-                        username: currentLoggedUser,
-                        review: reviewsMap[targetTmdbId]
-                    });
-                }
-            } catch(e) {}
-        }
-        
-        if (key.startsWith('pelist_reviews_')) {
-            const username = key.replace('pelist_reviews_', '');
-            try {
-                const userReviews = JSON.parse(localStorage.getItem(key) || '{}');
-                if (userReviews[targetTmdbId]) {
-                    communityReviews.push({
-                        username: username,
-                        review: userReviews[targetTmdbId]
-                    });
-                }
-            } catch(e) {}
-        }
-    });
-
-    const ratingsMap = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
-    const currentRating = ratingsMap[targetTmdbId];
-
-    if (communityReviews.length === 0) {
-        container.innerHTML = '<p class="text-xs text-gray-500 italic">Aún no hay reseñas de la comunidad para este título. ¡Sé el primero en opinar!</p>';
-        return;
-    }
-
-    container.innerHTML = communityReviews.map(item => `
-        <div class="bg-darker border border-white/5 rounded-xl p-3 flex flex-col gap-1">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-brand">@${item.username}</span>
-                ${currentRating ? `<span class="text-[10px] text-yellow-400 font-semibold">★ ${currentRating}/5</span>` : ''}
-            </div>
-            <p class="text-xs text-gray-300 leading-relaxed">"${item.review}"</p>
-        </div>
-    `).join('');
 }
 
 async function renameCurrentList() {
@@ -1755,7 +1741,6 @@ async function renameCurrentList() {
         if (data.success) {
             activeListTitle = newTitle.trim();
             showToast('¡Nombre de la colección actualizado!');
-            // Recargar la vista actual de la lista
             openList(currentActiveListId, activeListTitle, activeListUsername);
             loadDashboard(); 
         } else {
@@ -1767,9 +1752,6 @@ async function renameCurrentList() {
     }
 }
 
-// ==========================================
-// CONTROL DE PESTAÑAS EN EL MODAL DE DETALLE
-// ==========================================
 function switchDetailTab(tabName) {
     const tabOverview = document.getElementById('detailTabOverview');
     const tabReview = document.getElementById('detailTabReview');
@@ -1803,27 +1785,41 @@ function switchDetailTab(tabName) {
 }
 
 // ==========================================
-// SISTEMA DE CALIFICACIÓN POR ESTRELLAS Y RESEÑAS
+// SISTEMA DE CALIFICACIÓN Y SINCRONIZACIÓN (ESTILO LETTERBOXD - 10 MITADES)
 // ==========================================
-function setStarRating(rating) {
-    document.getElementById('userPersonalRatingInput').value = rating;
-    updateStarUI(rating);
+function setRating(score) {
+    const input = document.getElementById('userPersonalRatingInput') || document.getElementById('userPersonalRatingSelect');
+    if (input) input.value = score;
+    updateStarUI(score);
+    savePersonalRating();
 }
 
-function updateStarUI(rating) {
-    const stars = document.querySelectorAll('.star-btn');
+function hoverRating(score) {
+    updateStarUI(score, true);
+}
+
+function updateStarUI(score, isHover = false) {
+    const stars = document.querySelectorAll('.star-half');
     const textSpan = document.getElementById('starRatingText');
     
+    // Convertir la escala interna de 1-10 a estrellas reales (ej: 7 = 3.5)
+    const realStarsValue = score / 2; 
+
     const descriptions = {
+        0.5: '⭐ 0.5/5',
         1: '⭐ 1/5 - Muy mala',
+        1.5: '⭐ 1.5/5',
         2: '⭐⭐ 2/5 - Regular',
+        2.5: '⭐⭐ 2.5/5',
         3: '⭐⭐⭐ 3/5 - Buena',
+        3.5: '⭐⭐⭐ 3.5/5',
         4: '⭐⭐⭐⭐ 4/5 - Muy buena',
+        4.5: '⭐⭐⭐⭐ 4.5/5',
         5: '⭐⭐⭐⭐⭐ 5/5 - Obra maestra'
     };
 
     stars.forEach((star, index) => {
-        if (index < rating) {
+        if (index < score) {
             star.classList.remove('text-gray-600');
             star.classList.add('text-yellow-400');
         } else {
@@ -1833,35 +1829,25 @@ function updateStarUI(rating) {
     });
 
     if (textSpan) {
-        textSpan.innerText = descriptions[rating] || 'Sin calificar';
+        if (score === 0) {
+            textSpan.innerText = 'Sin calificar';
+        } else {
+            textSpan.innerText = descriptions[realStarsValue] || `${realStarsValue}/5`;
+        }
     }
 }
 
-async function savePersonalReviewAndRating() {
+// Función maestra para guardar en la BD desde cualquier botón HTML
+async function syncReviewToDB(tmdbId, mediaType) {
     const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión para calificar y dejar reseñas.');
-        openAuthModal();
-        return;
-    }
-
-    if (!selectedMediaForAdd) return;
-    
-    const tmdbId = selectedMediaForAdd.tmdbId;
-    const mediaType = selectedMediaForAdd.mediaType;
-    const ratingValue = document.getElementById('userPersonalRatingInput').value;
-    const reviewText = document.getElementById('userPersonalReviewInput').value.trim();
-
-    // Guardar localmente para disponibilidad inmediata
-    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
-    savedRatings[tmdbId] = ratingValue;
-    localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
+    if (!token) return;
 
     let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
-    savedReviews[tmdbId] = reviewText;
-    localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
+    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
 
-    // Guardar en la Base de Datos mediante el Backend
+    const reviewText = savedReviews[tmdbId] || '';
+    const ratingValue = savedRatings[tmdbId] || 0;
+
     try {
         await fetch(`${MI_API_URL}?action=save_review`, {
             method: 'POST',
@@ -1871,15 +1857,105 @@ async function savePersonalReviewAndRating() {
             },
             body: JSON.stringify({ 
                 tmdb_id: tmdbId, 
-                media_type: mediaType, 
+                media_type: mediaType || 'movie', 
                 review_text: reviewText, 
-                rating: ratingValue 
+                rating: parseInt(ratingValue) 
             })
         });
+        loadCommunityReviewsForModal(tmdbId, mediaType || 'movie');
     } catch (err) {
-        console.error("Error guardando reseña en el servidor", err);
+        console.error("Error sincronizando reseña con la BD", err);
+    }
+}
+
+// Múltiples variables para no romper tu HTML, sin importar a qué botón apuntes.
+function savePersonalRating() {
+    if (!selectedMediaForAdd) return;
+    const ratingInput = document.getElementById('userPersonalRatingInput') || document.getElementById('userPersonalRatingSelect');
+    if (!ratingInput) return;
+
+    const tmdbId = selectedMediaForAdd.tmdbId;
+    const ratingValue = ratingInput.value;
+
+    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+    savedRatings[tmdbId] = ratingValue;
+    localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
+    
+    updateStarUI(ratingValue);
+    syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
+    showToast('¡Puntuación guardada con éxito!');
+}
+
+function savePersonalReview() {
+    if (!selectedMediaForAdd) return;
+    const reviewInput = document.getElementById('userPersonalReviewInput');
+    if (!reviewInput) return;
+
+    const tmdbId = selectedMediaForAdd.tmdbId;
+    const reviewText = reviewInput.value.trim();
+
+    let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+    savedReviews[tmdbId] = reviewText;
+    localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
+
+    syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
+    showToast('¡Reseña guardada con éxito!');
+}
+
+function savePersonalReviewAndRating() {
+    if (!selectedMediaForAdd) return;
+    const tmdbId = selectedMediaForAdd.tmdbId;
+    
+    const ratingInput = document.getElementById('userPersonalRatingInput') || document.getElementById('userPersonalRatingSelect');
+    if (ratingInput) {
+        let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+        savedRatings[tmdbId] = ratingInput.value;
+        localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
     }
 
+    const reviewInput = document.getElementById('userPersonalReviewInput');
+    if (reviewInput) {
+        let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+        savedReviews[tmdbId] = reviewInput.value.trim();
+        localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
+    }
+
+    syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
     showToast('¡Reseña y calificación guardadas con éxito!');
-    loadCommunityReviewsForModal(tmdbId);
+}
+
+// Cargar reseñas de la comunidad (ahora lee directamente de la Base de Datos, no de localStorage)
+async function loadCommunityReviewsForModal(targetTmdbId, mediaType = 'movie') {
+    const container = document.getElementById('communityReviewsContainer');
+    if (!container) return;
+
+    container.innerHTML = '<p class="text-xs text-gray-500 italic">Buscando opiniones de la comunidad...</p>';
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=get_reviews&tmdb_id=${targetTmdbId}&media_type=${mediaType}`);
+        const data = await res.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+            container.innerHTML = '<p class="text-xs text-gray-500 italic">Aún no hay reseñas de la comunidad para este título. ¡Sé el primero en opinar!</p>';
+            return;
+        }
+
+        container.innerHTML = data.map(item => {
+            const numericRating = Number(item.rating || 0);
+            const displayCommunityRating = numericRating > 0 ? (numericRating > 10 ? (numericRating / 2).toFixed(1) : numericRating) : '';
+
+            return `
+                <div class="bg-darker border border-white/5 rounded-xl p-3 flex flex-col gap-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-brand">@${item.username}</span>
+                        ${displayCommunityRating ? `<span class="text-[10px] text-yellow-400 font-semibold">★ ${displayCommunityRating}/5</span>` : ''}
+                    </div>
+                    <p class="text-xs text-gray-300 leading-relaxed">"${item.review_text || item.review || ''}"</p>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        console.error(err);
+        container.innerHTML = '<p class="text-xs text-red-500 italic">Error al cargar reseñas de la comunidad.</p>';
+    }
 }
