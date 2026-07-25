@@ -9,6 +9,8 @@ let activeListTitle = '';
 let activeListUsername = '';
 let isLoginMode = true;
 let globalCommunityLists = [];
+let currentSelectedRating = 0;
+let selectedMediaForAdd = null;
 
 // ==========================================
 // INICIALIZACIÓN Y EVENTOS
@@ -25,9 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const starContainer = document.getElementById('starRatingContainer');
     if (starContainer) {
         starContainer.addEventListener('mouseleave', () => {
-            const input = document.getElementById('userPersonalRatingInput');
-            const currentScore = input ? parseInt(input.value || '0') : 0;
-            updateStarUI(currentScore);
+            resetStarHover();
         });
     }
 });
@@ -115,8 +115,6 @@ function setTab(tab) {
 // ==========================================
 // DASHBOARD Y CARGA DE LISTAS
 // ==========================================
-window.globalCommunityLists = [];
-
 async function loadDashboard() {
     try {
         renderSkeletons(8);
@@ -131,10 +129,10 @@ async function loadDashboard() {
 
         const buttons = document.querySelectorAll('.tag-filter-btn');
         buttons.forEach(btn => {
-            if (btn.innerText.trim().toUpperCase() === 'TODOS') {
-                btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow cursor-pointer";
+            if (btn.innerText.trim().toUpperCase() === 'TODOS' || btn.innerText.trim().toUpperCase() === 'ALL') {
+                btn.className = "tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all bg-white/10 text-white cursor-pointer shrink-0";
             } else {
-                btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer";
+                btn.className = "tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all text-gray-500 hover:text-white cursor-pointer shrink-0";
             }
         });
 
@@ -154,9 +152,9 @@ function filterByTag(tag) {
     const buttons = document.querySelectorAll('.tag-filter-btn');
     buttons.forEach(btn => {
         if (btn.innerText.trim().toUpperCase() === tag.toUpperCase()) {
-            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 shadow cursor-pointer";
+            btn.className = "tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all bg-white/10 text-white cursor-pointer shrink-0";
         } else {
-            btn.className = "tag-filter-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-surface text-gray-400 border border-white/10 hover:text-white cursor-pointer";
+            btn.className = "tag-filter-btn px-3 py-1 rounded text-[10px] uppercase tracking-wider font-bold transition-all text-gray-500 hover:text-white cursor-pointer shrink-0";
         }
     });
 }
@@ -352,12 +350,7 @@ async function openList(listId, title, username) {
 
     const titleEl = document.getElementById('currentListTitle');
     if (titleEl) {
-        titleEl.innerHTML = `
-            ${title}
-            <div class="text-sm font-normal text-gray-400 mt-2">
-                Creado por <span onclick="openPublicProfile('${username}', event)" class="text-brand font-semibold hover:underline cursor-pointer">@${username}</span>
-            </div>
-        `;
+        titleEl.innerText = title;
     }
     
     const currentUsername = localStorage.getItem('pelist_user');
@@ -378,19 +371,7 @@ async function openList(listId, title, username) {
         if (btnRenombrar) btnRenombrar.classList.add('hidden'); 
     }
 
-    const backButton = document.querySelector('#listView a');
-    if (backButton) {
-        backButton.innerHTML = `&larr; Volver al Inicio`;
-        backButton.onclick = null;
-    }
-
     await loadListItems(listId);
-}
-
-function reloadCurrentList() {
-    if (currentActiveListId) {
-        openList(currentActiveListId, activeListTitle, activeListUsername);
-    }
 }
 
 async function loadListItems(listId) {
@@ -528,7 +509,6 @@ async function openPublicProfile(username, event) {
     if (statListsEl) statListsEl.innerText = '...';
     if (statItemsEl) statItemsEl.innerText = '...';
 
-    // Restablecer por defecto a la pestaña de colecciones
     switchProfileTab('lists');
 
     try {
@@ -577,7 +557,6 @@ async function openPublicProfile(username, event) {
     }
 }
 
-// Controla las pestañas del perfil
 function switchProfileTab(tab) {
     const listsTabBtn = document.getElementById('btnProfileListsTab');
     const reviewsTabBtn = document.getElementById('btnProfileReviewsTab');
@@ -605,7 +584,6 @@ function switchProfileTab(tab) {
     }
 }
 
-// Carga las reseñas en el perfil (con respaldo para datos locales atrapados)
 async function loadPublicUserReviews(username) {
     const container = document.getElementById('publicUserReviewsContainer');
     if (!container) return;
@@ -622,8 +600,6 @@ async function loadPublicUserReviews(username) {
             reviewsToDisplay = data.reviews;
         }
 
-        // --- SISTEMA DE SINCRONIZACIÓN AUTOMÁTICA ---
-        // Si es tu propio perfil, rescata reseñas locales que no estén en la Base de Datos
         const currentLoggedUser = localStorage.getItem('pelist_user');
         if (currentLoggedUser === username) {
             const localReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
@@ -639,9 +615,8 @@ async function loadPublicUserReviews(username) {
                         media_type: 'movie', 
                         rating: localRatings[tmdbId] || 0,
                         review: reviewText,
-                        isLocalOnly: true // Bandera para mostrar indicador
+                        isLocalOnly: true
                     });
-                    // Sube la reseña a la BD en segundo plano
                     syncReviewToDB(tmdbId, 'movie'); 
                 }
             }
@@ -665,12 +640,8 @@ async function loadPublicUserReviews(username) {
                 const div = document.createElement('div');
                 div.className = "flex gap-4 bg-darker/50 border border-white/5 rounded-2xl p-4 transition-colors hover:border-white/10 relative";
                 
-                // Indicador visual de que se rescató y se está guardando en la nube
                 const syncBadge = review.isLocalOnly ? `<span class="absolute top-3 right-3 flex h-2 w-2" title="Sincronizando a la nube..."><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-brand"></span></span>` : '';
-
-                // Calcular la representación visual de la puntuación en formato de 5 estrellas (soporta decimales como 3.5)
                 const numericRating = Number(review.rating || 0);
-                const displayRatingText = numericRating > 0 ? (numericRating > 10 ? (numericRating / 2).toFixed(1) : numericRating) : '-';
 
                 div.innerHTML = `
                     <img src="${poster}" class="w-20 h-28 object-cover rounded-xl shadow-lg shrink-0 cursor-pointer border border-white/5" onclick="openTitleDetails(${review.tmdb_id}, '${mediaType}')" alt="${title}">
@@ -678,7 +649,7 @@ async function loadPublicUserReviews(username) {
                         ${syncBadge}
                         <h4 class="text-white font-bold text-sm mb-2 pr-4 cursor-pointer hover:text-brand transition-colors" onclick="openTitleDetails(${review.tmdb_id}, '${mediaType}')">${title}</h4>
                         <div class="flex items-center gap-2 mb-3">
-                            <span class="text-[10px] text-accent font-bold px-2 py-0.5 rounded bg-white/5 border border-white/5 shadow-inner">★ ${displayRatingText}/5</span>
+                            <span class="text-[10px] text-accent font-bold px-2 py-0.5 rounded bg-white/5 border border-white/5 shadow-inner">★ ${numericRating}/5</span>
                         </div>
                         <p class="text-xs text-gray-300 italic font-light bg-surface/50 p-3 rounded-xl border border-white/5">"${review.review || review.review_text || 'Sin reseña escrita.'}"</p>
                     </div>
@@ -860,66 +831,6 @@ function logout() {
     loadDashboard();
 }
 
-async function openProfile() {
-    const profileModal = document.getElementById('profileModal');
-    if (!profileModal) return;
-    
-    const currentUsername = localStorage.getItem('pelist_user') || 'Usuario';
-    document.getElementById('profileUsernameDisplay').innerText = currentUsername;
-    profileModal.classList.remove('hidden');
-
-    try {
-        const res = await fetchWithAuth(`${MI_API_URL}?action=get_profile`);
-        const data = await res.json();
-        
-        document.getElementById('profileBioInput').value = data.bio || '';
-        document.getElementById('profileAvatarPreview').src = data.avatar_url ? data.avatar_url : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
-        const fileInput = document.getElementById('profileAvatarFile');
-        if(fileInput) fileInput.value = '';
-    } catch (e) {
-        console.error("Error cargando perfil", e);
-    }
-}
-
-const profileFormElement = document.getElementById('profileForm');
-if (profileFormElement) {
-    profileFormElement.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const bio = document.getElementById('profileBioInput').value.trim();
-        const fileInput = document.getElementById('profileAvatarFile');
-        
-        const formData = new FormData();
-        formData.append('bio', bio);
-        if (fileInput && fileInput.files.length > 0) {
-            formData.append('avatar', fileInput.files[0]);
-        }
-
-        try {
-            const token = localStorage.getItem('pelist_token');
-            const res = await fetch(`${MI_API_URL}?action=update_profile`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
-                body: formData
-            });
-            const data = await res.json();
-            if (data.success) {
-                if (data.avatar_url) {
-                    document.getElementById('profileAvatarPreview').src = data.avatar_url;
-                }
-                alert('¡Perfil actualizado con éxito!');
-                document.getElementById('profileModal').classList.add('hidden');
-                updateHeaderUI();
-                loadDashboard();
-            } else {
-                alert(data.error || 'No se pudo actualizar el perfil.');
-            }
-        } catch (e) {
-            console.error(e);
-            alert('Error de conexión.');
-        }
-    });
-}
-
 // ==========================================
 // CREAR NUEVA LISTA
 // ==========================================
@@ -1080,7 +991,7 @@ async function addMovieDirectly(listId, tmdbId, mediaType) {
         if (data.success) {
             showToast('¡Título agregado con éxito!');
             closeAddContentModal();
-            reloadCurrentList();
+            openList(currentActiveListId, activeListTitle, activeListUsername);
         } else {
             if (data.error === 'duplicate') {
                 alert('Este título ya se encuentra en esta colección.');
@@ -1106,7 +1017,7 @@ async function removeItemFromList(listId, tmdbId, event) {
         });
         const data = await res.json();
         if (data.success) {
-            reloadCurrentList();
+            openList(currentActiveListId, activeListTitle, activeListUsername);
         } else {
             alert(data.error || 'No se pudo quitar el elemento.');
         }
@@ -1197,8 +1108,8 @@ async function toggleLike(listId, event) {
         const data = await res.json();
 
         if (res.ok && data.success !== false) {
-            if (typeof globalCommunityLists !== 'undefined' && Array.isArray(globalCommunityLists)) {
-                const targetList = globalCommunityLists.find(l => l.id == listId);
+            if (typeof window.globalCommunityLists !== 'undefined' && Array.isArray(window.globalCommunityLists)) {
+                const targetList = window.globalCommunityLists.find(l => l.id == listId);
                 if (targetList) {
                     targetList.user_liked = data.user_liked;
                     targetList.likes_count = data.likes_count;
@@ -1211,8 +1122,6 @@ async function toggleLike(listId, event) {
                 const count = data.likes_count ?? 0;
                 likeContainer.innerHTML = `${icon} <span id="likes-count-${listId}">${count}</span>`;
             }
-        } else {
-            console.error("Error al procesar el like", data);
         }
     } catch (e) {
         console.error("Error de red al dar like", e);
@@ -1236,7 +1145,7 @@ async function deleteCurrentList() {
         const data = await res.json();
         if (data.success) {
             alert('Lista eliminada.');
-            loadDashboard();
+            window.location.reload();
         } else {
             alert(data.error || 'No se pudo eliminar.');
         }
@@ -1276,15 +1185,20 @@ function updateHeroCard() {
     const backdrop = item.backdrop_path ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}` : '';
     const mediaType = item.media_type === 'tv' ? 'Serie' : 'Película';
 
-    document.getElementById('heroTitle').innerText = title;
-    document.getElementById('heroOverview').innerText = overview;
-    document.getElementById('heroRating').innerText = `★ ${rating}`;
-    if (backdrop) document.getElementById('heroBackdrop').src = backdrop;
-    document.getElementById('heroMediaType').innerText = mediaType;
+    const titleEl = document.getElementById('heroTitle');
+    const overviewEl = document.getElementById('heroOverview');
+    const ratingEl = document.getElementById('heroRating');
+    const backdropEl = document.getElementById('heroBackdrop');
+    const mediaTypeEl = document.getElementById('heroMediaType');
+
+    if (titleEl) titleEl.innerText = title;
+    if (overviewEl) overviewEl.innerText = overview;
+    if (ratingEl) ratingEl.innerText = `★ ${rating}`;
+    if (backdropEl && backdrop) backdropEl.src = backdrop;
+    if (mediaTypeEl) mediaTypeEl.innerText = mediaType;
 
     const heroCard = document.getElementById('heroTrendingCard');
     if (heroCard) {
-        heroCard.classList.add('cursor-pointer');
         heroCard.onclick = (e) => {
             if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
             const rawMediaType = item.media_type || (item.title ? 'movie' : 'tv');
@@ -1353,8 +1267,8 @@ if (tmdbGlobalInput && tmdbGlobalResults) {
                                     <span class="text-[10px] bg-white/5 text-gray-400 px-2 py-0.5 rounded uppercase font-semibold">${mediaType}</span>
                                 </div>
                             </div>
-                            <button onclick="openAddContentModal(); document.getElementById('quickSearchInput').value='${title.replace(/'/g, "\\'")}'; document.getElementById('quickSearchInput').dispatchEvent(new Event('input'));" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors cursor-pointer">
-                                + Agregar a lista
+                            <button onclick="openTitleDetails(${item.id}, '${mediaType}')" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors cursor-pointer">
+                                Ver detalles
                             </button>
                         </div>
                     `;
@@ -1377,10 +1291,9 @@ if (tmdbGlobalInput && tmdbGlobalResults) {
 // ==========================================
 // MODAL DE DETALLE Y SELECCIÓN DE LISTA
 // ==========================================
-let selectedMediaForAdd = null;
-
 async function loadUserListsIntoModal(token) {
     const container = document.getElementById('detailModalListsContainer');
+    if (!container) return;
     container.innerHTML = '<p class="text-xs text-gray-500 py-2 text-center animate-pulse">Cargando tus listas...</p>';
 
     try {
@@ -1531,11 +1444,9 @@ function saveUserProfile() {
             alert('¡Perfil e imagen actualizados con éxito!');
             closeEditProfileModal();
             
-            if (typeof openPublicProfile === 'function') {
-                const nameEl = document.getElementById('publicUserName');
-                if (nameEl && nameEl.innerText === currentUsername) {
-                    openPublicProfile(currentUsername);
-                }
+            const nameEl = document.getElementById('publicUserName');
+            if (nameEl && nameEl.innerText === currentUsername) {
+                openPublicProfile(currentUsername);
             }
         };
         reader.readAsDataURL(fileInput.files[0]);
@@ -1549,10 +1460,7 @@ function saveUserProfile() {
 function openUserOwnProfile() {
     const currentUsername = localStorage.getItem('pelist_user');
     if (!currentUsername) {
-        const loginModal = document.getElementById('authModal') || document.getElementById('loginModal');
-        if (loginModal) {
-            loginModal.classList.remove('hidden');
-        }
+        openAuthModal();
         return;
     }
     openPublicProfile(currentUsername);
@@ -1671,9 +1579,9 @@ async function openTitleDetails(tmdbId, mediaType, event) {
             if (reviewInput) reviewInput.value = savedReviews[tmdbId] || '';
 
             const savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
-            const currentRating = parseInt(savedRatings[tmdbId] || '0');
+            const currentRating = parseFloat(savedRatings[tmdbId] || '0');
             if (ratingInput) ratingInput.value = currentRating;
-            updateStarUI(currentRating);
+            renderStarsUI(currentRating);
             
             await loadUserListsIntoModal(token);
         } else {
@@ -1683,7 +1591,7 @@ async function openTitleDetails(tmdbId, mediaType, event) {
                 reviewInput.placeholder = 'Inicia sesión para escribir una reseña...';
             }
             if (ratingInput) ratingInput.value = '0';
-            updateStarUI(0);
+            renderStarsUI(0);
 
             const container = document.getElementById('detailModalListsContainer');
             if (container) {
@@ -1691,7 +1599,7 @@ async function openTitleDetails(tmdbId, mediaType, event) {
             }
         }
 
-        if (typeof switchDetailTab === 'function') switchDetailTab('overview');
+        switchDetailTab('overview');
 
         const modal = document.getElementById('mediaDetailModal');
         if (modal) modal.classList.remove('hidden');
@@ -1700,7 +1608,6 @@ async function openTitleDetails(tmdbId, mediaType, event) {
         console.error("Error al abrir los detalles del título", e);
     }
     
-    // Ahora llama directamente a la base de datos de la comunidad
     loadCommunityReviewsForModal(tmdbId, mediaType);
 }
 
@@ -1764,209 +1671,35 @@ function switchDetailTab(tabName) {
     const activeStyle = "text-xs font-bold transition-all text-brand border-b-2 border-brand pb-1 cursor-pointer uppercase tracking-wider";
     const inactiveStyle = "text-xs font-bold transition-all text-gray-400 hover:text-white border-b-2 border-transparent pb-1 cursor-pointer uppercase tracking-wider";
 
-    tabOverview.classList.add('hidden');
-    tabReview.classList.add('hidden');
-    tabLists.classList.add('hidden');
+    if (tabOverview) tabOverview.classList.add('hidden');
+    if (tabReview) tabReview.classList.add('hidden');
+    if (tabLists) tabLists.classList.add('hidden');
 
-    btnOverview.className = inactiveStyle;
-    btnReview.className = inactiveStyle;
-    btnLists.className = inactiveStyle;
+    if (btnOverview) btnOverview.className = inactiveStyle;
+    if (btnReview) btnReview.className = inactiveStyle;
+    if (btnLists) btnLists.className = inactiveStyle;
 
     if (tabName === 'overview') {
-        tabOverview.classList.remove('hidden');
-        btnOverview.className = activeStyle;
+        if (tabOverview) tabOverview.classList.remove('hidden');
+        if (btnOverview) btnOverview.className = activeStyle;
     } else if (tabName === 'review') {
-        tabReview.classList.remove('hidden');
-        btnReview.className = activeStyle;
+        if (tabReview) tabReview.classList.remove('hidden');
+        if (btnReview) btnReview.className = activeStyle;
     } else if (tabName === 'lists') {
-        tabLists.classList.remove('hidden');
-        btnLists.className = activeStyle;
+        if (tabLists) tabLists.classList.remove('hidden');
+        if (btnLists) btnLists.className = activeStyle;
     }
 }
 
 // ==========================================
-// SISTEMA DE CALIFICACIÓN Y SINCRONIZACIÓN (ESTILO LETTERBOXD - 10 MITADES)
+// SISTEMA DE CALIFICACIÓN Y ESTRELLAS (CON MITADES EXACTAS)
 // ==========================================
-function setRating(score) {
-    const input = document.getElementById('userPersonalRatingInput') || document.getElementById('userPersonalRatingSelect');
-    if (input) input.value = score;
-    updateStarUI(score);
-    savePersonalRating();
-}
-
-function hoverRating(score) {
-    updateStarUI(score, true);
-}
-
-function updateStarUI(score, isHover = false) {
-    const stars = document.querySelectorAll('.star-half');
-    const textSpan = document.getElementById('starRatingText');
-    
-    // Convertir la escala interna de 1-10 a estrellas reales (ej: 7 = 3.5)
-    const realStarsValue = score / 2; 
-
-    const descriptions = {
-        0.5: '⭐ 0.5/5',
-        1: '⭐ 1/5 - Muy mala',
-        1.5: '⭐ 1.5/5',
-        2: '⭐⭐ 2/5 - Regular',
-        2.5: '⭐⭐ 2.5/5',
-        3: '⭐⭐⭐ 3/5 - Buena',
-        3.5: '⭐⭐⭐ 3.5/5',
-        4: '⭐⭐⭐⭐ 4/5 - Muy buena',
-        4.5: '⭐⭐⭐⭐ 4.5/5',
-        5: '⭐⭐⭐⭐⭐ 5/5 - Obra maestra'
-    };
-
-    stars.forEach((star, index) => {
-        if (index < score) {
-            star.classList.remove('text-gray-600');
-            star.classList.add('text-yellow-400');
-        } else {
-            star.classList.remove('text-yellow-400');
-            star.classList.add('text-gray-600');
-        }
-    });
-
-    if (textSpan) {
-        if (score === 0) {
-            textSpan.innerText = 'Sin calificar';
-        } else {
-            textSpan.innerText = descriptions[realStarsValue] || `${realStarsValue}/5`;
-        }
-    }
-}
-
-// Función maestra para guardar en la BD desde cualquier botón HTML
-async function syncReviewToDB(tmdbId, mediaType) {
-    const token = localStorage.getItem('pelist_token');
-    if (!token) return;
-
-    let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
-    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
-
-    const reviewText = savedReviews[tmdbId] || '';
-    const ratingValue = savedRatings[tmdbId] || 0;
-
-    try {
-        await fetch(`${MI_API_URL}?action=save_review`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({ 
-                tmdb_id: tmdbId, 
-                media_type: mediaType || 'movie', 
-                review_text: reviewText, 
-                rating: parseInt(ratingValue) 
-            })
-        });
-        loadCommunityReviewsForModal(tmdbId, mediaType || 'movie');
-    } catch (err) {
-        console.error("Error sincronizando reseña con la BD", err);
-    }
-}
-
-// Múltiples variables para no romper tu HTML, sin importar a qué botón apuntes.
-function savePersonalRating() {
-    if (!selectedMediaForAdd) return;
-    const ratingInput = document.getElementById('userPersonalRatingInput') || document.getElementById('userPersonalRatingSelect');
-    if (!ratingInput) return;
-
-    const tmdbId = selectedMediaForAdd.tmdbId;
-    const ratingValue = ratingInput.value;
-
-    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
-    savedRatings[tmdbId] = ratingValue;
-    localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
-    
-    updateStarUI(ratingValue);
-    syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
-    showToast('¡Puntuación guardada con éxito!');
-}
-
-function savePersonalReview() {
-    if (!selectedMediaForAdd) return;
-    const reviewInput = document.getElementById('userPersonalReviewInput');
-    if (!reviewInput) return;
-
-    const tmdbId = selectedMediaForAdd.tmdbId;
-    const reviewText = reviewInput.value.trim();
-
-    let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
-    savedReviews[tmdbId] = reviewText;
-    localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
-
-    syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
-    showToast('¡Reseña guardada con éxito!');
-}
-
-function savePersonalReviewAndRating() {
-    if (!selectedMediaForAdd) return;
-    const tmdbId = selectedMediaForAdd.tmdbId;
-    
-    const ratingInput = document.getElementById('userPersonalRatingInput') || document.getElementById('userPersonalRatingSelect');
-    if (ratingInput) {
-        let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
-        savedRatings[tmdbId] = ratingInput.value;
-        localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
-    }
-
-    const reviewInput = document.getElementById('userPersonalReviewInput');
-    if (reviewInput) {
-        let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
-        savedReviews[tmdbId] = reviewInput.value.trim();
-        localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
-    }
-
-    syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
-    showToast('¡Reseña y calificación guardadas con éxito!');
-}
-
-// Cargar reseñas de la comunidad (ahora lee directamente de la Base de Datos, no de localStorage)
-async function loadCommunityReviewsForModal(targetTmdbId, mediaType = 'movie') {
-    const container = document.getElementById('communityReviewsContainer');
-    if (!container) return;
-
-    container.innerHTML = '<p class="text-xs text-gray-500 italic">Buscando opiniones de la comunidad...</p>';
-
-    try {
-        const res = await fetch(`${MI_API_URL}?action=get_reviews&tmdb_id=${targetTmdbId}&media_type=${mediaType}`);
-        const data = await res.json();
-
-        if (!Array.isArray(data) || data.length === 0) {
-            container.innerHTML = '<p class="text-xs text-gray-500 italic">Aún no hay reseñas de la comunidad para este título. ¡Sé el primero en opinar!</p>';
-            return;
-        }
-
-        container.innerHTML = data.map(item => {
-            const numericRating = Number(item.rating || 0);
-            const displayCommunityRating = numericRating > 0 ? (numericRating > 10 ? (numericRating / 2).toFixed(1) : numericRating) : '';
-
-            return `
-                <div class="bg-darker border border-white/5 rounded-xl p-3 flex flex-col gap-1">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-brand">@${item.username}</span>
-                        ${displayCommunityRating ? `<span class="text-[10px] text-yellow-400 font-semibold">★ ${displayCommunityRating}/5</span>` : ''}
-                    </div>
-                    <p class="text-xs text-gray-300 leading-relaxed">"${item.review_text || item.review || ''}"</p>
-                </div>
-            `;
-        }).join('');
-    } catch (err) {
-        console.error(err);
-        container.innerHTML = '<p class="text-xs text-red-500 italic">Error al cargar reseñas de la comunidad.</p>';
-    }
-}
-let currentSelectedRating = 0;
-
 function setHalfRating(rating) {
     currentSelectedRating = rating;
     const input = document.getElementById('userPersonalRatingInput');
     if (input) input.value = rating;
     renderStarsUI(rating);
-    savePersonalRating(); // Guarda automáticamente en localStorage y base de datos
+    savePersonalRating(); 
 }
 
 function hoverHalfRating(rating) {
@@ -1999,16 +1732,16 @@ function renderStarsUI(rating) {
     wrappers.forEach((wrapper, index) => {
         const starIndex = index + 1;
         const icon = wrapper.querySelector('.star-icon');
+        if (!icon) return;
         
-        // Limpiamos estilos previos de mitades con pseudo-elementos o clases
-        wrapper.style.background = '';
+        icon.style.background = '';
+        icon.style.webkitBackgroundClip = '';
+        icon.style.webkitTextFillColor = '';
         icon.classList.remove('star-filled');
         
         if (starIndex <= rating) {
-            // Estrella completa pintada
             icon.classList.add('star-filled');
         } else if (starIndex - 0.5 === rating) {
-            // Media estrella pintada (truco visual con degradado lineal de mitad amarilla y mitad gris)
             icon.style.background = 'linear-gradient(90deg, #facc15 50%, #4b5563 50%)';
             icon.style.webkitBackgroundClip = 'text';
             icon.style.webkitTextFillColor = 'transparent';
@@ -2023,5 +1756,124 @@ function renderStarsUI(rating) {
         } else {
             textSpan.innerText = descriptions[rating] || `${rating}/5`;
         }
+    }
+}
+
+async function syncReviewToDB(tmdbId, mediaType) {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) return;
+
+    let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+
+    const reviewText = savedReviews[tmdbId] || '';
+    const ratingValue = savedRatings[tmdbId] || 0;
+
+    try {
+        await fetch(`${MI_API_URL}?action=save_review`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ 
+                tmdb_id: tmdbId, 
+                media_type: mediaType || 'movie', 
+                review_text: reviewText, 
+                rating: parseFloat(ratingValue) 
+            })
+        });
+        loadCommunityReviewsForModal(tmdbId, mediaType || 'movie');
+    } catch (err) {
+        console.error("Error sincronizando reseña con la BD", err);
+    }
+}
+
+function savePersonalRating() {
+    if (!selectedMediaForAdd) return;
+    const ratingInput = document.getElementById('userPersonalRatingInput');
+    if (!ratingInput) return;
+
+    const tmdbId = selectedMediaForAdd.tmdbId;
+    const ratingValue = ratingInput.value;
+
+    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+    savedRatings[tmdbId] = ratingValue;
+    localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
+    
+    renderStarsUI(parseFloat(ratingValue));
+    syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
+    showToast('¡Puntuación guardada con éxito!');
+}
+
+function savePersonalReview() {
+    if (!selectedMediaForAdd) return;
+    const reviewInput = document.getElementById('userPersonalReviewInput');
+    if (!reviewInput) return;
+
+    const tmdbId = selectedMediaForAdd.tmdbId;
+    const reviewText = reviewInput.value.trim();
+
+    let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+    savedReviews[tmdbId] = reviewText;
+    localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
+
+    syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
+    showToast('¡Reseña guardada con éxito!');
+}
+
+function savePersonalReviewAndRating() {
+    if (!selectedMediaForAdd) return;
+    const tmdbId = selectedMediaForAdd.tmdbId;
+    
+    const ratingInput = document.getElementById('userPersonalRatingInput');
+    if (ratingInput) {
+        let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+        savedRatings[tmdbId] = ratingInput.value;
+        localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
+    }
+
+    const reviewInput = document.getElementById('userPersonalReviewInput');
+    if (reviewInput) {
+        let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+        savedReviews[tmdbId] = reviewInput.value.trim();
+        localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
+    }
+
+    syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
+    showToast('¡Reseña y calificación guardadas con éxito!');
+}
+
+async function loadCommunityReviewsForModal(targetTmdbId, mediaType = 'movie') {
+    const container = document.getElementById('communityReviewsContainer');
+    if (!container) return;
+
+    container.innerHTML = '<p class="text-xs text-gray-500 italic">Buscando opiniones de la comunidad...</p>';
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=get_reviews&tmdb_id=${targetTmdbId}&media_type=${mediaType}`);
+        const data = await res.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+            container.innerHTML = '<p class="text-xs text-gray-500 italic">Aún no hay reseñas de la comunidad para este título. ¡Sé el primero en opinar!</p>';
+            return;
+        }
+
+        container.innerHTML = data.map(item => {
+            const numericRating = Number(item.rating || 0);
+
+            return `
+                <div class="bg-darker border border-white/5 rounded-xl p-3 flex flex-col gap-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-brand">@${item.username}</span>
+                        ${numericRating > 0 ? `<span class="text-[10px] text-yellow-400 font-semibold">★ ${numericRating}/5</span>` : ''}
+                    </div>
+                    <p class="text-xs text-gray-300 leading-relaxed">"${item.review_text || item.review || ''}"</p>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        console.error(err);
+        container.innerHTML = '<p class="text-xs text-red-500 italic">Error al cargar reseñas de la comunidad.</p>';
     }
 }
