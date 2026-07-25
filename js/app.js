@@ -1009,20 +1009,32 @@ async function removeItemFromList(listId, tmdbId, event) {
     if (event) event.stopPropagation();
     if (!confirm('¿Seguro que deseas quitar este elemento de la colección?')) return;
 
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión para realizar esta acción.');
+        openAuthModal();
+        return;
+    }
+
     try {
         const res = await fetch(`${MI_API_URL}?action=remove_item`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}` 
+            },
             body: JSON.stringify({ list_id: listId, tmdb_id: tmdbId })
         });
         const data = await res.json();
         if (data.success) {
+            showToast('Elemento eliminado de la colección.');
             openList(currentActiveListId, activeListTitle, activeListUsername);
         } else {
             alert(data.error || 'No se pudo quitar el elemento.');
         }
     } catch (e) {
         console.error(e);
+        alert('Error de conexión.');
     }
 }
 
