@@ -124,38 +124,40 @@
         <!-- VISTA: DASHBOARD PRINCIPAL -->
         <div id="dashboardView" class="w-full">
             
-            <!-- HERO SECTION ILUMINADA ESTILO LETTERBOXD -->
-            <div id="heroTrendingCard" class="bg-surface/80 border border-white/5 rounded-3xl mb-12 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-10 backdrop-blur-sm group cursor-pointer min-h-[420px]">
-                <button onclick="prevTrending(event)" class="absolute left-5 top-1/2 -translate-y-1/2 z-25 bg-black/50 hover:bg-brand backdrop-blur-md text-white w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer opacity-0 group-hover:opacity-100">&larr;</button>
-                <button onclick="nextTrending(event)" class="absolute right-5 top-1/2 -translate-y-1/2 z-25 bg-black/50 hover:bg-brand backdrop-blur-md text-white w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer opacity-0 group-hover:opacity-100">&rarr;</button>
+            <!-- HERO SECTION BRILLANTE Y FLECHAS VISIBLES -->
+            <div id="heroTrendingCard" class="bg-surface border border-white/10 rounded-3xl mb-12 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-10 backdrop-blur-md group cursor-pointer min-h-[420px]">
+                
+                <!-- Botones de flechas corregidos: visibles siempre en móvil o al hacer hover en desktop -->
+                <button onclick="prevTrending(event)" class="absolute left-4 top-1/2 -translate-y-1/2 z-30 bg-black/70 hover:bg-brand text-white w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold transition-all duration-300 cursor-pointer shadow-lg">&larr;</button>
+                <button onclick="nextTrending(event)" class="absolute right-4 top-1/2 -translate-y-1/2 z-30 bg-black/70 hover:bg-brand text-white w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold transition-all duration-300 cursor-pointer shadow-lg">&rarr;</button>
 
-                <!-- Imagen de fondo más iluminada (opacidad del 85%) con viñeta inteligente -->
-                <div class="absolute inset-0 z-0 opacity-85 group-hover:scale-105 transition-transform duration-[1.5s] ease-out">
+                <!-- Imagen de fondo con brillo total (sin oscurecedores exagerados) -->
+                <div class="absolute inset-0 z-0 opacity-100 transition-transform duration-[1.5s] ease-out">
                     <img id="heroBackdrop" src="" class="w-full h-full object-cover" alt="Tendencia">
-                    <!-- Degradados suaves de lectura: oscurecen solo los laterales y dejan respirar el centro -->
-                    <div class="absolute inset-0 bg-gradient-to-t from-darker/90 via-darker/30 to-darker/50"></div>
-                    <div class="absolute inset-0 bg-gradient-to-r from-darker/95 via-darker/25 to-darker/95"></div>
+                    <!-- Sutil viñeta en los bordes izquierdo y derecho para destacar los textos pero dejando ver la imagen nítida -->
+                    <div class="absolute inset-0 bg-gradient-to-r from-darker/95 via-transparent to-darker/95"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker/80 via-transparent to-darker/30"></div>
                 </div>
 
                 <div class="max-w-xl z-10 p-8 sm:p-12">
                     <span class="text-[10px] uppercase tracking-[0.2em] text-accent font-black mb-4 block drop-shadow-md">El Arte de Coleccionar y de compartir</span>
                     <h2 class="text-4xl sm:text-6xl font-black text-white tracking-tighter mb-5 leading-tight flex items-center gap-3 flex-wrap drop-shadow-xl">
                         En efecto,<br>
-                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand to-yellow-400 drop-shadow-none">es cine 🚬.</span>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand to-yellow-400">es cine 🚬.</span>
                     </h2>
-                    <p class="text-gray-200 text-sm leading-relaxed font-light drop-shadow-md">Descubre películas, series y comparte! No sabés que ver? Querés recomendar algo? Acá tenes el lugar.</p>
+                    <p class="text-gray-100 text-sm leading-relaxed font-light drop-shadow-md">Descubre películas, series y comparte! No sabés que ver? Querés recomendar algo? Acá tenes el lugar.</p>
                 </div>
                 
                 <div class="w-full md:w-[450px] z-10 p-8 sm:p-12 flex flex-col justify-between">
                     <div class="flex justify-end mb-16">
-                        <span id="heroMediaType" class="text-[9px] border border-white/30 bg-black/60 backdrop-blur-md text-white font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-lg">Destacado</span>
+                        <span id="heroMediaType" class="text-[9px] border border-white/30 bg-black/70 backdrop-blur-md text-white font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-lg">Destacado</span>
                     </div>
                     <div>
                         <div class="flex items-end justify-between gap-3 mb-2">
                             <h4 id="heroTitle" class="text-white font-black text-2xl sm:text-3xl tracking-tight leading-none drop-shadow-xl">Cargando...</h4>
-                            <span id="heroRating" class="text-xs bg-black/70 backdrop-blur-md text-accent font-bold px-2.5 py-1 rounded-md border border-white/20 shrink-0 shadow-xl">★ 0.0</span>
+                            <span id="heroRating" class="text-xs bg-black/80 backdrop-blur-md text-accent font-bold px-2.5 py-1 rounded-md border border-white/20 shrink-0 shadow-xl">★ 0.0</span>
                         </div>
-                        <p id="heroOverview" class="text-xs text-gray-200 line-clamp-2 leading-relaxed font-light drop-shadow-md">...</p>
+                        <p id="heroOverview" class="text-xs text-gray-100 line-clamp-2 leading-relaxed font-light drop-shadow-md">...</p>
                     </div>
                 </div>
             </div>
@@ -352,8 +354,7 @@
     <!-- MODAL: DETALLE, RESEÑA Y PUNTUACIÓN -->
     <div id="mediaDetailModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[130] flex items-center justify-center hidden p-4 overflow-y-auto">
         <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-xl p-8 shadow-float relative flex flex-col max-h-[90vh] animate-fade-in">
-            <button onclick="closeMediaDetailModal()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer z-10 bg-black/40 rounded-full w-8 h-8 flex items-center justify-center backdrop-blur-sm">&times;</button>
-            
+        <button type="button" onclick="closeMediaDetailModal()" class="absolute top-5 right-5 z-50 bg-white/10 hover:bg-brand text-white w-9 h-9 rounded-full flex items-center justify-center text-lg transition-colors cursor-pointer shadow-lg">&times;</button>            
             <!-- Cabecera fija del título y póster -->
             <div class="flex gap-5 mb-6 relative z-10 shrink-0 border-b border-white/5 pb-6">
                 <img id="detailModalPoster" src="" class="w-24 h-36 object-cover rounded-lg shadow-xl border border-white/5 flex-shrink-0" alt="Poster">
