@@ -11,6 +11,7 @@ let isLoginMode = true;
 let globalCommunityLists = [];
 let currentSelectedRating = 0;
 let selectedMediaForAdd = null;
+let isReviewEditMode = false; // Estado para controlar si la reseña está desbloqueada para editar
 
 // ==========================================
 // INICIALIZACIÓN Y EVENTOS
@@ -27,7 +28,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const starContainer = document.getElementById('starRatingContainer');
     if (starContainer) {
         starContainer.addEventListener('mouseleave', () => {
-            resetStarHover();
+            if (isReviewEditMode) {
+                resetStarHover();
+            }
         });
     }
 });
@@ -1556,6 +1559,7 @@ async function openTitleDetails(tmdbId, mediaType, event) {
     if (event) event.stopPropagation();
 
     const token = localStorage.getItem('pelist_token');
+    isReviewEditMode = false; // Por defecto se abre bloqueado / en modo lectura
     
     try {
         const resTmdbReal = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
@@ -1585,11 +1589,6 @@ async function openTitleDetails(tmdbId, mediaType, event) {
         const ratingInput = document.getElementById('userPersonalRatingInput');
 
         if (token) {
-            if (reviewInput) {
-                reviewInput.disabled = false;
-                reviewInput.placeholder = '¿Qué te pareció esta película o serie?...';
-            }
-
             const savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
             if (reviewInput) reviewInput.value = savedReviews[tmdbId] || '';
 
@@ -1598,6 +1597,7 @@ async function openTitleDetails(tmdbId, mediaType, event) {
             if (ratingInput) ratingInput.value = currentRating;
             renderStarsUI(currentRating);
             
+            setReviewEditMode(false); // Aplica el estado bloqueado de inicio
             await loadUserListsIntoModal(token);
         } else {
             if (reviewInput) {
@@ -1607,6 +1607,7 @@ async function openTitleDetails(tmdbId, mediaType, event) {
             }
             if (ratingInput) ratingInput.value = '0';
             renderStarsUI(0);
+            setReviewEditMode(false);
 
             const container = document.getElementById('detailModalListsContainer');
             if (container) {
@@ -1633,6 +1634,57 @@ if (mediaDetailModal) {
             closeMediaDetailModal();
         }
     });
+}
+
+// ==========================================
+// CONTROL DE MODO EDICIÓN DE RESEÑA
+// ==========================================
+function toggleReviewEditMode() {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión para editar tu reseña.');
+        openAuthModal();
+        return;
+    }
+    isReviewEditMode = !isReviewEditMode;
+    setReviewEditMode(isReviewEditMode);
+}
+
+function setReviewEditMode(editable) {
+    const reviewInput = document.getElementById('userPersonalReviewInput');
+    const starContainer = document.getElementById('starRatingContainer');
+    const saveBtn = document.getElementById('saveReviewBtn');
+    const editBtn = document.getElementById('editReviewToggleBtn');
+
+    if (reviewInput) {
+        reviewInput.disabled = !editable;
+    }
+
+    if (starContainer) {
+        if (editable) {
+            starContainer.classList.remove('opacity-60', 'pointer-events-none');
+        } else {
+            starContainer.classList.add('opacity-60', 'pointer-events-none');
+        }
+    }
+
+    if (saveBtn) {
+        if (editable) {
+            saveBtn.classList.remove('hidden');
+        } else {
+            saveBtn.classList.add('hidden');
+        }
+    }
+
+    if (editBtn) {
+        if (editable) {
+            editBtn.innerText = '🔒 Bloquear Edición';
+            editBtn.className = "bg-white/10 hover:bg-white/20 text-white font-semibold px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer border border-white/10";
+        } else {
+            editBtn.innerText = '✏️ Modificar Reseña';
+            editBtn.className = "bg-surface hover:bg-white/10 text-gray-300 font-semibold px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer border border-white/10";
+        }
+    }
 }
 
 async function renameCurrentList() {
@@ -1710,6 +1762,7 @@ function switchDetailTab(tabName) {
 // SISTEMA DE CALIFICACIÓN Y ESTRELLAS (CON MITADES EXACTAS)
 // ==========================================
 function setHalfRating(rating) {
+    if (!isReviewEditMode) return; // No permite calificar si está bloqueado
     currentSelectedRating = rating;
     const input = document.getElementById('userPersonalRatingInput');
     if (input) input.value = rating;
@@ -1718,10 +1771,12 @@ function setHalfRating(rating) {
 }
 
 function hoverHalfRating(rating) {
+    if (!isReviewEditMode) return;
     renderStarsUI(rating);
 }
 
 function resetStarHover() {
+    if (!isReviewEditMode) return;
     const input = document.getElementById('userPersonalRatingInput');
     const savedRating = input ? parseFloat(input.value || '0') : 0;
     renderStarsUI(savedRating);
@@ -1805,7 +1860,7 @@ async function syncReviewToDB(tmdbId, mediaType) {
 }
 
 function savePersonalRating() {
-    if (!selectedMediaForAdd) return;
+    if (!selectedMediaForAdd || !isReviewEditMode) return;
     const ratingInput = document.getElementById('userPersonalRatingInput');
     if (!ratingInput) return;
 
@@ -1822,7 +1877,7 @@ function savePersonalRating() {
 }
 
 function savePersonalReview() {
-    if (!selectedMediaForAdd) return;
+    if (!selectedMediaForAdd || !isReviewEditMode) return;
     const reviewInput = document.getElementById('userPersonalReviewInput');
     if (!reviewInput) return;
 
@@ -1838,7 +1893,7 @@ function savePersonalReview() {
 }
 
 function savePersonalReviewAndRating() {
-    if (!selectedMediaForAdd) return;
+    if (!selectedMediaForAdd || !isReviewEditMode) return;
     const tmdbId = selectedMediaForAdd.tmdbId;
     
     const ratingInput = document.getElementById('userPersonalRatingInput');
@@ -1857,6 +1912,7 @@ function savePersonalReviewAndRating() {
 
     syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
     showToast('¡Reseña y calificación guardadas con éxito!');
+    setReviewEditMode(false); // Vuelve a bloquear automáticamente al guardar
 }
 
 async function loadCommunityReviewsForModal(targetTmdbId, mediaType = 'movie') {
@@ -1892,6 +1948,7 @@ async function loadCommunityReviewsForModal(targetTmdbId, mediaType = 'movie') {
         container.innerHTML = '<p class="text-xs text-red-500 italic">Error al cargar reseñas de la comunidad.</p>';
     }
 }
+
 // ==========================================
 // CAMBIAR CATEGORÍA / TAG DE LA LISTA ACTUAL
 // ==========================================
@@ -1904,7 +1961,6 @@ async function changeCurrentListTag() {
         return;
     }
 
-    // Opciones de etiquetas disponibles
     const availableTags = ['General', 'Terror', 'Sci-Fi', 'Acción', 'Comedia', 'Drama', 'Romántico', 'Animación', 'Clásicos'];
     const newTag = prompt(`Selecciona o escribe la nueva categoría para esta lista:\n(${availableTags.join(', ')})`);
 
