@@ -1675,6 +1675,13 @@ function setReviewEditMode(editable) {
             saveBtn.classList.add('hidden');
         }
     }
+    if (deleteBtn) { // <--- NUEVO
+        if (editable) {
+            deleteBtn.classList.remove('hidden');
+        } else {
+            deleteBtn.classList.add('hidden');
+        }
+    }
 
     if (editBtn) {
         if (editable) {
@@ -1987,4 +1994,56 @@ async function changeCurrentListTag() {
         console.error(e);
         alert('Error de conexión.');
     }
+}
+// ==========================================
+// ELIMINAR RESEÑA Y CALIFICACIÓN PERSONAL
+// ==========================================
+async function deletePersonalReview() {
+    if (!selectedMediaForAdd) return;
+    if (!confirm('¿Estás seguro de eliminar tu reseña y puntuación para este título?')) return;
+
+    const tmdbId = selectedMediaForAdd.tmdbId;
+    const token = localStorage.getItem('pelist_token');
+
+    // Limpiar localStorage local
+    let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
+    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
+    
+    delete savedReviews[tmdbId];
+    delete savedRatings[tmdbId];
+
+    localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
+    localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
+
+    // Resetear la interfaz visual del modal
+    const reviewInput = document.getElementById('userPersonalReviewInput');
+    const ratingInput = document.getElementById('userPersonalRatingInput');
+    if (reviewInput) reviewInput.value = '';
+    if (ratingInput) ratingInput.value = '0';
+    renderStarsUI(0);
+
+    // Sincronizar el borrado con el backend (enviando texto vacío y rating 0)
+    if (token) {
+        try {
+            await fetch(`${MI_API_URL}?action=save_review`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ 
+                    tmdb_id: tmdbId, 
+                    media_type: selectedMediaForAdd.mediaType, 
+                    review_text: '', 
+                    rating: 0 
+                })
+            });
+            loadCommunityReviewsForModal(tmdbId, selectedMediaForAdd.mediaType);
+        } catch (err) {
+            console.error("Error al sincronizar el borrado con la BD", err);
+        }
+    }
+
+    showToast('Reseña eliminada con éxito.');
+    setReviewEditMode(false); // Vuelve a bloquear los campos
 }
