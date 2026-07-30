@@ -278,8 +278,20 @@
                     
                     <div class="text-center sm:text-left flex-grow">
                         <h2 id="publicUserName" class="text-4xl font-black text-white tracking-tighter mb-2"></h2>
-                        <p id="publicUserBio" class="text-sm text-gray-400 font-light leading-relaxed max-w-2xl mb-6">...</p>
+                        <p id="publicUserBio" class="text-sm text-gray-400 font-light leading-relaxed max-w-2xl mb-4">...</p>
                         
+                        <!-- NUEVO: Contenedor para redes sociales (Instagram y Email) -->
+                        <div id="publicUserLinks" class="flex flex-wrap items-center justify-center sm:justify-start gap-4 mb-6 hidden">
+                            <a id="publicUserIg" href="#" target="_blank" class="text-xs font-semibold text-brand hover:text-white transition-colors flex items-center gap-1.5 hidden">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg> 
+                                <span id="publicUserIgText"></span>
+                            </a>
+                            <a id="publicUserEmail" href="#" class="text-xs font-semibold text-brand hover:text-white transition-colors flex items-center gap-1.5 hidden">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                                <span id="publicUserEmailText"></span>
+                            </a>
+                        </div>
+
                         <div class="flex items-center justify-center sm:justify-start gap-8">
                             <div>
                                 <span id="statUserListsCount" class="block text-2xl font-black text-white leading-none">0</span>
@@ -511,7 +523,7 @@
 
     <!-- MODAL: EDITAR PERFIL -->
     <div id="editProfileModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[130] flex items-center justify-center hidden p-4">
-        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-md p-6 shadow-float relative flex flex-col animate-fade-in">
+        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-md p-6 shadow-float relative flex flex-col animate-fade-in max-h-[90vh] overflow-y-auto custom-scrollbar">
             <button onclick="closeEditProfileModal()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer">&times;</button>
             <h3 class="text-xl font-bold text-white mb-4">Editar mi perfil</h3>
             <div class="space-y-4">
@@ -519,11 +531,46 @@
                     <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-1">Subir Foto de Perfil</label>
                     <input type="file" id="editAvatarFile" accept="image/*" class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-2.5 text-white text-xs file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-brand file:text-white hover:file:bg-brand-dark cursor-pointer outline-none">
                 </div>
+                <!-- NUEVO: Campo Instagram -->
+                <div>
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-1">Instagram (Usuario o Link)</label>
+                    <input type="text" id="editIgInput" placeholder="@tu_usuario" class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand">
+                </div>
+                <!-- NUEVO: Campo Email -->
+                <div>
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-1">Email Público de Contacto</label>
+                    <input type="email" id="editEmailInput" placeholder="correo@ejemplo.com" class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand">
+                </div>
                 <div>
                     <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-1">Biografía</label>
                     <textarea id="editBioInput" rows="3" placeholder="Cuéntanos algo sobre ti..." class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand resize-none"></textarea>
                 </div>
                 <button onclick="saveUserProfile()" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-colors cursor-pointer shadow-lg shadow-brand/20">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CAMBIAR CATEGORÍA (NUEVO) -->
+    <div id="changeTagModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[120] flex items-center justify-center hidden p-4">
+        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-md p-6 shadow-float relative animate-fade-in">
+            <button onclick="closeChangeTagModal()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors cursor-pointer">&times;</button>
+            <h3 class="text-xl font-bold text-white mb-4">Cambiar Categoría</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-2">Selecciona la nueva categoría</label>
+                    <select id="editListTagSelect" class="w-full bg-darker/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand cursor-pointer">
+                        <option value="General">General</option>
+                        <option value="Terror">Terror</option>
+                        <option value="Sci-Fi">Sci-Fi</option>
+                        <option value="Acción">Acción</option>
+                        <option value="Comedia">Comedia</option>
+                        <option value="Drama">Drama</option>
+                        <option value="Romántico">Romántico</option>
+                        <option value="Animación">Animación</option>
+                        <option value="Clásicos">Clásicos</option>
+                    </select>
+                </div>
+                <button onclick="submitNewListTag()" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-colors cursor-pointer shadow-lg shadow-brand/20">Guardar Categoría</button>
             </div>
         </div>
     </div>

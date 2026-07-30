@@ -11,7 +11,7 @@ let isLoginMode = true;
 let globalCommunityLists = [];
 let currentSelectedRating = 0;
 let selectedMediaForAdd = null;
-let isReviewEditMode = false; // Estado para controlar si la reseña está desbloqueada para editar
+let isReviewEditMode = false; 
 
 // ==========================================
 // INICIALIZACIÓN Y EVENTOS
@@ -24,7 +24,6 @@ document.addEventListener('DOMContentLoaded', () => {
     checkUrlInviteParam();
     loadHeroTrending();
     
-    // Configurar evento para restaurar el hover de las estrellas al salir del contenedor
     const starContainer = document.getElementById('starRatingContainer');
     if (starContainer) {
         starContainer.addEventListener('mouseleave', () => {
@@ -356,7 +355,6 @@ async function openList(listId, title, username) {
         titleEl.innerText = title;
     }
 
-    // NUEVO: Inyectar el autor y configurar el evento para abrir su perfil público
     const authorEl = document.getElementById('currentListAuthor');
     if (authorEl) {
         authorEl.innerText = username || 'Anónimo';
@@ -508,6 +506,45 @@ async function openPublicProfile(username, event) {
     
     if (bioEl) bioEl.innerText = savedBio || 'Entusiasta del cine y creador de listas en Pelist.';
     if (avatarEl && savedAvatar) avatarEl.src = savedAvatar;
+
+    // NUEVO: Renderizar Redes y Email
+    const savedIg = localStorage.getItem(`pelist_ig_${username}`);
+    const savedEmail = localStorage.getItem(`pelist_email_${username}`);
+    const igEl = document.getElementById('publicUserIg');
+    const igText = document.getElementById('publicUserIgText');
+    const emailEl = document.getElementById('publicUserEmail');
+    const emailText = document.getElementById('publicUserEmailText');
+    const linksContainer = document.getElementById('publicUserLinks');
+    
+    let hasLinks = false;
+    
+    if (igEl && igText) {
+        if (savedIg && savedIg.trim() !== '') {
+            let igLink = savedIg.startsWith('http') ? savedIg : `https://instagram.com/${savedIg.replace('@', '')}`;
+            igEl.href = igLink;
+            igText.innerText = savedIg.startsWith('@') ? savedIg : `@${savedIg.split('/').pop()}`;
+            igEl.classList.remove('hidden');
+            hasLinks = true;
+        } else {
+            igEl.classList.add('hidden');
+        }
+    }
+
+    if (emailEl && emailText) {
+        if (savedEmail && savedEmail.trim() !== '') {
+            emailEl.href = `mailto:${savedEmail}`;
+            emailText.innerText = savedEmail;
+            emailEl.classList.remove('hidden');
+            hasLinks = true;
+        } else {
+            emailEl.classList.add('hidden');
+        }
+    }
+
+    if (linksContainer) {
+        if (hasLinks) linksContainer.classList.remove('hidden');
+        else linksContainer.classList.add('hidden');
+    }
 
     const currentLoggedUser = localStorage.getItem('pelist_user');
     if (btnEdit) {
@@ -1433,12 +1470,20 @@ function updateListProgress(listId, totalItems) {
     container.classList.remove('hidden');
 }
 
+// ==========================================
+// EDICIÓN DE PERFIL (CON REDES)
+// ==========================================
 function openEditProfileModal() {
     const currentUsername = localStorage.getItem('pelist_user');
     if (!currentUsername) return;
 
     const savedBio = localStorage.getItem(`pelist_bio_${currentUsername}`) || '';
+    const savedIg = localStorage.getItem(`pelist_ig_${currentUsername}`) || '';
+    const savedEmail = localStorage.getItem(`pelist_email_${currentUsername}`) || '';
+    
     document.getElementById('editBioInput').value = savedBio;
+    document.getElementById('editIgInput').value = savedIg;
+    document.getElementById('editEmailInput').value = savedEmail;
     
     const fileInput = document.getElementById('editAvatarFile');
     if (fileInput) fileInput.value = '';
@@ -1455,9 +1500,13 @@ function saveUserProfile() {
     if (!currentUsername) return;
 
     const bio = document.getElementById('editBioInput').value;
+    const ig = document.getElementById('editIgInput').value.trim();
+    const email = document.getElementById('editEmailInput').value.trim();
     const fileInput = document.getElementById('editAvatarFile');
 
     localStorage.setItem(`pelist_bio_${currentUsername}`, bio);
+    localStorage.setItem(`pelist_ig_${currentUsername}`, ig);
+    localStorage.setItem(`pelist_email_${currentUsername}`, email);
 
     if (fileInput && fileInput.files && fileInput.files[0]) {
         const reader = new FileReader();
@@ -1479,6 +1528,11 @@ function saveUserProfile() {
         updateNavUserUI();
         alert('¡Perfil actualizado con éxito!');
         closeEditProfileModal();
+        
+        const nameEl = document.getElementById('publicUserName');
+        if (nameEl && nameEl.innerText === currentUsername) {
+            openPublicProfile(currentUsername);
+        }
     }
 }
 
@@ -1566,7 +1620,7 @@ async function openTitleDetails(tmdbId, mediaType, event) {
     if (event) event.stopPropagation();
 
     const token = localStorage.getItem('pelist_token');
-    isReviewEditMode = false; // Por defecto se abre bloqueado / en modo lectura
+    isReviewEditMode = false;
     
     try {
         const resTmdbReal = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
@@ -1604,7 +1658,7 @@ async function openTitleDetails(tmdbId, mediaType, event) {
             if (ratingInput) ratingInput.value = currentRating;
             renderStarsUI(currentRating);
             
-            setReviewEditMode(false); // Aplica el estado bloqueado de inicio
+            setReviewEditMode(false);
             await loadUserListsIntoModal(token);
         } else {
             if (reviewInput) {
@@ -1661,6 +1715,7 @@ function setReviewEditMode(editable) {
     const reviewInput = document.getElementById('userPersonalReviewInput');
     const starContainer = document.getElementById('starRatingContainer');
     const saveBtn = document.getElementById('saveReviewBtn');
+    const deleteBtn = document.getElementById('deleteReviewBtn');
     const editBtn = document.getElementById('editReviewToggleBtn');
 
     if (reviewInput) {
@@ -1682,7 +1737,8 @@ function setReviewEditMode(editable) {
             saveBtn.classList.add('hidden');
         }
     }
-    if (deleteBtn) { // <--- NUEVO
+    
+    if (deleteBtn) { 
         if (editable) {
             deleteBtn.classList.remove('hidden');
         } else {
@@ -1773,10 +1829,10 @@ function switchDetailTab(tabName) {
 }
 
 // ==========================================
-// SISTEMA DE CALIFICACIÓN Y ESTRELLAS (CON MITADES EXACTAS)
+// SISTEMA DE CALIFICACIÓN Y ESTRELLAS
 // ==========================================
 function setHalfRating(rating) {
-    if (!isReviewEditMode) return; // No permite calificar si está bloqueado
+    if (!isReviewEditMode) return;
     currentSelectedRating = rating;
     const input = document.getElementById('userPersonalRatingInput');
     if (input) input.value = rating;
@@ -1926,7 +1982,7 @@ function savePersonalReviewAndRating() {
 
     syncReviewToDB(tmdbId, selectedMediaForAdd.mediaType);
     showToast('¡Reseña y calificación guardadas con éxito!');
-    setReviewEditMode(false); // Vuelve a bloquear automáticamente al guardar
+    setReviewEditMode(false); 
 }
 
 async function loadCommunityReviewsForModal(targetTmdbId, mediaType = 'movie') {
@@ -1964,9 +2020,9 @@ async function loadCommunityReviewsForModal(targetTmdbId, mediaType = 'movie') {
 }
 
 // ==========================================
-// CAMBIAR CATEGORÍA / TAG DE LA LISTA ACTUAL
+// CAMBIAR CATEGORÍA / TAG DE LA LISTA ACTUAL (MODAL)
 // ==========================================
-async function changeCurrentListTag() {
+function changeCurrentListTag() {
     if (!currentActiveListId) return;
 
     const token = localStorage.getItem('pelist_token');
@@ -1974,11 +2030,18 @@ async function changeCurrentListTag() {
         alert('Debes iniciar sesión.');
         return;
     }
+    document.getElementById('changeTagModal').classList.remove('hidden');
+}
 
-    const availableTags = ['General', 'Terror', 'Sci-Fi', 'Acción', 'Comedia', 'Drama', 'Romántico', 'Animación', 'Clásicos'];
-    const newTag = prompt(`Selecciona o escribe la nueva categoría para esta lista:\n(${availableTags.join(', ')})`);
+function closeChangeTagModal() {
+    document.getElementById('changeTagModal').classList.add('hidden');
+}
 
-    if (!newTag || !newTag.trim()) return;
+async function submitNewListTag() {
+    if (!currentActiveListId) return;
+    
+    const token = localStorage.getItem('pelist_token');
+    const newTag = document.getElementById('editListTagSelect').value;
 
     try {
         const res = await fetch(`${MI_API_URL}?action=update_list_tag`, {
@@ -1987,12 +2050,13 @@ async function changeCurrentListTag() {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ list_id: currentActiveListId, new_tag: newTag.trim() })
+            body: JSON.stringify({ list_id: currentActiveListId, new_tag: newTag })
         });
 
         const data = await res.json();
         if (data.success) {
             showToast('¡Categoría actualizada con éxito!');
+            closeChangeTagModal();
             loadDashboard(); 
         } else {
             alert(data.error || 'No se pudo actualizar la categoría.');
@@ -2002,6 +2066,7 @@ async function changeCurrentListTag() {
         alert('Error de conexión.');
     }
 }
+
 // ==========================================
 // ELIMINAR RESEÑA Y CALIFICACIÓN PERSONAL
 // ==========================================
@@ -2012,7 +2077,6 @@ async function deletePersonalReview() {
     const tmdbId = selectedMediaForAdd.tmdbId;
     const token = localStorage.getItem('pelist_token');
 
-    // Limpiar localStorage local
     let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
     let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
     
@@ -2022,14 +2086,12 @@ async function deletePersonalReview() {
     localStorage.setItem('pelist_user_reviews', JSON.stringify(savedReviews));
     localStorage.setItem('pelist_user_ratings', JSON.stringify(savedRatings));
 
-    // Resetear la interfaz visual del modal
     const reviewInput = document.getElementById('userPersonalReviewInput');
     const ratingInput = document.getElementById('userPersonalRatingInput');
     if (reviewInput) reviewInput.value = '';
     if (ratingInput) ratingInput.value = '0';
     renderStarsUI(0);
 
-    // Sincronizar el borrado con el backend (enviando texto vacío y rating 0)
     if (token) {
         try {
             await fetch(`${MI_API_URL}?action=save_review`, {
@@ -2052,5 +2114,5 @@ async function deletePersonalReview() {
     }
 
     showToast('Reseña eliminada con éxito.');
-    setReviewEditMode(false); // Vuelve a bloquear los campos
+    setReviewEditMode(false); 
 }
