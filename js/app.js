@@ -355,6 +355,13 @@ async function openList(listId, title, username) {
     if (titleEl) {
         titleEl.innerText = title;
     }
+
+    // NUEVO: Inyectar el autor y configurar el evento para abrir su perfil público
+    const authorEl = document.getElementById('currentListAuthor');
+    if (authorEl) {
+        authorEl.innerText = username || 'Anónimo';
+        authorEl.onclick = (e) => openPublicProfile(username, e);
+    }
     
     const currentUsername = localStorage.getItem('pelist_user');
     const btnEliminar = document.getElementById('btnEliminarLista');
