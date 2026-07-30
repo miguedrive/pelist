@@ -63,15 +63,11 @@ async function updateHeaderUI() {
     const userContainer = document.getElementById('userDisplayContainer');
     const userDisplay = document.getElementById('userDisplay');
     const headerAvatar = document.getElementById('headerAvatarImg');
-    const btnLogout = document.getElementById('btnLogout');
-    const btnLoginNav = document.getElementById('btnLoginNav');
     const btnTabPrivadas = document.getElementById('btnTabPrivadas');
 
     if (username) {
         if (userDisplay) userDisplay.innerText = username;
         if (userContainer) userContainer.classList.remove('hidden');
-        if (btnLogout) btnLogout.classList.remove('hidden');
-        if (btnLoginNav) btnLoginNav.classList.add('hidden');
         if (btnTabPrivadas) btnTabPrivadas.classList.remove('hidden');
 
         try {
@@ -92,10 +88,40 @@ async function updateHeaderUI() {
         }
     } else {
         if (userContainer) userContainer.classList.add('hidden');
-        if (btnLogout) btnLogout.classList.add('hidden');
-        if (btnLoginNav) btnLoginNav.classList.remove('hidden');
         if (btnTabPrivadas) btnTabPrivadas.classList.add('hidden');
         setTab('public');
+    }
+}
+
+function updateNavUserUI() {
+    const currentUsername = localStorage.getItem('pelist_user');
+    const nameDisplay = document.getElementById('navUsernameDisplay');
+    const avatarDisplay = document.getElementById('navUserAvatar');
+    const logoutContainer = document.getElementById('navLogoutContainer');
+    const createListBtnContainer = document.getElementById('createListBtnContainer');
+    const loginPromptBanner = document.getElementById('loginPromptBanner');
+
+    if (currentUsername) {
+        if (nameDisplay) nameDisplay.innerText = currentUsername;
+        const savedAvatar = localStorage.getItem(`pelist_avatar_${currentUsername}`);
+        if (avatarDisplay && savedAvatar) {
+            avatarDisplay.src = savedAvatar;
+        }
+        if (logoutContainer) logoutContainer.classList.remove('hidden');
+        if (createListBtnContainer) createListBtnContainer.classList.remove('hidden');
+        createListBtnContainer.classList.add('flex');
+        if (loginPromptBanner) loginPromptBanner.classList.add('hidden');
+    } else {
+        if (nameDisplay) nameDisplay.innerText = 'Iniciar Sesión';
+        if (avatarDisplay) {
+            avatarDisplay.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
+        }
+        if (logoutContainer) logoutContainer.classList.add('hidden');
+        if (createListBtnContainer) {
+            createListBtnContainer.classList.add('hidden');
+            createListBtnContainer.classList.remove('flex');
+        }
+        if (loginPromptBanner) loginPromptBanner.classList.remove('hidden');
     }
 }
 
@@ -507,7 +533,6 @@ async function openPublicProfile(username, event) {
     if (bioEl) bioEl.innerText = savedBio || 'Entusiasta del cine y creador de listas en Pelist.';
     if (avatarEl && savedAvatar) avatarEl.src = savedAvatar;
 
-    // NUEVO: Renderizar Redes y Email
     const savedIg = localStorage.getItem(`pelist_ig_${username}`);
     const savedEmail = localStorage.getItem(`pelist_email_${username}`);
     const igEl = document.getElementById('publicUserIg');
@@ -807,28 +832,6 @@ async function openProfileListInline(listId, title) {
     }
 }
 
-function updateNavUserUI() {
-    const currentUsername = localStorage.getItem('pelist_user');
-    const nameDisplay = document.getElementById('navUsernameDisplay');
-    const avatarDisplay = document.getElementById('navUserAvatar');
-    const logoutContainer = document.getElementById('navLogoutContainer'); // El nuevo contenedor
-
-    if (currentUsername) {
-        if (nameDisplay) nameDisplay.innerText = currentUsername;
-        const savedAvatar = localStorage.getItem(`pelist_avatar_${currentUsername}`);
-        if (avatarDisplay && savedAvatar) {
-            avatarDisplay.src = savedAvatar;
-        }
-        if (logoutContainer) logoutContainer.classList.remove('hidden'); // Muestra el botón
-    } else {
-        if (nameDisplay) nameDisplay.innerText = 'Iniciar Sesión';
-        if (avatarDisplay) {
-            avatarDisplay.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
-        }
-        if (logoutContainer) logoutContainer.classList.add('hidden'); // Oculta el botón
-    }
-}
-
 // ==========================================
 // AUTENTICACIÓN Y PERFIL PROPIO
 // ==========================================
@@ -880,7 +883,7 @@ if (authForm) {
 function logout() {
     localStorage.removeItem('pelist_token');
     localStorage.removeItem('pelist_user');
-    
+    updateHeaderUI();
     updateNavUserUI();
     
     const dashboardView = document.getElementById('dashboardView');
@@ -1488,7 +1491,7 @@ function updateListProgress(listId, totalItems) {
 }
 
 // ==========================================
-// EDICIÓN DE PERFIL (CON REDES)
+// EDICIÓN DE PERFIL
 // ==========================================
 function openEditProfileModal() {
     const currentUsername = localStorage.getItem('pelist_user');
@@ -2037,7 +2040,7 @@ async function loadCommunityReviewsForModal(targetTmdbId, mediaType = 'movie') {
 }
 
 // ==========================================
-// CAMBIAR CATEGORÍA / TAG DE LA LISTA ACTUAL (MODAL)
+// CAMBIAR CATEGORÍA / TAG DE LA LISTA ACTUAL
 // ==========================================
 function changeCurrentListTag() {
     if (!currentActiveListId) return;
