@@ -811,6 +811,7 @@ function updateNavUserUI() {
     const currentUsername = localStorage.getItem('pelist_user');
     const nameDisplay = document.getElementById('navUsernameDisplay');
     const avatarDisplay = document.getElementById('navUserAvatar');
+    const logoutContainer = document.getElementById('navLogoutContainer'); // El nuevo contenedor
 
     if (currentUsername) {
         if (nameDisplay) nameDisplay.innerText = currentUsername;
@@ -818,11 +819,13 @@ function updateNavUserUI() {
         if (avatarDisplay && savedAvatar) {
             avatarDisplay.src = savedAvatar;
         }
+        if (logoutContainer) logoutContainer.classList.remove('hidden'); // Muestra el botón
     } else {
         if (nameDisplay) nameDisplay.innerText = 'Iniciar Sesión';
         if (avatarDisplay) {
             avatarDisplay.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60';
         }
+        if (logoutContainer) logoutContainer.classList.add('hidden'); // Oculta el botón
     }
 }
 
@@ -877,8 +880,22 @@ if (authForm) {
 function logout() {
     localStorage.removeItem('pelist_token');
     localStorage.removeItem('pelist_user');
-    updateHeaderUI();
-    loadDashboard();
+    
+    updateNavUserUI();
+    
+    const dashboardView = document.getElementById('dashboardView');
+    const listView = document.getElementById('listView');
+    const publicProfileView = document.getElementById('publicProfileView');
+
+    if (dashboardView) dashboardView.classList.remove('hidden');
+    if (listView) listView.classList.add('hidden');
+    if (publicProfileView) publicProfileView.classList.add('hidden');
+    
+    setTab('public');
+    currentSelectedTag = 'Todos';
+    
+    showToast('Has cerrado sesión exitosamente.');
+    applyFiltersAndRender();
 }
 
 // ==========================================
