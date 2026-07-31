@@ -490,7 +490,9 @@ async function loadListItems(listId) {
                             <h4 class="text-white font-bold text-sm mt-1 truncate">${title}</h4>
                             <span class="text-xs text-gray-400">${year} ${isWatched ? '<span class="text-green-400 font-semibold">• Visto</span>' : ''}</span>
                         </div>
+                        
                     </div>
+                    
                 </div>
             `;
         }).join('');
@@ -1700,7 +1702,7 @@ async function openTitleDetails(tmdbId, mediaType, event) {
 
         const modal = document.getElementById('mediaDetailModal');
         if (modal) modal.classList.remove('hidden');
-
+        loadWatchProviders(tmdbId, mediaType);
     } catch (e) {
         console.error("Error al abrir los detalles del título", e);
     }
@@ -2135,4 +2137,61 @@ async function deletePersonalReview() {
 
     showToast('Reseña eliminada con éxito.');
     setReviewEditMode(false); 
+}
+// ==========================================
+// PROVEEDORES DE STREAMING (DÓNDE VER)
+// ==========================================
+async function loadWatchProviders(tmdbId, mediaType) {
+    const section = document.getElementById('watchProvidersSection');
+    const container = document.getElementById('watchProvidersContainer');
+    if (!section || !container) return;
+
+    container.innerHTML = '<p class="text-xs text-gray-500 italic">Buscando plataformas...</p>';
+    section.classList.remove('hidden');
+
+    try {
+        const res = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}/watch/providers?api_key=${TMDB_API_KEY}`);
+        const data = await res.json();
+        
+        // Filtramos para la región de Argentina (AR). Podes cambiarlo o hacerlo dinámico si querés.
+        const arData = data.results && data.results.AR;
+
+        if (!arData || (!arData.flatrate && !arData.rent && !arData.buy)) {
+            section.classList.add('hidden');
+            return;
+        }
+
+        // Combinamos streaming (flatrate), alquiler y compra si están disponibles
+        let providers = [];
+        if (arData.flatrate) providers = providers.concat(arData.flatrate);
+        if (arData.rent) providers = providers.concat(arData.rent);
+
+        // Eliminamos duplicados por ID de proveedor
+        providers = Array.from(new Set(providers.map(p => p.provider_id)))
+            .map(id => providers.find(p => p.provider_id === id));
+
+        if (providers.length === 0) {
+            section.classList.add('hidden');
+            return;
+        }
+
+        container.innerHTML = providers.map(provider => {
+            const logoUrl = `https://image.tmdb.org/t/p/original${provider.logo_path}`;
+            const providerName = provider.provider_name;
+            
+            // TMDB te devuelve un link general a JustWatch para esa película
+            const watchLink = arData.link || '#';
+
+            return `
+                <a href="${watchLink}" target="_blank" rel="noopener noreferrer" title="Ver en ${providerName}" class="flex items-center gap-2 bg-darker border border-white/10 hover:border-brand px-3 py-2 rounded-xl transition-all cursor-pointer group">
+                    <img src="${logoUrl}" alt="${providerName}" class="w-6 h-6 rounded-lg object-cover shadow">
+                    <span class="text-xs text-gray-300 font-medium group-hover:text-white transition-colors">${providerName}</span>
+                </a>
+            `;
+        }).join('');
+
+    } catch (e) {
+        console.error("Error al cargar proveedores de streaming", e);
+        section.classList.add('hidden');
+    }
 }
