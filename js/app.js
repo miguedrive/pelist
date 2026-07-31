@@ -2153,7 +2153,6 @@ async function loadWatchProviders(tmdbId, mediaType) {
         const res = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}/watch/providers?api_key=${TMDB_API_KEY}`);
         const data = await res.json();
         
-        // Datos para Argentina (AR)
         const arData = data.results && data.results.AR;
 
         if (!arData || (!arData.flatrate && !arData.rent && !arData.buy)) {
@@ -2164,27 +2163,44 @@ async function loadWatchProviders(tmdbId, mediaType) {
         let providers = [];
         if (arData.flatrate) providers = providers.concat(arData.flatrate);
         if (arData.rent) providers = providers.concat(arData.rent);
+        if (arData.buy) providers = providers.concat(arData.buy);
 
-        // Eliminar duplicados
         providers = Array.from(new Set(providers.map(p => p.provider_id)))
             .map(id => providers.find(p => p.provider_id === id));
 
         if (providers.length === 0) {
-            section.classList.add('hidden');
+            section.classList.1add('hidden');
             return;
         }
+
+        // Obtenemos el título de la película/serie para armar búsquedas directas si es necesario
+        const mediaTitleElement = document.getElementById('detailModalTitle');
+        const mediaTitle = mediaTitleElement ? mediaTitleElement.innerText : '';
 
         container.innerHTML = providers.map(provider => {
             const logoUrl = `https://image.tmdb.org/t/p/original${provider.logo_path}`;
             const providerName = provider.provider_name;
+            const nameLower = providerName.toLowerCase();
             
-            // Si prefieres usar el link oficial general que devuelve JustWatch:
-            // const watchLink = arData.link || '#';
+            // Asignamos un enlace directo oficial o de búsqueda según la plataforma
+            let watchLink = arData.link; // fallback por defecto
 
-            // O bien, si quieres asegurar una redirección limpia a la plataforma o usar el link oficial:
-            let watchLink = arData.link || '#';
-            
-            // Opcional: si quieres que el link de JustWatch abra en pestaña nueva sin romper tu app
+            if (nameLower.includes('netflix')) {
+                watchLink = `https://www.netflix.com/search?q=${encodeURIComponent(mediaTitle)}`;
+            } else if (nameLower.includes('disney')) {
+                watchLink = `https://www.disneyplus.com/search?q=${encodeURIComponent(mediaTitle)}`;
+            } else if (nameLower.includes('prime video') || nameLower.includes('amazon')) {
+                watchLink = `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${encodeURIComponent(mediaTitle)}`;
+            } else if (nameLower.includes('apple tv')) {
+                watchLink = `https://tv.apple.com/ar/search?term=${encodeURIComponent(mediaTitle)}`;
+            } else if (nameLower.includes('max') || nameLower.includes('hbo')) {
+                watchLink = `https://www.max.com/search?q=${encodeURIComponent(mediaTitle)}`;
+            } else if (nameLower.includes('paramount')) {
+                watchLink = `https://www.paramountplus.com/ar/search/`;
+            } else if (nameLower.includes('google play')) {
+                watchLink = `https://play.google.com/store/search?q=${encodeURIComponent(mediaTitle)}&c=movies`;
+            }
+
             return `
                 <a href="${watchLink}" target="_blank" rel="noopener noreferrer" title="Ver en ${providerName}" class="flex items-center gap-2 bg-darker border border-white/10 hover:border-brand px-3 py-2 rounded-xl transition-all cursor-pointer group">
                     <img src="${logoUrl}" alt="${providerName}" class="w-6 h-6 rounded-lg object-cover shadow">
