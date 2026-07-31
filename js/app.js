@@ -2153,7 +2153,7 @@ async function loadWatchProviders(tmdbId, mediaType) {
         const res = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}/watch/providers?api_key=${TMDB_API_KEY}`);
         const data = await res.json();
         
-        // Filtramos para la región de Argentina (AR). Podes cambiarlo o hacerlo dinámico si querés.
+        // Datos para Argentina (AR)
         const arData = data.results && data.results.AR;
 
         if (!arData || (!arData.flatrate && !arData.rent && !arData.buy)) {
@@ -2161,12 +2161,11 @@ async function loadWatchProviders(tmdbId, mediaType) {
             return;
         }
 
-        // Combinamos streaming (flatrate), alquiler y compra si están disponibles
         let providers = [];
         if (arData.flatrate) providers = providers.concat(arData.flatrate);
         if (arData.rent) providers = providers.concat(arData.rent);
 
-        // Eliminamos duplicados por ID de proveedor
+        // Eliminar duplicados
         providers = Array.from(new Set(providers.map(p => p.provider_id)))
             .map(id => providers.find(p => p.provider_id === id));
 
@@ -2179,9 +2178,13 @@ async function loadWatchProviders(tmdbId, mediaType) {
             const logoUrl = `https://image.tmdb.org/t/p/original${provider.logo_path}`;
             const providerName = provider.provider_name;
             
-            // TMDB te devuelve un link general a JustWatch para esa película
-            const watchLink = arData.link || '#';
+            // Si prefieres usar el link oficial general que devuelve JustWatch:
+            // const watchLink = arData.link || '#';
 
+            // O bien, si quieres asegurar una redirección limpia a la plataforma o usar el link oficial:
+            let watchLink = arData.link || '#';
+            
+            // Opcional: si quieres que el link de JustWatch abra en pestaña nueva sin romper tu app
             return `
                 <a href="${watchLink}" target="_blank" rel="noopener noreferrer" title="Ver en ${providerName}" class="flex items-center gap-2 bg-darker border border-white/10 hover:border-brand px-3 py-2 rounded-xl transition-all cursor-pointer group">
                     <img src="${logoUrl}" alt="${providerName}" class="w-6 h-6 rounded-lg object-cover shadow">
