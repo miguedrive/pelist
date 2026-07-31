@@ -2169,11 +2169,10 @@ async function loadWatchProviders(tmdbId, mediaType) {
             .map(id => providers.find(p => p.provider_id === id));
 
         if (providers.length === 0) {
-            section.classList.1add('hidden');
+            section.classList.add('hidden');
             return;
         }
 
-        // Obtenemos el título de la película/serie para armar búsquedas directas si es necesario
         const mediaTitleElement = document.getElementById('detailModalTitle');
         const mediaTitle = mediaTitleElement ? mediaTitleElement.innerText : '';
 
@@ -2182,8 +2181,7 @@ async function loadWatchProviders(tmdbId, mediaType) {
             const providerName = provider.provider_name;
             const nameLower = providerName.toLowerCase();
             
-            // Asignamos un enlace directo oficial o de búsqueda según la plataforma
-            let watchLink = arData.link; // fallback por defecto
+            let watchLink = arData.link;
 
             if (nameLower.includes('netflix')) {
                 watchLink = `https://www.netflix.com/search?q=${encodeURIComponent(mediaTitle)}`;
