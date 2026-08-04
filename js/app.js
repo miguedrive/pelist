@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
     checkUrlInviteParam();
     loadHeroTrending();
+    loadWeeklyRecommendations();
     
     const starContainer = document.getElementById('starRatingContainer');
     if (starContainer) {
@@ -2211,4 +2212,107 @@ async function loadWatchProviders(tmdbId, mediaType) {
         console.error("Error al cargar proveedores de streaming", e);
         section.classList.add('hidden');
     }
+}
+// ==========================================
+// pelis y series semanales
+// ==========================================
+let currentWeeklyType = 'movies'; // 'movies' o 'shows'
+let cachedWeeklyMovies = [];
+let cachedWeeklyShows = [];
+
+async function loadWeeklyRecommendations() {
+    const container = document.getElementById('weeklyRecommendationsContainer');
+    if (!container) return;
+
+    // Si ya los tenemos en caché local, los mostramos directo
+    if (cachedWeeklyMovies.length > 0 && currentWeeklyType === 'movies') {
+        renderWeeklyItems(cachedWeeklyMovies, 'movie');
+        return;
+    }
+    if (cachedWeeklyShows.length > 0 && currentWeeklyType === 'shows') {
+        renderWeeklyItems(cachedWeeklyShows, 'tv');
+        return;
+    }
+
+    try {
+        // Obtenemos el número de la semana actual del año (1 a 52) para hacer rotar el contenido
+        const now = new Date();
+        const startOfYear = new Date(now.getFullYear(), 0, 1);
+        const weekNumber = Math.ceil((((now - startOfYear) / 86400000) + startOfYear.getDay() + 1) / 7);
+
+        // Consultamos varias páginas de TMDB ordenadas por votación alta para tener material de rotación
+        const [movieRes, tvRes] = await Promise.all([
+            fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=vote_average.desc&vote_count.gte=1000&page=${(weekNumber % 3) + 1}`),
+            fetch(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=vote_average.desc&vote_count.gte=500&page=${(weekNumber % 3) + 1}`)
+        ]);
+
+        const movieData = await movieRes.json();
+        const tvData = await tvRes.json();
+
+        // Guardamos top 5 rotativos basados en la semana
+        cachedWeeklyMovies = (movieData.results || []).slice(0, 5);
+        cachedWeeklyShows = (tvData.results || []).slice(0, 5);
+
+        if (currentWeeklyType === 'movies') {
+            renderWeeklyItems(cachedWeeklyMovies, 'movie');
+        } else {
+            renderWeeklyItems(cachedWeeklyShows, 'tv');
+        }
+
+    } catch (e) {
+        console.error("Error al cargar recomendaciones semanales", e);
+        container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-4">No se pudo cargar la curaduría semanal.</p>';
+    }
+}
+
+function switchWeeklyTab(type) {
+    currentWeeklyType = type;
+    const btnMovies = document.getElementById('btnWeeklyMovies');
+    const btnShows = document.getElementById('btnWeeklyShows');
+
+    const activeStyle = "px-4 py-1.5 rounded-xl text-xs font-bold transition-all bg-brand text-white shadow-lg cursor-pointer";
+    const inactiveStyle = "px-4 py-1.5 rounded-xl text-xs font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer";
+
+    if (type === 'movies') {
+        if (btnMovies) btnMovies.className = activeStyle;
+        if (btnShows) btnShows.className = inactiveStyle;
+        renderWeeklyItems(cachedWeeklyMovies, 'movie');
+    } else {
+        if (btnMovies) btnMovies.className = inactiveStyle;
+        if (btnShows) btnShows.className = activeStyle;
+        renderWeeklyItems(cachedWeeklyShows, 'tv');
+    }
+}
+
+function renderWeeklyItems(items, mediaType) {
+    const container = document.getElementById('weeklyRecommendationsContainer');
+    if (!container) return;
+
+    if (!items || items.length === 0) {
+        container.innerHTML = '<p class="text-xs text-gray-500 col-span-full text-center py-4">Sin elementos disponibles.</p>';
+        return;
+    }
+
+    container.innerHTML = items.map((item, index) => {
+        const title = item.title || item.name;
+        const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60';
+        const rating = item.vote_average ? item.vote_average.toFixed(1) : '0.0';
+        const year = (item.release_date || item.first_air_date || '').split('-')[0];
+
+        return `
+            <div onclick="openTitleDetails(${item.id}, '${mediaType}', event)" class="group relative aspect-[2/3] rounded-2xl overflow-hidden shadow-xl bg-surface border border-white/10 hover:border-brand transition-all cursor-pointer">
+                <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                
+                <div class="absolute top-2 left-2 z-20 bg-black/70 backdrop-blur-md text-accent text-xs font-bold px-2.5 py-1 rounded-lg border border-white/10 shadow-lg">
+                    #${index + 1}
+                </div>
+
+                <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-4">
+                    <span class="text-[10px] text-accent font-bold mb-1">★ ${rating}</span>
+                    <h4 class="text-white font-bold text-sm leading-tight truncate">${title}</h4>
+                    <span class="text-[10px] text-gray-400 mt-0.5">${year}</span>
+                </div>
+            </div>
+        `;
+    }).join('');
 }

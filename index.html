@@ -170,7 +170,24 @@
                     </div>
                 </div>
             </div>
-
+           <!-- recomendados --> 
+<div class="mb-12">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <span class="text-[10px] uppercase tracking-[0.2em] text-accent font-black block">Recomendados</span>
+            <h3 class="text-2xl font-black text-white tracking-tight">Pelis y Series de la semana</h3>
+        </div>
+        <div class="flex gap-2">
+            <button id="btnWeeklyMovies" onclick="switchWeeklyTab('movies')" class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all bg-brand text-white shadow-lg cursor-pointer">Películas (Top 5)</button>
+            <button id="btnWeeklyShows" onclick="switchWeeklyTab('shows')" class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer">Series (Top 5)</button>
+        </div>
+    </div>
+    
+    <!-- Contenedor de las 5 tarjetas -->
+    <div id="weeklyRecommendationsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+        <p class="text-xs text-gray-500 col-span-full py-6 text-center animate-pulse">Cargando selección semanal...</p>
+    </div>
+</div>
             <!-- BUSCADORES -->
             <div class="flex flex-col md:flex-row gap-4 mb-8 w-full">
                 <div class="relative w-full md:w-2/3">
