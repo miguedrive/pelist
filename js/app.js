@@ -2706,3 +2706,15 @@ function openDirectMessageFromProfile() {
     showMessagesView();
     openChatWith(targetUser);
 }
+function showMainDashboardFromMessages() {
+    const messagesView = document.getElementById('messagesView');
+    const dashboardView = document.getElementById('dashboardView');
+    
+    if (messagesView) messagesView.classList.add('hidden');
+    if (dashboardView) dashboardView.classList.remove('hidden');
+    
+    if (messagePollingInterval) {
+        clearInterval(messagePollingInterval);
+        messagePollingInterval = null;
+    }
+}
