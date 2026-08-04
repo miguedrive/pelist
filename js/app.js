@@ -2411,13 +2411,16 @@ function openNewMessageModal() {
         modal.id = 'newMessageModal';
         modal.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4';
         modal.innerHTML = `
-            <div class="bg-surface border border-white/10 w-full max-w-md rounded-2xl p-6 shadow-2xl relative animate-fade-in">
+            <div class="bg-surface border border-white/10 w-full max-w-md rounded-2xl p-6 shadow-2xl relative animate-fade-in overflow-visible">
                 <button onclick="closeNewMessageModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
                 <h3 class="text-lg font-bold text-white mb-4">Nuevo Mensaje Privado</h3>
                 <form onsubmit="startChatFromModal(event)" class="flex flex-col gap-4">
-                    <div>
+                    <div class="relative">
                         <label class="block text-xs text-gray-400 font-semibold mb-1">Nombre de usuario destino</label>
-                        <input type="text" id="newMsgUsernameInput" required placeholder="Ej. Peluche777" class="w-full bg-darker border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-brand outline-none">
+                        <input type="text" id="newMsgUsernameInput" required autocomplete="off" placeholder="Ej. Peluche777" oninput="handleUserAutocomplete(this.value)" class="w-full bg-darker border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-brand outline-none">
+                        
+                        <!-- Contenedor flotante de sugerencias -->
+                        <div id="userAutocompleteDropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-surface border border-white/10 rounded-xl shadow-2xl max-h-40 overflow-y-auto z-50"></div>
                     </div>
                     <div>
                         <label class="block text-xs text-gray-400 font-semibold mb-1">Mensaje inicial</label>
@@ -2433,9 +2436,71 @@ function openNewMessageModal() {
     } else {
         document.getElementById('newMsgUsernameInput').value = '';
         document.getElementById('newMsgContentInput').value = '';
+        const dropdown = document.getElementById('userAutocompleteDropdown');
+        if (dropdown) dropdown.classList.add('hidden');
         modal.classList.remove('hidden');
     }
 }
+
+async function handleUserAutocomplete(query) {
+    const dropdown = document.getElementById('userAutocompleteDropdown');
+    if (!dropdown) return;
+
+    if (!query || query.trim().length === 0) {
+        dropdown.classList.add('hidden');
+        dropdown.innerHTML = '';
+        return;
+    }
+
+    // Obtener lista única de usuarios de las listas comunitarias cargadas o chats previos
+    let knownUsers = new Set();
+    if (window.globalCommunityLists && Array.isArray(window.globalCommunityLists)) {
+        window.globalCommunityLists.forEach(l => {
+            if (l.username) knownUsers.add(l.username);
+        });
+    }
+
+    let localChats = JSON.parse(localStorage.getItem('pelist_local_chats') || '[]');
+    localChats.forEach(c => knownUsers.add(c));
+
+    const currentLoggedUser = localStorage.getItem('pelist_user');
+    const searchTerm = query.toLowerCase();
+    
+    const matches = Array.from(knownUsers).filter(u => 
+        u.toLowerCase().includes(searchTerm) && u.toLowerCase() !== (currentLoggedUser || '').toLowerCase()
+    );
+
+    if (matches.length === 0) {
+        dropdown.classList.add('hidden');
+        dropdown.innerHTML = '';
+        return;
+    }
+
+    dropdown.innerHTML = matches.map(user => `
+        <div onclick="selectAutocompleteUser('${user}')" class="px-4 py-2.5 hover:bg-white/5 text-xs text-white font-medium cursor-pointer transition-colors flex items-center gap-2 border-b border-white/5 last:border-none">
+            <span class="w-6 h-6 rounded-full bg-brand/20 text-brand font-bold flex items-center justify-center text-[10px]">${user.charAt(0).toUpperCase()}</span>
+            <span>@${user}</span>
+        </div>
+    `).join('');
+
+    dropdown.classList.remove('hidden');
+}
+
+function selectAutocompleteUser(username) {
+    const input = document.getElementById('newMsgUsernameInput');
+    if (input) input.value = username;
+    const dropdown = document.getElementById('userAutocompleteDropdown');
+    if (dropdown) dropdown.classList.add('hidden');
+}
+
+// Ocultar el desplegable si se hace click fuera del input
+document.addEventListener('click', (e) => {
+    const input = document.getElementById('newMsgUsernameInput');
+    const dropdown = document.getElementById('userAutocompleteDropdown');
+    if (input && dropdown && !input.contains(e.target) && !dropdown.contains(e.target)) {
+        dropdown.classList.add('hidden');
+    }
+});
 
 function closeNewMessageModal() {
     const modal = document.getElementById('newMessageModal');
@@ -2685,3 +2750,80 @@ openPublicProfile = async function(username, event) {
         }
     }
 };
+// ==========================================
+// LOTE SORPRESA: 3 PELÍCULAS Y 3 SERIES
+// ==========================================
+async function loadRandomSurpriseBatch() {
+    const container = document.getElementById('randomBatchContainer');
+    if (!container) return;
+
+    container.innerHTML = '<p class="text-xs text-gray-500 col-span-full py-8 text-center animate-pulse">Buscando las mejores recomendaciones al azar...</p>';
+
+    try {
+        const randomPage = Math.floor(Math.random() * 5) + 1;
+
+        // Consultar de forma simultánea películas y series populares en español
+        const [movieRes, tvRes] = await Promise.all([
+            fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&page=${randomPage}`),
+            fetch(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&page=${randomPage}`)
+        ]);
+
+        const movieData = await movieRes.json();
+        const tvData = await tvRes.json();
+
+        // Filtrar elementos que tengan póster y seleccionar aleatoriamente 3 películas y 3 series
+        const validMovies = (movieData.results || []).filter(item => item.poster_path);
+        const validShows = (tvData.results || []).filter(item => item.poster_path);
+
+        const selectedMovies = getRandomItemsFromArray(validMovies, 3).map(item => ({ ...item, media_type: 'movie' }));
+        const selectedShows = getRandomItemsFromArray(validShows, 3).map(item => ({ ...item, media_type: 'tv' }));
+
+        // Combinar ambas listas (3 pelis + 3 series)
+        const combinedBatch = [...selectedMovies, ...selectedShows];
+
+        if (combinedBatch.length === 0) {
+            container.innerHTML = '<p class="text-xs text-gray-500 col-span-full text-center py-6">No se encontraron recomendaciones en este momento.</p>';
+            return;
+        }
+
+        container.innerHTML = combinedBatch.map(item => {
+            const title = item.title || item.name;
+            const poster = `https://image.tmdb.org/t/p/w500${item.poster_path}`;
+            const rating = item.vote_average ? item.vote_average.toFixed(1) : '0.0';
+            const year = (item.release_date || item.first_air_date || '').split('-')[0];
+            const typeLabel = item.media_type === 'movie' ? 'Película' : 'Serie';
+
+            return `
+                <div onclick="openTitleDetails(${item.id}, '${item.media_type}', event)" class="group relative aspect-[2/3] rounded-2xl overflow-hidden shadow-xl bg-surface border border-white/10 hover:border-brand transition-all cursor-pointer">
+                    <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                    
+                    <div class="absolute top-2 left-2 z-20 bg-black/70 backdrop-blur-md text-white text-[9px] font-bold px-2 py-0.5 rounded-md border border-white/10 shadow uppercase">
+                        ${typeLabel}
+                    </div>
+
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                        <span class="text-[10px] text-accent font-bold mb-0.5">★ ${rating}</span>
+                        <h4 class="text-white font-bold text-xs leading-tight truncate">${title}</h4>
+                        <span class="text-[10px] text-gray-400 mt-0.5">${year}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        showToast('¡Selección al azar generada con éxito!');
+    } catch (e) {
+        console.error("Error al cargar lote sorpresa", e);
+        container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-6">Error de conexión al cargar las recomendaciones.</p>';
+    }
+}
+
+// Función auxiliar para extraer N elementos aleatorios únicos de un array
+function getRandomItemsFromArray(arr, count) {
+    const shuffled = [...arr].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, count);
+}
+
+// Opcional: Cargar el lote automáticamente al iniciar la página para que la sección ya tenga contenido visual de entrada
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(loadRandomSurpriseBatch, 600);
+});
