@@ -1267,7 +1267,7 @@ function updateHeroCard() {
     const title = item.title || item.name || 'Sin título';
     const overview = item.overview || 'Sin sinopsis disponible.';
     const rating = item.vote_average ? item.vote_average.toFixed(1) : '0.0';
-    const backdrop = item.backdrop_path ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}` : '';
+    const backdrop = item.backdrop_path ? `https://image.tmdb.org/t/p/original${item.backdrop_path}` : '';
     const mediaType = item.media_type === 'tv' ? 'Serie' : 'Película';
 
     const titleEl = document.getElementById('heroTitle');
@@ -1709,6 +1709,7 @@ async function openTitleDetails(tmdbId, mediaType, event) {
     }
     
     loadCommunityReviewsForModal(tmdbId, mediaType);
+    updateModalWatchedState(tmdbId);
 }
 
 const mediaDetailModal = document.getElementById('mediaDetailModal');
@@ -2315,4 +2316,54 @@ function renderWeeklyItems(items, mediaType) {
             </div>
         `;
     }).join('');
+}
+// ==========================================
+// CONTROL DE VISTO DESDE EL MODAL DE DETALLES
+// ==========================================
+function updateModalWatchedState(tmdbId) {
+    const btn = document.getElementById('modalWatchedBtn');
+    const icon = document.getElementById('modalWatchedIcon');
+    const text = document.getElementById('modalWatchedText');
+    if (!btn || !icon || !text) return;
+
+    // Verificamos si está marcado como visto globalmente o en la lista activa
+    const storageKey = currentActiveListId ? `pelist_watched_${currentActiveListId}` : `pelist_watched_global_${tmdbId}`;
+    let isWatched = false;
+
+    if (currentActiveListId) {
+        let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
+        isWatched = !!watchedMap[tmdbId];
+    } else {
+        isWatched = localStorage.getItem(`pelist_global_watched_${tmdbId}`) === 'true';
+    }
+
+    if (isWatched) {
+        btn.className = "mt-3 flex items-center gap-2 bg-green-500/20 hover:bg-green-500/30 border border-green-500/30 text-green-400 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all w-fit cursor-pointer";
+        icon.className = "w-4 h-4 rounded-full bg-green-500 text-white flex items-center justify-center text-[10px]";
+        icon.innerText = "✓";
+        text.innerText = "Visto";
+    } else {
+        btn.className = "mt-3 flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all w-fit cursor-pointer";
+        icon.className = "w-4 h-4 rounded-full border border-gray-400 flex items-center justify-center text-[10px]";
+        icon.innerText = "✓";
+        text.innerText = "Marcar como visto";
+    }
+}
+
+function toggleWatchedFromModal() {
+    if (!selectedMediaForAdd) return;
+    const tmdbId = selectedMediaForAdd.tmdbId;
+
+    if (currentActiveListId) {
+        // Si estamos dentro de una lista, usamos la lógica existente de la lista
+        toggleWatched(currentActiveListId, tmdbId, { stopPropagation: () => {} });
+    } else {
+        // Si se abrió desde fuera de una lista (tendencias, destacados, buscador)
+        const storageKey = `pelist_global_watched_${tmdbId}`;
+        const currentState = localStorage.getItem(storageKey) === 'true';
+        localStorage.setItem(storageKey, (!currentState).toString());
+        showToast(!currentState ? 'Marcado como visto' : 'Desmarcado como visto');
+    }
+
+    updateModalWatchedState(tmdbId);
 }

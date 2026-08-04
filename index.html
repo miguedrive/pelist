@@ -113,7 +113,7 @@
                     <span id="navUsernameDisplay" class="text-white text-xs font-bold group-hover:text-accent transition-colors">Cargando...</span>
                 </button>
 
-                <!-- NUEVO: Contenedor con id para mostrar/ocultar el botón de crear colección y aviso sutil -->
+                <!-- Contenedor con id para mostrar/ocultar el botón de crear colección y aviso sutil -->
                 <div id="createListBtnContainer" class="hidden items-center gap-3">
                     <button type="button" onclick="openCreateListModal()" class="bg-brand hover:bg-brand-dark text-white font-semibold text-xs px-5 py-2.5 rounded-xl transition-all duration-300 cursor-pointer shadow-lg shadow-brand/20 hover:shadow-glow hover:-translate-y-0.5 flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
@@ -170,24 +170,25 @@
                     </div>
                 </div>
             </div>
-           <!-- recomendados --> 
-<div class="mb-12">
-    <div class="flex items-center justify-between mb-6">
-        <div>
-            <span class="text-[10px] uppercase tracking-[0.2em] text-accent font-black block">Recomendados</span>
-            <h3 class="text-2xl font-black text-white tracking-tight">Pelis y Series de la semana</h3>
-        </div>
-        <div class="flex gap-2">
-            <button id="btnWeeklyMovies" onclick="switchWeeklyTab('movies')" class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all bg-brand text-white shadow-lg cursor-pointer">Películas (Top 5)</button>
-            <button id="btnWeeklyShows" onclick="switchWeeklyTab('shows')" class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer">Series (Top 5)</button>
-        </div>
-    </div>
-    
-    <!-- Contenedor de las 5 tarjetas -->
-    <div id="weeklyRecommendationsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-        <p class="text-xs text-gray-500 col-span-full py-6 text-center animate-pulse">Cargando selección semanal...</p>
-    </div>
-</div>
+
+            <!-- RECOMENDADOS (SEMANAL) --> 
+            <div class="mb-12">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-[0.2em] text-accent font-black block">Recomendados</span>
+                        <h3 class="text-2xl font-black text-white tracking-tight">Pelis y Series de la semana</h3>
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="btnWeeklyMovies" onclick="switchWeeklyTab('movies')" class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all bg-brand text-white shadow-lg cursor-pointer">Películas (Top 5)</button>
+                        <button id="btnWeeklyShows" onclick="switchWeeklyTab('shows')" class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all bg-surface border border-white/10 text-gray-400 hover:text-white cursor-pointer">Series (Top 5)</button>
+                    </div>
+                </div>
+                
+                <div id="weeklyRecommendationsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                    <p class="text-xs text-gray-500 col-span-full py-6 text-center animate-pulse">Cargando selección semanal...</p>
+                </div>
+            </div>
+
             <!-- BUSCADORES -->
             <div class="flex flex-col md:flex-row gap-4 mb-8 w-full">
                 <div class="relative w-full md:w-2/3">
@@ -372,7 +373,7 @@
         <div class="max-w-7xl mx-auto px-4 flex flex-col items-center justify-center gap-3">
             <h2 class="text-xl font-black tracking-tighter text-white/20">PELIST<span class="text-brand">.</span></h2>
             <p class="text-[10px] text-gray-600 uppercase tracking-widest font-semibold">Cine, Series & Comunidad</p>
-            <!-- NUEVO: Enlace de Donaciones MercadoPago -->
+            <!-- Enlace de Donaciones MercadoPago -->
             <a href="https://link.mercadopago.com.ar/miguedrive" target="_blank" class="text-xs text-brand hover:text-accent font-semibold transition-colors mt-2 flex items-center gap-1.5">
                 Querés darnos una ayuda? Acá.
             </a>
@@ -417,6 +418,12 @@
                         <span id="detailModalRating" class="text-xs text-white font-bold px-2 py-1 rounded bg-white/10 shadow-inner">★ 0.0</span>
                         <span id="detailModalYear" class="text-xs text-gray-400 font-light">2026</span>
                     </div>
+                    
+                    <!-- Botón de Visto dentro del modal -->
+                    <button type="button" id="modalWatchedBtn" onclick="toggleWatchedFromModal()" class="mt-3 flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all w-fit cursor-pointer">
+                        <span id="modalWatchedIcon" class="w-4 h-4 rounded-full border border-gray-400 flex items-center justify-center text-[10px]">✓</span>
+                        <span id="modalWatchedText">Marcar como visto</span>
+                    </button>
                 </div>
             </div>
 
@@ -434,9 +441,16 @@
 
             <div class="overflow-y-auto pr-1 custom-scrollbar flex-grow">
                 
+                <!-- TAB 1: SINOPSIS -->
                 <div id="detailTabOverview" class="space-y-4">
                     <p id="detailModalOverview" class="text-sm text-gray-300 font-light leading-relaxed">Sinopsis...</p>
                     
+                    <!-- Sección de Dónde Ver -->
+                    <div id="watchProvidersSection" class="mt-6 pt-4 border-t border-white/5 hidden">
+                        <h4 class="text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-3">¿Dónde ver en streaming?:</h4>
+                        <div id="watchProvidersContainer" class="flex flex-wrap items-center gap-3"></div>
+                    </div>
+
                     <div class="mt-6 pt-4 border-t border-white/5">
                         <h4 class="text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-3">Reseñas de la comunidad:</h4>
                         <div id="communityReviewsContainer" class="flex flex-col gap-2.5">
@@ -444,13 +458,8 @@
                         </div>
                     </div>
                 </div>
-                <div id="watchProvidersSection" class="mt-6 pt-4 border-t border-white/5 hidden">
-    <h4 class="text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-3">¿Dónde ver en streaming?:</h4>
-    <div id="watchProvidersContainer" class="flex flex-wrap items-center gap-3">
-        <!-- Aquí se inyectarán los logos de Netflix, Disney+, etc. -->
-    </div>
-</div>
 
+                <!-- TAB 2: MI ACTIVIDAD & RESEÑA -->
                 <div id="detailTabReview" class="space-y-6 hidden">
                     <div class="bg-darker/40 border border-white/5 rounded-2xl p-5">
                         <div class="flex items-center justify-between mb-3">
@@ -508,6 +517,7 @@
                     </div>
                 </div>
 
+                <!-- TAB 3: COLECCIONES -->
                 <div id="detailTabLists" class="space-y-4 hidden">
                     <div class="flex items-center justify-between mb-2">
                         <label class="block text-[10px] uppercase tracking-wider font-bold text-gray-400">Añadir a tus colecciones:</label>
