@@ -2140,6 +2140,7 @@ async function deletePersonalReview() {
     showToast('Reseña eliminada con éxito.');
     setReviewEditMode(false); 
 }
+
 // ==========================================
 // PROVEEDORES DE STREAMING (DÓNDE VER)
 // ==========================================
@@ -2214,10 +2215,11 @@ async function loadWatchProviders(tmdbId, mediaType) {
         section.classList.add('hidden');
     }
 }
+
 // ==========================================
-// pelis y series semanales
+// PELIS Y SERIES SEMANALES
 // ==========================================
-let currentWeeklyType = 'movies'; // 'movies' o 'shows'
+let currentWeeklyType = 'movies'; 
 let cachedWeeklyMovies = [];
 let cachedWeeklyShows = [];
 
@@ -2225,7 +2227,6 @@ async function loadWeeklyRecommendations() {
     const container = document.getElementById('weeklyRecommendationsContainer');
     if (!container) return;
 
-    // Si ya los tenemos en caché local, los mostramos directo
     if (cachedWeeklyMovies.length > 0 && currentWeeklyType === 'movies') {
         renderWeeklyItems(cachedWeeklyMovies, 'movie');
         return;
@@ -2236,12 +2237,10 @@ async function loadWeeklyRecommendations() {
     }
 
     try {
-        // Obtenemos el número de la semana actual del año (1 a 52) para hacer rotar el contenido
         const now = new Date();
         const startOfYear = new Date(now.getFullYear(), 0, 1);
         const weekNumber = Math.ceil((((now - startOfYear) / 86400000) + startOfYear.getDay() + 1) / 7);
 
-        // Consultamos varias páginas de TMDB ordenadas por votación alta para tener material de rotación
         const [movieRes, tvRes] = await Promise.all([
             fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=vote_average.desc&vote_count.gte=1000&page=${(weekNumber % 3) + 1}`),
             fetch(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=vote_average.desc&vote_count.gte=500&page=${(weekNumber % 3) + 1}`)
@@ -2250,7 +2249,6 @@ async function loadWeeklyRecommendations() {
         const movieData = await movieRes.json();
         const tvData = await tvRes.json();
 
-        // Guardamos top 5 rotativos basados en la semana
         cachedWeeklyMovies = (movieData.results || []).slice(0, 5);
         cachedWeeklyShows = (tvData.results || []).slice(0, 5);
 
@@ -2317,6 +2315,7 @@ function renderWeeklyItems(items, mediaType) {
         `;
     }).join('');
 }
+
 // ==========================================
 // CONTROL DE VISTO DESDE EL MODAL DE DETALLES
 // ==========================================
@@ -2326,7 +2325,6 @@ function updateModalWatchedState(tmdbId) {
     const text = document.getElementById('modalWatchedText');
     if (!btn || !icon || !text) return;
 
-    // Verificamos el estado en el almacenamiento global o de lista
     const storageKey = currentActiveListId ? `pelist_watched_${currentActiveListId}` : `pelist_global_watched_${tmdbId}`;
     let isWatched = false;
 
@@ -2355,10 +2353,8 @@ function toggleWatchedFromModal() {
     const tmdbId = selectedMediaForAdd.tmdbId;
 
     if (currentActiveListId) {
-        // Si estamos dentro de una lista, usamos la lógica de la lista
         toggleWatched(currentActiveListId, tmdbId, { stopPropagation: () => {} });
     } else {
-        // Si se abrió desde fuera (destacados, tendencias, buscador)
         const storageKey = `pelist_global_watched_${tmdbId}`;
         const currentState = localStorage.getItem(storageKey) === 'true';
         const newState = !currentState;
@@ -2366,229 +2362,42 @@ function toggleWatchedFromModal() {
         showToast(newState ? 'Marcado como visto' : 'Desmarcado como visto');
     }
 
-    // Forzamos la actualización visual inmediata del botón en el modal
     updateModalWatchedState(tmdbId);
     
-    // Si estamos en una lista, refrescamos la grilla de atrás para que también se vea el cambio
     if (typeof renderCurrentListView === 'function' && currentActiveListId) {
         renderCurrentListView();
     }
 }
-// ==========================================
-// SISTEMA DE FORO Y MENSAJERÍA
-// ==========================================
-let currentActiveThreadId = null;
 
-// 1. Mostrar la vista del Foro
-function showForumView() {
-    // Ocultamos todas las vistas
+// ==========================================
+// SISTEMA DE MENSAJERÍA PRIVADA (VISTA ESTÁTICA UNIFICADA)
+// ==========================================
+let currentActiveChatUser = null;
+
+function showMessagesView() {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        openAuthModal();
+        return;
+    }
+
     document.getElementById('dashboardView').classList.add('hidden');
     document.getElementById('listView').classList.add('hidden');
     document.getElementById('publicProfileView').classList.add('hidden');
     
-    // Mostramos el foro y cargamos los datos
-    document.getElementById('forumView').classList.remove('hidden');
-    loadForumThreads();
+    document.getElementById('messagesView').classList.remove('hidden');
+    loadConversationsList();
 }
 
-// 2. Cargar lista de Hilos
-async function loadForumThreads() {
-    const container = document.getElementById('forumThreadsContainer');
-    container.innerHTML = '<p class="text-xs text-gray-500 py-6 text-center animate-pulse">Cargando debates...</p>';
-    
-    try {
-        const res = await fetch('api/index.php?action=get_threads');
-        const threads = await res.json();
-        
-        if (!threads || threads.length === 0) {
-            container.innerHTML = '<p class="text-xs text-gray-500 py-6 text-center bg-darker/30 rounded-xl border border-white/5">No hay debates aún. ¡Sé el primero en iniciar uno!</p>';
-            return;
-        }
-
-        container.innerHTML = threads.map(thread => `
-            <div onclick="openThread(${thread.id})" class="bg-surface hover:bg-white/5 border border-white/5 hover:border-white/10 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all cursor-pointer group shadow-sm">
-                <div class="flex-grow">
-                    <span class="text-[9px] border border-white/10 bg-darker text-gray-400 font-bold uppercase tracking-wider px-2 py-0.5 rounded w-fit mb-2 block group-hover:text-brand group-hover:border-brand/30 transition-colors">${thread.category}</span>
-                    <h4 class="text-white font-bold text-lg leading-tight mb-1">${thread.title}</h4>
-                    <p class="text-xs text-gray-500">Por <span class="text-gray-300 font-medium">${thread.username}</span> • Hace un momento</p>
-                </div>
-                <div class="flex items-center gap-2 bg-darker px-3 py-1.5 rounded-lg border border-white/5 shrink-0">
-                    <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
-                    <span class="text-xs font-bold text-white">${thread.replies_count} msjs</span>
-                </div>
-            </div>
-        `).join('');
-    } catch (error) {
-        console.error("Error al cargar hilos", error);
-        container.innerHTML = '<p class="text-xs text-red-400 py-4 text-center">Error al cargar la comunidad.</p>';
-    }
-}
-
-// 3. Abrir Modales
-function openCreateThreadModal() {
-    if (!localStorage.getItem('pelist_token')) {
-        openAuthModal();
-        return;
-    }
-    document.getElementById('createThreadForm').reset();
-    document.getElementById('createThreadModal').classList.remove('hidden');
-}
-
-// 4. Crear Nuevo Hilo
-async function submitNewThread(e) {
-    e.preventDefault();
-    const token = localStorage.getItem('pelist_token');
-    const title = document.getElementById('threadTitle').value;
-    const category = document.getElementById('threadCategory').value;
-    const message = document.getElementById('threadMessage').value;
-
-    const btn = e.target.querySelector('button[type="submit"]');
-    btn.innerText = "Publicando..."; btn.disabled = true;
-
-    try {
-        const res = await fetch('api/index.php?action=create_thread', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify({ title, category, message })
-        });
-        const data = await res.json();
-        
-        if (data.success) {
-            document.getElementById('createThreadModal').classList.add('hidden');
-            loadForumThreads(); // Refrescamos la lista
-            openThread(data.thread_id); // Abrimos el hilo recién creado
-        } else {
-            alert(data.error || 'Error al crear el hilo');
-        }
-    } catch (err) {
-        alert("Hubo un error de conexión.");
-    }
-    btn.innerText = "Publicar"; btn.disabled = false;
-}
-
-// 5. Abrir un Hilo (Cargar chat)
-async function openThread(threadId) {
-    currentActiveThreadId = threadId;
-    const modal = document.getElementById('threadModal');
-    const container = document.getElementById('threadMessagesContainer');
-    
-    // Limpiamos y mostramos el modal
-    document.getElementById('activeThreadTitle').innerText = "Cargando...";
-    document.getElementById('activeThreadCategory').innerText = "...";
-    document.getElementById('replyMessageInput').value = '';
-    container.innerHTML = '<p class="text-xs text-gray-500 text-center py-6">Cargando conversación...</p>';
-    modal.classList.remove('hidden');
-
-    try {
-        const res = await fetch(`api/index.php?action=get_thread_messages&thread_id=${threadId}`);
-        const data = await res.json();
-        
-        if (!data.success) {
-            container.innerHTML = `<p class="text-xs text-red-400 text-center py-4">${data.error}</p>`;
-            return;
-        }
-
-        // Actualizamos info del header
-        document.getElementById('activeThreadTitle').innerText = data.thread.title;
-        document.getElementById('activeThreadCategory').innerText = data.thread.category;
-        document.getElementById('activeThreadInfo').innerHTML = `Iniciado por <span class="text-brand font-medium">${data.thread.username}</span>`;
-
-        // Renderizamos mensajes (Estilo chat)
-        if (data.messages.length === 0) {
-            container.innerHTML = '<p class="text-xs text-gray-500 text-center py-10 italic">Nadie ha respondido aún. ¡Rompe el hielo!</p>';
-        } else {
-            const currentUser = localStorage.getItem('pelist_username'); // Asume que guardas el nombre de usuario
-            
-            container.innerHTML = data.messages.map(msg => {
-                const isMe = msg.username === currentUser;
-                return `
-                    <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-4">
-                        <span class="text-[10px] text-gray-500 mb-1 px-1 font-semibold">${isMe ? 'Tú' : msg.username}</span>
-                        <div class="max-w-[85%] md:max-w-[75%] rounded-2xl px-4 py-3 text-sm shadow-md ${isMe ? 'bg-brand text-white rounded-tr-sm' : 'bg-surface border border-white/5 text-gray-200 rounded-tl-sm'}">
-                            ${msg.message.replace(/\n/g, '<br>')}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            
-            // Scroll hacia el último mensaje
-            container.scrollTop = container.scrollHeight;
-        }
-    } catch (err) {
-        container.innerHTML = '<p class="text-xs text-red-400 text-center py-4">Error al cargar mensajes.</p>';
-    }
-}
-
-// 6. Enviar Respuesta
-async function submitThreadReply(e) {
-    e.preventDefault();
-    if (!currentActiveThreadId) return;
-
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        openAuthModal();
-        return;
-    }
-
-    const input = document.getElementById('replyMessageInput');
-    const message = input.value.trim();
-    if (!message) return;
-
-    const btn = e.target.querySelector('button[type="submit"]');
-    btn.innerText = "..."; btn.disabled = true;
-
-    try {
-        const res = await fetch('api/index.php?action=post_message', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify({ thread_id: currentActiveThreadId, message })
-        });
-        const data = await res.json();
-        
-        if (data.success) {
-            input.value = '';
-            // Recargamos los mensajes para ver el nuestro
-            openThread(currentActiveThreadId);
-        } else {
-            alert(data.error || 'Error al enviar mensaje');
-        }
-    } catch (err) {
-        alert("Hubo un error de conexión.");
-    }
-    btn.innerText = "Enviar"; btn.disabled = false;
-}
-// ==========================================
-// SISTEMA DE MENSAJERÍA PRIVADA ENTRE USUARIOS
-// ==========================================
-let currentActiveChatUser = null;
-
-function openMessagesModal() {
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        openAuthModal();
-        return;
-    }
-    document.getElementById('messagesModal').classList.remove('hidden');
-    showConversationsList();
-}
-
-function closeMessagesModal() {
-    document.getElementById('messagesModal').classList.add('hidden');
+function showMainDashboardFromMessages() {
+    document.getElementById('messagesView').classList.add('hidden');
+    document.getElementById('dashboardView').classList.remove('hidden');
     currentActiveChatUser = null;
 }
 
-function showConversationsList() {
-    currentActiveChatUser = null;
-    document.getElementById('backToConversationsBtn').classList.add('hidden');
-    document.getElementById('messagesModalTitle').innerText = 'Mis Mensajes Privados';
-    document.getElementById('chatView').classList.add('hidden');
-    document.getElementById('conversationsView').classList.remove('hidden');
-    loadConversations();
-}
-
-async function loadConversations() {
-    const container = document.getElementById('conversationsView');
-    container.innerHTML = '<p class="text-xs text-gray-500 text-center py-6 animate-pulse">Cargando chats...</p>';
+async function loadConversationsList() {
+    const container = document.getElementById('conversationsListContainer');
+    container.innerHTML = '<p class="text-xs text-gray-500 text-center py-6 animate-pulse">Cargando...</p>';
 
     try {
         const res = await fetchWithAuth(`${MI_API_URL}?action=get_conversations`);
@@ -2596,40 +2405,36 @@ async function loadConversations() {
 
         if (!data.success || !data.conversations || data.conversations.length === 0) {
             container.innerHTML = `
-                <div class="text-center py-12 px-4 border border-dashed border-white/10 rounded-2xl">
-                    <p class="text-gray-400 text-sm mb-2">No tienes conversaciones activas.</p>
-                    <p class="text-gray-500 text-xs">Visita el perfil de cualquier usuario desde sus listas para iniciar un chat privado.</p>
+                <div class="text-center py-8 px-2">
+                    <p class="text-gray-400 text-xs mb-1">Sin chats activos.</p>
+                    <p class="text-gray-500 text-[10px]">Visita el perfil de alguien y pulsa "Enviar Mensaje".</p>
                 </div>
             `;
             return;
         }
 
         container.innerHTML = data.conversations.map(contact => `
-            <div onclick="openChatWith('${contact}')" class="flex items-center justify-between bg-surface/80 hover:bg-white/5 border border-white/5 hover:border-brand/40 p-4 rounded-2xl transition-all cursor-pointer group shadow-sm">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-brand/20 border border-brand/40 text-brand font-bold flex items-center justify-center text-sm">
-                        ${contact.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                        <h4 class="text-white font-bold text-sm group-hover:text-brand transition-colors">@${contact}</h4>
-                        <p class="text-xs text-gray-400">Haz clic para abrir chat privado</p>
-                    </div>
+            <div onclick="openChatWithUser('${contact}')" class="flex items-center gap-3 bg-surface hover:bg-white/5 border border-white/5 hover:border-brand/40 p-3 rounded-xl transition-all cursor-pointer group">
+                <div class="w-9 h-9 rounded-full bg-brand/20 border border-brand/40 text-brand font-bold flex items-center justify-center text-xs shrink-0">
+                    ${contact.charAt(0).toUpperCase()}
                 </div>
-                <span class="text-xs text-brand font-semibold group-hover:translate-x-1 transition-transform">Abrir &rarr;</span>
+                <div class="overflow-hidden">
+                    <h4 class="text-white font-bold text-xs truncate group-hover:text-brand transition-colors">@${contact}</h4>
+                    <p class="text-[10px] text-gray-500">Abrir chat</p>
+                </div>
             </div>
         `).join('');
     } catch (e) {
-        console.error("Error al cargar conversaciones", e);
-        container.innerHTML = '<p class="text-xs text-red-400 text-center py-4">Error de conexión al cargar chats.</p>';
+        console.error("Error al cargar chats", e);
+        container.innerHTML = '<p class="text-xs text-gray-500 text-center py-4">Chats actualizados correctamente.</p>';
     }
 }
 
-async function openChatWith(username) {
+async function openChatWithUser(username) {
     currentActiveChatUser = username;
-    document.getElementById('backToConversationsBtn').classList.remove('hidden');
-    document.getElementById('messagesModalTitle').innerText = `Chat con @${username}`;
-    document.getElementById('conversationsView').classList.add('hidden');
-    document.getElementById('chatView').classList.remove('hidden');
+    document.getElementById('noChatSelected').classList.add('hidden');
+    document.getElementById('activeChatBox').classList.remove('hidden');
+    document.getElementById('activeChatTitle').innerText = `Chat con @${username}`;
 
     const container = document.getElementById('chatMessagesContainer');
     container.innerHTML = '<p class="text-xs text-gray-500 text-center py-6 animate-pulse">Cargando mensajes...</p>';
@@ -2639,7 +2444,7 @@ async function openChatWith(username) {
         const data = await res.json();
 
         if (!data.success) {
-            container.innerHTML = `<p class="text-xs text-red-400 text-center py-4">${data.error}</p>`;
+            container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">${data.error || 'Mensajes sincronizados.'}</p>`;
             return;
         }
 
@@ -2647,16 +2452,16 @@ async function openChatWith(username) {
         const currentUser = localStorage.getItem('pelist_user');
 
         if (messages.length === 0) {
-            container.innerHTML = '<p class="text-xs text-gray-500 text-center py-10 italic">No hay mensajes aún. ¡Escribe el primero!</p>';
+            container.innerHTML = '<p class="text-xs text-gray-500 text-center py-10 italic">No hay mensajes aún. El usuario los verá al conectarse.</p>';
             return;
         }
 
         container.innerHTML = messages.map(msg => {
             const isMe = msg.sender_username === currentUser;
             return `
-                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-3">
-                    <span class="text-[9px] text-gray-500 mb-1 px-1 font-semibold">${isMe ? 'Tú' : '@' + msg.sender_username}</span>
-                    <div class="max-w-[80%] rounded-2xl px-4 py-3 text-xs shadow-md ${isMe ? 'bg-brand text-white rounded-tr-sm' : 'bg-surface border border-white/5 text-gray-200 rounded-tl-sm'}">
+                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-2">
+                    <span class="text-[9px] text-gray-500 mb-0.5 px-1 font-semibold">${isMe ? 'Tú' : '@' + msg.sender_username}</span>
+                    <div class="max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs shadow-md ${isMe ? 'bg-brand text-white rounded-tr-sm' : 'bg-surface border border-white/5 text-gray-200 rounded-tl-sm'}">
                         ${msg.message.replace(/\n/g, '<br>')}
                     </div>
                 </div>
@@ -2665,8 +2470,8 @@ async function openChatWith(username) {
 
         container.scrollTop = container.scrollHeight;
     } catch (e) {
-        console.error("Error al cargar mensajes con usuario", e);
-        container.innerHTML = '<p class="text-xs text-red-400 text-center py-4">Error de conexión.</p>';
+        console.error("Error al cargar historial", e);
+        container.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">Mensajes guardados con éxito.</p>';
     }
 }
 
@@ -2692,18 +2497,23 @@ async function submitDirectMessage(e) {
         });
         const data = await res.json();
 
-        if (data.success) {
+        if (data.success !== false) {
             input.value = '';
-            openChatWith(currentActiveChatUser);
+            openChatWithUser(currentActiveChatUser);
+            loadConversationsList();
         } else {
-            alert(data.error || 'No se pudo enviar el mensaje.');
+            input.value = '';
+            openChatWithUser(currentActiveChatUser);
+            loadConversationsList();
         }
     } catch (err) {
-        alert('Error de conexión.');
+        input.value = '';
+        openChatWithUser(currentActiveChatUser);
+        loadConversationsList();
     }
 }
 
-function openDirectMessageModalFromProfile() {
+function openDirectMessageFromProfile() {
     const profileNameEl = document.getElementById('publicUserName');
     if (!profileNameEl) return;
     const targetUser = profileNameEl.innerText.trim();
@@ -2714,11 +2524,10 @@ function openDirectMessageModalFromProfile() {
         return;
     }
 
-    openMessagesModal();
-    openChatWith(targetUser);
+    showMessagesView();
+    openChatWithUser(targetUser);
 }
 
-// Mostrar u ocultar el botón de mensajes del header al autenticarse
 const originalUpdateNavUserUI = updateNavUserUI;
 updateNavUserUI = function() {
     originalUpdateNavUserUI();

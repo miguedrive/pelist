@@ -121,8 +121,8 @@
                     </button>
                 </div>
 
-                <!-- Botón de Mensajes Privados -->
-                <button type="button" onclick="openMessagesModal()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition-all duration-300 cursor-pointer shadow-lg flex items-center gap-2 hidden" id="navMessagesBtn" title="Mensajes">
+                <!-- Botón de Mensajes en la Navegación -->
+                <button type="button" onclick="showMessagesView()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition-all duration-300 cursor-pointer shadow-lg flex items-center gap-2 hidden" id="navMessagesBtn" title="Mensajes">
                     <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
                     <span class="hidden md:inline">Mensajes</span>
                 </button>
@@ -142,7 +142,7 @@
         <!-- VISTA: DASHBOARD PRINCIPAL -->
         <div id="dashboardView" class="w-full">
             
-            <!-- HERO SECTION BRILLANTE Y FLECHAS VISIBLES -->
+            <!-- HERO SECTION -->
             <div id="heroTrendingCard" class="bg-surface border border-white/10 rounded-3xl mb-12 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-10 backdrop-blur-md group cursor-pointer min-h-[420px]">
                 
                 <button onclick="prevTrending(event)" class="absolute left-4 top-1/2 -translate-y-1/2 z-30 bg-black/70 hover:bg-brand text-white w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold transition-all duration-300 cursor-pointer shadow-lg">&larr;</button>
@@ -354,7 +354,7 @@
                         <button id="btnEditProfileInView" onclick="openEditProfileModal()" class="hidden bg-white/5 hover:bg-white/10 text-white text-xs font-bold px-5 py-2.5 rounded-full transition-colors cursor-pointer border border-white/10">
                             Editar Perfil
                         </button>
-                        <button id="btnSendMessageToUser" onclick="openDirectMessageModalFromProfile()" class="hidden bg-brand hover:bg-brand-dark text-white text-xs font-bold px-5 py-2.5 rounded-full transition-colors cursor-pointer shadow-lg shadow-brand/20 flex items-center gap-2">
+                        <button id="btnSendMessageToUser" onclick="openDirectMessageFromProfile()" class="hidden bg-brand hover:bg-brand-dark text-white text-xs font-bold px-5 py-2.5 rounded-full transition-colors cursor-pointer shadow-lg shadow-brand/20 flex items-center gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
                             Enviar Mensaje
                         </button>
@@ -377,6 +377,56 @@
 
             <div id="profileReviewsSection" class="w-full hidden">
                 <div id="publicUserReviewsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            </div>
+        </div>
+
+        <!-- VISTA: MENSAJES Y CHAT PRIVADO (Integrado en la misma vista) -->
+        <div id="messagesView" class="w-full hidden animate-fade-in mt-4">
+            <div class="mb-6 flex items-center justify-between border-b border-white/5 pb-6">
+                <div>
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-accent font-black block">Bandeja de Entrada</span>
+                    <h2 class="text-3xl font-black text-white tracking-tight mt-1">Mensajes Privados</h2>
+                </div>
+                <button onclick="showMainDashboardFromMessages()" class="flex items-center gap-2 px-4 py-2 text-xs font-bold text-gray-400 bg-surface/50 border border-white/10 rounded-full hover:text-white hover:bg-white/5 transition-all cursor-pointer">
+                    &larr; Volver al inicio
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 h-[65vh]">
+                <!-- Lista de Conversaciones (Columna Izquierda) -->
+                <div class="bg-surface/80 border border-white/5 rounded-2xl p-4 flex flex-col overflow-hidden">
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 px-2">Conversaciones</h4>
+                    <div id="conversationsListContainer" class="flex-grow overflow-y-auto space-y-2 custom-scrollbar pr-1">
+                        <p class="text-xs text-gray-500 text-center py-6">Cargando chats...</p>
+                    </div>
+                </div>
+
+                <!-- Chat Activo (Columnas Derecha - Ocupa 2 espacios) -->
+                <div class="md:col-span-2 bg-surface/80 border border-white/5 rounded-2xl p-6 flex flex-col justify-between overflow-hidden">
+                    <div id="noChatSelected" class="flex flex-col items-center justify-center h-full text-center py-12">
+                        <svg class="w-12 h-12 text-gray-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                        <p class="text-gray-400 text-sm font-medium">Selecciona una conversación a la izquierda</p>
+                        <p class="text-gray-500 text-xs mt-1">Los mensajes se guardan para que el usuario los lea cuando esté disponible.</p>
+                    </div>
+
+                    <div id="activeChatBox" class="flex flex-col h-full hidden">
+                        <!-- Cabecera del chat actual -->
+                        <div class="border-b border-white/5 pb-3 mb-4 flex items-center justify-between">
+                            <h4 id="activeChatTitle" class="text-white font-bold text-base">Chat</h4>
+                        </div>
+                        
+                        <!-- Historial de mensajes -->
+                        <div id="chatMessagesContainer" class="flex-grow overflow-y-auto space-y-3 custom-scrollbar pr-2 mb-4 bg-darker/30 p-4 rounded-xl border border-white/5">
+                            <!-- Burbujas de mensajes -->
+                        </div>
+
+                        <!-- Input para enviar -->
+                        <form id="sendMessageForm" onsubmit="submitDirectMessage(event)" class="flex gap-2 shrink-0">
+                            <input type="text" id="directMessageInput" required placeholder="Escribe un mensaje..." class="flex-grow bg-darker border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand shadow-inner">
+                            <button type="submit" class="bg-brand hover:bg-brand-dark text-white font-bold px-6 py-3 rounded-xl transition-colors cursor-pointer shadow-lg shrink-0 text-xs">Enviar</button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -658,37 +708,6 @@
             <div class="flex items-center gap-2 bg-darker/50 border border-white/10 rounded-xl p-2 mb-4">
                 <input type="text" id="inviteLinkInput" readonly class="w-full bg-transparent text-xs text-gray-300 px-2 outline-none select-all">
                 <button onclick="copyInviteLink()" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors cursor-pointer shrink-0">Copiar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL: BANDEJA DE MENSAJES Y CHAT PRIVADO -->
-    <div id="messagesModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[130] flex items-center justify-center hidden p-4">
-        <div class="bg-surface/95 border border-white/10 rounded-[24px] w-full max-w-2xl h-[80vh] shadow-float relative flex flex-col animate-fade-in overflow-hidden">
-            <div class="p-6 border-b border-white/5 flex items-center justify-between shrink-0 bg-darker/30">
-                <div class="flex items-center gap-3">
-                    <button id="backToConversationsBtn" onclick="showConversationsList()" class="hidden text-gray-400 hover:text-white text-xs font-bold px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 transition-colors">&larr; Volver</button>
-                    <h3 id="messagesModalTitle" class="text-xl font-black text-white">Mis Mensajes Privados</h3>
-                </div>
-                <button onclick="closeMessagesModal()" class="text-gray-500 hover:text-white transition-colors cursor-pointer text-xl w-8 h-8 rounded-full flex items-center justify-center bg-white/5">&times;</button>
-            </div>
-
-            <!-- VISTA 1: LISTA DE CONVERSACIONES -->
-            <div id="conversationsView" class="flex-grow overflow-y-auto p-6 custom-scrollbar space-y-3">
-                <p class="text-xs text-gray-500 text-center py-6">Cargando conversaciones...</p>
-            </div>
-
-            <!-- VISTA 2: CHAT ACTIVO CON UN USUARIO -->
-            <div id="chatView" class="flex-grow flex flex-col hidden overflow-hidden">
-                <div id="chatMessagesContainer" class="flex-grow overflow-y-auto p-6 space-y-4 custom-scrollbar bg-darker/20">
-                    <!-- Mensajes del chat -->
-                </div>
-                <div class="p-4 border-t border-white/5 bg-surface shrink-0">
-                    <form id="sendMessageForm" onsubmit="submitDirectMessage(event)" class="flex gap-2">
-                        <input type="text" id="directMessageInput" required placeholder="Escribe un mensaje..." class="flex-grow bg-darker border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-brand shadow-inner">
-                        <button type="submit" class="bg-brand hover:bg-brand-dark text-white font-bold px-6 py-3 rounded-xl transition-colors cursor-pointer shadow-lg shrink-0 text-xs">Enviar</button>
-                    </form>
-                </div>
             </div>
         </div>
     </div>

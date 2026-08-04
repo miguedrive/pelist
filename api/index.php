@@ -623,7 +623,7 @@ try {
     echo json_encode(['error' => 'Acción no encontrada.']);
 
     // ==========================================
-    // --- 19. ENVIAR MENSAJE PRIVADO (Auth) ---
+    // --- 19. ENVIAR MENSAJE PRIVADO (Persistente) ---
     // ==========================================
     if ($action === 'send_message' && $method === 'POST') {
         $user = requireAuth($pdo);
@@ -650,6 +650,7 @@ try {
             exit;
         }
 
+        // Se guarda en la base de datos independientemente de si está online o offline
         $stmt = $pdo->prepare("INSERT INTO private_messages (sender_username, receiver_username, message) VALUES (?, ?, ?)");
         $stmt.execute([$user['username'], $receiver, $message]);
 
@@ -657,7 +658,7 @@ try {
         exit;
     }
 
-    // ==========================================
+   // ==========================================
     // --- 20. OBTENER CONVERSACIONES ---
     // ==========================================
     if ($action === 'get_conversations' && $method === 'GET') {
