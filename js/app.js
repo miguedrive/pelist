@@ -25,6 +25,8 @@ document.addEventListener('DOMContentLoaded', () => {
     loadHeroTrending();
     loadWeeklyRecommendations();
     
+    // NOTA: loadRandomSurpriseBatch() NO se llama aquí para que inicie vacío.
+    
     const starContainer = document.getElementById('starRatingContainer');
     if (starContainer) {
         starContainer.addEventListener('mouseleave', () => {
