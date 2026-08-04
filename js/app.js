@@ -2541,41 +2541,43 @@ function showMessagesView() {
         messagesView = document.createElement('div');
         messagesView.id = 'messagesView';
         messagesView.className = 'max-w-6xl mx-auto px-4 py-8 animate-fadeIn w-full';
-        messagesView.innerHTML = `
-            <div class="flex items-center justify-between mb-6">
-                <h2 class="text-2xl font-black text-white tracking-tight">💬 Mensajes Privados</h2>
-                <button onclick="window.location.reload()" class="bg-surface border border-white/10 hover:border-brand text-gray-300 text-xs font-bold px-4 py-2 rounded-xl transition-all cursor-pointer">
-                    Volver al inicio
-                </button>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-surface/40 border border-white/10 rounded-3xl p-6 min-h-[500px] shadow-2xl backdrop-blur-md">
-                <div class="border-r border-white/10 pr-4 flex flex-col">
-                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Conversaciones</h3>
-                    <div id="conversationsList" class="flex flex-col gap-2 overflow-y-auto max-h-[400px]">
-                        <p class="text-xs text-gray-500 italic">Cargando chats...</p>
-                    </div>
-                </div>
-                <div class="md:col-span-2 flex flex-col justify-between">
-                    <div id="chatHeader" class="border-b border-white/10 pb-4 mb-4 hidden">
-                        <h4 id="activeChatUsername" class="text-white font-bold text-base"></h4>
-                    </div>
-                    <div id="chatMessagesContainer" class="flex-grow overflow-y-auto max-h-[350px] flex flex-col gap-3 pr-2 mb-4">
-                        <div class="flex items-center justify-center h-full">
-                            <p class="text-xs text-gray-500 italic">Selecciona una conversación a la izquierda o inicia un chat desde el perfil de un usuario.</p>
-                        </div>
-                    </div>
-                    <div id="chatInputArea" class="hidden flex gap-3">
-                        <input type="text" id="chatMessageInput" placeholder="Escribe un mensaje..." class="flex-grow bg-darker border border-white/10 text-white px-4 py-3 rounded-xl text-xs focus:outline-none focus:border-brand transition-colors" onkeypress="handleChatKeyPress(event)">
-                        <button onclick="sendPrivateMessage()" class="bg-brand hover:bg-brand-dark text-white font-bold px-5 py-3 rounded-xl text-xs transition-colors cursor-pointer shadow-lg">Enviar</button>
-                    </div>
-                </div>
-            </div>
-        `;
         const mainContainer = document.querySelector('main') || document.body;
         mainContainer.appendChild(messagesView);
     } else {
         messagesView.classList.remove('hidden');
     }
+
+    // Estructura completa inyectada por JS para garantizar que los IDs existan siempre
+    messagesView.innerHTML = `
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-black text-white tracking-tight">💬 Mensajes Privados</h2>
+            <button onclick="showMainDashboardFromMessages()" class="bg-surface border border-white/10 hover:border-brand text-gray-300 text-xs font-bold px-4 py-2 rounded-xl transition-all cursor-pointer">
+                Volver al inicio
+            </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-surface/40 border border-white/10 rounded-3xl p-6 min-h-[500px] shadow-2xl backdrop-blur-md">
+            <div class="border-r border-white/10 pr-4 flex flex-col">
+                <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Conversaciones</h3>
+                <div id="conversationsList" class="flex flex-col gap-2 overflow-y-auto max-h-[400px]">
+                    <p class="text-xs text-gray-500 italic">Cargando chats...</p>
+                </div>
+            </div>
+            <div class="md:col-span-2 flex flex-col justify-between">
+                <div id="chatHeader" class="border-b border-white/10 pb-4 mb-4 hidden">
+                    <h4 id="activeChatUsername" class="text-white font-bold text-base"></h4>
+                </div>
+                <div id="chatMessagesContainer" class="flex-grow overflow-y-auto max-h-[350px] flex flex-col gap-3 pr-2 mb-4">
+                    <div class="flex items-center justify-center h-full">
+                        <p class="text-xs text-gray-500 italic">Selecciona una conversación a la izquierda o inicia un chat desde el perfil de un usuario.</p>
+                    </div>
+                </div>
+                <div id="chatInputArea" class="hidden flex gap-3">
+                    <input type="text" id="chatMessageInput" placeholder="Escribe un mensaje..." class="flex-grow bg-darker border border-white/10 text-white px-4 py-3 rounded-xl text-xs focus:outline-none focus:border-brand transition-colors" onkeypress="handleChatKeyPress(event)">
+                    <button onclick="sendPrivateMessage()" class="bg-brand hover:bg-brand-dark text-white font-bold px-5 py-3 rounded-xl text-xs transition-colors cursor-pointer shadow-lg">Enviar</button>
+                </div>
+            </div>
+        </div>
+    `;
 
     loadConversations();
 }
