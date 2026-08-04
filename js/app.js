@@ -2514,3 +2514,195 @@ function getRandomItemsFromArray(arr, count) {
     const shuffled = [...arr].sort(() => 0.5 - Math.random());
     return shuffled.slice(0, count);
 }
+// ==========================================
+// SISTEMA DE MENSAJERÍA PRIVADA Y CHAT
+// ==========================================
+let currentChatUser = null;
+let messagePollingInterval = null;
+
+function showMessagesView() {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        alert('Debes iniciar sesión para ver tus mensajes.');
+        openAuthModal();
+        return;
+    }
+
+    const dashboardView = document.getElementById('dashboardView');
+    const listView = document.getElementById('listView');
+    const publicProfileView = document.getElementById('publicProfileView');
+    let messagesView = document.getElementById('messagesView');
+
+    if (dashboardView) dashboardView.classList.add('hidden');
+    if (listView) listView.classList.add('hidden');
+    if (publicProfileView) publicProfileView.classList.add('hidden');
+
+    if (!messagesView) {
+        messagesView = document.createElement('div');
+        messagesView.id = 'messagesView';
+        messagesView.className = 'max-w-6xl mx-auto px-4 py-8 animate-fadeIn w-full';
+        messagesView.innerHTML = `
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-black text-white tracking-tight">💬 Mensajes Privados</h2>
+                <button onclick="window.location.reload()" class="bg-surface border border-white/10 hover:border-brand text-gray-300 text-xs font-bold px-4 py-2 rounded-xl transition-all cursor-pointer">
+                    Volver al inicio
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-surface/40 border border-white/10 rounded-3xl p-6 min-h-[500px] shadow-2xl backdrop-blur-md">
+                <div class="border-r border-white/10 pr-4 flex flex-col">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Conversaciones</h3>
+                    <div id="conversationsList" class="flex flex-col gap-2 overflow-y-auto max-h-[400px]">
+                        <p class="text-xs text-gray-500 italic">Cargando chats...</p>
+                    </div>
+                </div>
+                <div class="md:col-span-2 flex flex-col justify-between">
+                    <div id="chatHeader" class="border-b border-white/10 pb-4 mb-4 hidden">
+                        <h4 id="activeChatUsername" class="text-white font-bold text-base"></h4>
+                    </div>
+                    <div id="chatMessagesContainer" class="flex-grow overflow-y-auto max-h-[350px] flex flex-col gap-3 pr-2 mb-4">
+                        <div class="flex items-center justify-center h-full">
+                            <p class="text-xs text-gray-500 italic">Selecciona una conversación a la izquierda o inicia un chat desde el perfil de un usuario.</p>
+                        </div>
+                    </div>
+                    <div id="chatInputArea" class="hidden flex gap-3">
+                        <input type="text" id="chatMessageInput" placeholder="Escribe un mensaje..." class="flex-grow bg-darker border border-white/10 text-white px-4 py-3 rounded-xl text-xs focus:outline-none focus:border-brand transition-colors" onkeypress="handleChatKeyPress(event)">
+                        <button onclick="sendPrivateMessage()" class="bg-brand hover:bg-brand-dark text-white font-bold px-5 py-3 rounded-xl text-xs transition-colors cursor-pointer shadow-lg">Enviar</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        const mainContainer = document.querySelector('main') || document.body;
+        mainContainer.appendChild(messagesView);
+    } else {
+        messagesView.classList.remove('hidden');
+    }
+
+    loadConversations();
+}
+
+async function loadConversations() {
+    const container = document.getElementById('conversationsList');
+    if (!container) return;
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=get_conversations`);
+        const data = await res.json();
+
+        if (data.success && data.conversations && data.conversations.length > 0) {
+            container.innerHTML = data.conversations.map(contact => `
+                <div onclick="openChatWith('${contact}')" class="p-3 bg-darker/60 hover:bg-surface border border-white/5 hover:border-brand/40 rounded-xl transition-all cursor-pointer flex items-center justify-between group">
+                    <span class="text-xs font-bold text-white group-hover:text-brand transition-colors">@${contact}</span>
+                    <span class="text-[10px] text-gray-500">&rarr;</span>
+                </div>
+            `).join('');
+        } else {
+            container.innerHTML = '<p class="text-xs text-gray-500 italic">No tienes conversaciones activas.</p>';
+        }
+    } catch (e) {
+        console.error("Error cargando conversaciones", e);
+    }
+}
+
+async function openChatWith(username) {
+    currentChatUser = username;
+    const header = document.getElementById('chatHeader');
+    const usernameTitle = document.getElementById('activeChatUsername');
+    const inputArea = document.getElementById('chatInputArea');
+
+    if (header) header.classList.remove('hidden');
+    if (usernameTitle) usernameTitle.innerText = `Chat con @${username}`;
+    if (inputArea) inputArea.classList.remove('hidden');
+
+    await fetchChatMessages();
+
+    if (messagePollingInterval) clearInterval(messagePollingInterval);
+    messagePollingInterval = setInterval(() => {
+        if (currentChatUser === username) {
+            fetchChatMessages(true);
+        } else {
+            clearInterval(messagePollingInterval);
+        }
+    }, 4000);
+}
+
+async function fetchChatMessages(isPolling = false) {
+    if (!currentChatUser) return;
+    const container = document.getElementById('chatMessagesContainer');
+    if (!container) return;
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=get_messages_with&with=${encodeURIComponent(currentChatUser)}`);
+        const data = await res.json();
+        const myUsername = localStorage.getItem('pelist_user');
+
+        if (data.success && data.messages) {
+            if (data.messages.length === 0) {
+                if (!isPolling) {
+                    container.innerHTML = '<p class="text-xs text-gray-500 italic text-center my-auto">Aún no hay mensajes. ¡Escribe el primero!</p>';
+                }
+                return;
+            }
+
+            container.innerHTML = data.messages.map(msg => {
+                const isMe = msg.sender_username === myUsername;
+                const bubbleClass = isMe 
+                    ? 'bg-brand text-white ml-auto rounded-tl-2xl rounded-tr-sm rounded-bl-2xl rounded-br-2xl' 
+                    : 'bg-surface border border-white/10 text-gray-200 mr-auto rounded-tl-sm rounded-tr-2xl rounded-bl-2xl rounded-br-2xl';
+
+                return `
+                    <div class="max-w-[75%] p-3 text-xs shadow-md ${bubbleClass}">
+                        <p class="leading-relaxed">${msg.message}</p>
+                    </div>
+                `;
+            }).join('');
+
+            if (!isPolling) {
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+    } catch (e) {
+        console.error("Error cargando mensajes", e);
+    }
+}
+
+async function sendPrivateMessage() {
+    const input = document.getElementById('chatMessageInput');
+    if (!input || !currentChatUser) return;
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=send_message`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ receiver_username: currentChatUser, message: message })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            input.value = '';
+            fetchChatMessages();
+        } else {
+            alert(data.error || 'No se pudo enviar el mensaje.');
+        }
+    } catch (e) {
+        console.error(e);
+        alert('Error de conexión.');
+    }
+}
+
+function handleChatKeyPress(event) {
+    if (event.key === 'Enter') {
+        sendPrivateMessage();
+    }
+}
+
+function openDirectMessageFromProfile() {
+    const usernameEl = document.getElementById('publicUserName');
+    if (!usernameEl) return;
+    const targetUser = usernameEl.innerText;
+    
+    showMessagesView();
+    openChatWith(targetUser);
+}
