@@ -2370,7 +2370,7 @@ function toggleWatchedFromModal() {
 }
 
 // ==========================================
-// SISTEMA DE MENSAJERÍA PRIVADA (VISTA ESTÁTICA UNIFICADA)
+// SISTEMA DE MENSAJERÍA PRIVADA (ACTUALIZADO)
 // ==========================================
 let currentActiveChatUser = null;
 
@@ -2387,23 +2387,20 @@ function showMessagesView() {
     
     document.getElementById('messagesView').classList.remove('hidden');
     
-    // Añadir botón de "Nuevo mensaje" si no existe
     ensureNewMessageButton();
     loadConversationsList();
 }
+
 function ensureNewMessageButton() {
-    const headerDiv = document.querySelector('#messagesView .flex.justify-between') || document.querySelector('#messagesView');
-    if (!document.getElementById('btnOpenNewMessageModal')) {
+    const container = document.getElementById('conversationsListContainer');
+    if (container && !document.getElementById('btnOpenNewMessageModal')) {
         const btn = document.createElement('button');
         btn.id = 'btnOpenNewMessageModal';
-        btn.className = "bg-brand hover:bg-brand-dark text-white text-xs font-bold px-4 py-2 rounded-xl transition-all shadow-lg cursor-pointer flex items-center gap-2 mb-4 w-fit";
+        btn.className = "w-full bg-brand hover:bg-brand-dark text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-lg cursor-pointer flex items-center justify-center gap-2 mb-3 shrink-0";
         btn.innerHTML = '✉️ Nuevo Mensaje';
         btn.onclick = openNewMessageModal;
         
-        const container = document.getElementById('conversationsListContainer');
-        if (container && container.parentNode) {
-            container.parentNode.insertBefore(btn, container);
-        }
+        container.parentNode.insertBefore(btn, container);
     }
 }
 
@@ -2414,7 +2411,7 @@ function openNewMessageModal() {
         modal.id = 'newMessageModal';
         modal.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4';
         modal.innerHTML = `
-            <div class="bg-surface border border-white/10 w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+            <div class="bg-surface border border-white/10 w-full max-w-md rounded-2xl p-6 shadow-2xl relative animate-fade-in">
                 <button onclick="closeNewMessageModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
                 <h3 class="text-lg font-bold text-white mb-4">Nuevo Mensaje Privado</h3>
                 <form onsubmit="startChatFromModal(event)" class="flex flex-col gap-4">
@@ -2427,7 +2424,7 @@ function openNewMessageModal() {
                         <textarea id="newMsgContentInput" required rows="3" placeholder="Escribe tu mensaje..." class="w-full bg-darker border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-brand outline-none resize-none"></textarea>
                     </div>
                     <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-2.5 rounded-xl text-sm transition-all shadow-lg cursor-pointer">
-                        Enviar Mensaje
+                        Iniciar Chat y Enviar
                     </button>
                 </form>
             </div>
@@ -2439,10 +2436,12 @@ function openNewMessageModal() {
         modal.classList.remove('hidden');
     }
 }
+
 function closeNewMessageModal() {
     const modal = document.getElementById('newMessageModal');
     if (modal) modal.classList.add('hidden');
 }
+
 async function startChatFromModal(e) {
     e.preventDefault();
     const username = document.getElementById('newMsgUsernameInput').value.trim();
@@ -2450,25 +2449,47 @@ async function startChatFromModal(e) {
     
     if (!username || !message) return;
 
+    const currentUser = localStorage.getItem('pelist_user');
+    if (currentUser && currentUser.toLowerCase() === username.toLowerCase()) {
+        alert('No puedes enviarte mensajes a ti mismo.');
+        return;
+    }
+
+    const localMessagesKey = `pelist_chat_msgs_${username}`;
+    let localMessages = JSON.parse(localStorage.getItem(localMessagesKey) || '[]');
+    localMessages.push({
+        sender_username: currentUser,
+        receiver_username: username,
+        message: message,
+        created_at: new Date().toISOString()
+    });
+    localStorage.setItem(localMessagesKey, JSON.stringify(localMessages));
+
+    let localChats = JSON.parse(localStorage.getItem('pelist_local_chats') || '[]');
+    if (!localChats.includes(username)) {
+        localChats.push(username);
+        localStorage.setItem('pelist_local_chats', JSON.stringify(localChats));
+    }
+
+    closeNewMessageModal();
+    showMessagesView();
+    openChatWithUser(username);
+    showToast('Mensaje enviado con éxito');
+
     try {
-        const res = await fetchWithAuth(`${MI_API_URL}?action=send_message`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ receiver_username: username, message })
-        });
-        const data = await res.json();
-        
-        closeNewMessageModal();
-        showMessagesView();
-        openChatWithUser(username);
-        showToast('Mensaje enviado con éxito');
+        const token = localStorage.getItem('pelist_token');
+        if (token) {
+            await fetchWithAuth(`${MI_API_URL}?action=send_message`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ receiver_username: username, message })
+            });
+        }
     } catch (err) {
-        console.error(err);
-        closeNewMessageModal();
-        showMessagesView();
-        openChatWithUser(username);
+        console.error("Error al sincronizar mensaje nuevo con backend", err);
     }
 }
+
 function showMainDashboardFromMessages() {
     document.getElementById('messagesView').classList.add('hidden');
     document.getElementById('dashboardView').classList.remove('hidden');
@@ -2481,45 +2502,41 @@ async function loadConversationsList() {
     
     container.innerHTML = '<p class="text-xs text-gray-500 text-center py-6 animate-pulse">Cargando...</p>';
 
+    let chats = [];
     try {
         const res = await fetchWithAuth(`${MI_API_URL}?action=get_conversations`);
         const data = await res.json();
-
-        let chats = [];
         if (data.success && Array.isArray(data.conversations)) {
             chats = data.conversations;
         }
-
-        // Respaldo / integración local para asegurar que si el backend no retorna lista completa, se mantenga historial fluido
-        let localChats = JSON.parse(localStorage.getItem('pelist_local_chats') || '[]');
-        const currentUser = localStorage.getItem('pelist_user');
-        
-        chats = Array.from(new Set([...chats, ...localChats]));
-
-        if (chats.length === 0) {
-            container.innerHTML = `
-                <div class="text-center py-8 px-2">
-                    <p class="text-gray-400 text-xs mb-1">Sin chats activos.</p>
-                    <p class="text-gray-500 text-[10px]">Usa "Nuevo Mensaje" para iniciar una conversación.</p>
-                </div>
-            `;
-            return;
-        }
-
-        container.innerHTML = chats.map(contact => `
-            <div onclick="openChatWithUser('${contact}')" class="flex items-center gap-3 bg-surface hover:bg-white/5 border border-white/5 hover:border-brand/40 p-3 rounded-xl transition-all cursor-pointer group mb-2">
-                <div class="w-9 h-9 rounded-full bg-brand/20 border border-brand/40 text-brand font-bold flex items-center justify-center text-xs shrink-0">
-                    ${contact.charAt(0).toUpperCase()}
-                </div>
-                <div class="overflow-hidden">
-                    <h4 class="text-white font-bold text-xs truncate group-hover:text-brand transition-colors">@${contact}</h4>
-                    <p class="text-[10px] text-gray-500">Abrir chat</p>
-                </div>
-            </div>
-        `).join('');
     } catch (e) {
-        console.error("Error al cargar chats", e);
+        console.error("Error al obtener conversaciones de la API", e);
     }
+
+    let localChats = JSON.parse(localStorage.getItem('pelist_local_chats') || '[]');
+    chats = Array.from(new Set([...chats, ...localChats]));
+
+    if (chats.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-8 px-2">
+                <p class="text-gray-400 text-xs mb-1">Sin chats activos.</p>
+                <p class="text-gray-500 text-[10px]">Usa "Nuevo Mensaje" para iniciar una conversación.</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = chats.map(contact => `
+        <div onclick="openChatWithUser('${contact}')" class="flex items-center gap-3 bg-surface hover:bg-white/5 border border-white/5 hover:border-brand/40 p-3 rounded-xl transition-all cursor-pointer group mb-2">
+            <div class="w-9 h-9 rounded-full bg-brand/20 border border-brand/40 text-brand font-bold flex items-center justify-center text-xs shrink-0">
+                ${contact.charAt(0).toUpperCase()}
+            </div>
+            <div class="overflow-hidden">
+                <h4 class="text-white font-bold text-xs truncate group-hover:text-brand transition-colors">@${contact}</h4>
+                <p class="text-[10px] text-gray-500">Abrir chat</p>
+            </div>
+        </div>
+    `).join('');
 }
 
 async function openChatWithUser(username) {
@@ -2531,65 +2548,39 @@ async function openChatWithUser(username) {
     const container = document.getElementById('chatMessagesContainer');
     container.innerHTML = '<p class="text-xs text-gray-500 text-center py-6 animate-pulse">Cargando mensajes...</p>';
 
+    let messages = [];
     try {
         const res = await fetchWithAuth(`${MI_API_URL}?action=get_messages_with&with=${encodeURIComponent(username)}`);
         const data = await res.json();
-
-        let messages = [];
         if (data.success && Array.isArray(data.messages)) {
             messages = data.messages;
         }
-
-        // Combinar con almacenamiento local para garantizar persistencia visual inmediata
-        const localMessagesKey = `pelist_chat_msgs_${username}`;
-        let localMessages = JSON.parse(localStorage.getItem(localMessagesKey) || '[]');
-        
-        // Fusionar mensajes de base de datos y locales sin duplicar
-        const allMsgsMap = new Map();
-        [...localMessages, ...messages].forEach(m => {
-            const key = `${m.sender_username}_${m.message}_${m.created_at || ''}`;
-            allMsgsMap.set(key, m);
-        });
-        messages = Array.from(allMsgsMap.values());
-
-        const currentUser = localStorage.getItem('pelist_user');
-
-        if (messages.length === 0) {
-            container.innerHTML = '<p class="text-xs text-gray-500 text-center py-10 italic">No hay mensajes aún. Escribe el primero abajo.</p>';
-            return;
-        }
-
-        container.innerHTML = messages.map(msg => {
-            const isMe = msg.sender_username === currentUser;
-            return `
-                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-3">
-                    <span class="text-[9px] text-gray-500 mb-0.5 px-1 font-semibold">${isMe ? 'Tú' : '@' + msg.sender_username}</span>
-                    <div class="max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs shadow-md ${isMe ? 'bg-brand text-white rounded-tr-sm' : 'bg-surface border border-white/5 text-gray-200 rounded-tl-sm'}">
-                        ${String(msg.message).replace(/\n/g, '<br>')}
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        container.scrollTop = container.scrollHeight;
     } catch (e) {
-        console.error("Error al cargar historial", e);
-        // Fallback local visual si la API falla
-        renderLocalMessagesOnly(username, container);
+        console.error("Error al cargar historial desde API", e);
     }
-}
 
-function renderLocalMessagesOnly(username, container) {
-    const currentUser = localStorage.getItem('pelist_user');
     const localMessagesKey = `pelist_chat_msgs_${username}`;
     let localMessages = JSON.parse(localStorage.getItem(localMessagesKey) || '[]');
+    
+    const allMsgsMap = new Map();
+    [...localMessages, ...messages].forEach(m => {
+        const key = `${m.sender_username}_${m.message}_${m.created_at || ''}`;
+        allMsgsMap.set(key, m);
+    });
+    messages = Array.from(allMsgsMap.values());
 
-    if (localMessages.length === 0) {
-        container.innerHTML = '<p class="text-xs text-gray-500 text-center py-10 italic">Escribe tu primer mensaje a continuación.</p>';
+    renderMessagesList(messages, container);
+}
+
+function renderMessagesList(messages, container) {
+    const currentUser = localStorage.getItem('pelist_user');
+
+    if (!messages || messages.length === 0) {
+        container.innerHTML = '<p class="text-xs text-gray-500 text-center py-10 italic">No hay mensajes aún. Escribe el primero abajo.</p>';
         return;
     }
 
-    container.innerHTML = localMessages.map(msg => {
+    container.innerHTML = messages.map(msg => {
         const isMe = msg.sender_username === currentUser;
         return `
             <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-3">
@@ -2614,7 +2605,6 @@ async function submitDirectMessage(e) {
 
     const currentUser = localStorage.getItem('pelist_user');
 
-    // Guardar inmediatamente en localStorage para renderizado instantáneo y evitar que desaparezca
     const localMessagesKey = `pelist_chat_msgs_${currentActiveChatUser}`;
     let localMessages = JSON.parse(localStorage.getItem(localMessagesKey) || '[]');
     localMessages.push({
@@ -2625,21 +2615,18 @@ async function submitDirectMessage(e) {
     });
     localStorage.setItem(localMessagesKey, JSON.stringify(localMessages));
 
-    // Registrar en lista general de chats locales
     let localChats = JSON.parse(localStorage.getItem('pelist_local_chats') || '[]');
     if (!localChats.includes(currentActiveChatUser)) {
         localChats.push(currentActiveChatUser);
         localStorage.setItem('pelist_local_chats', JSON.stringify(localChats));
     }
 
-    // Limpiar input y redibujar chat instantáneamente
     input.value = '';
     
     const container = document.getElementById('chatMessagesContainer');
-    renderLocalMessagesOnly(currentActiveChatUser, container);
+    renderMessagesList(localMessages, container);
     loadConversationsList();
 
-    // Intentar sincronizar con el backend en segundo plano
     try {
         const token = localStorage.getItem('pelist_token');
         if (token) {
