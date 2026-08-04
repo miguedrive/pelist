@@ -2350,7 +2350,7 @@ function updateModalWatchedState(tmdbId) {
     }
 }
 
-ffunction toggleWatchedFromModal() {
+function toggleWatchedFromModal() {
     if (!selectedMediaForAdd) return;
     const tmdbId = selectedMediaForAdd.tmdbId;
 
