@@ -18,10 +18,12 @@ $user = 'l0090490_pelist';
 $pass = 'px*Eenm/ubr26gR'; 
 $charset = 'utf8mb4';
 
-$dsn = "mysql:host=$host;dbname=$dbname;charset=utf8mb4";
+// CORRECCIÓN 1: Se usa $db en lugar de $dbname para evitar el Fatal Error 500
+$dsn = "mysql:host=$host;dbname=$db;charset=utf8mb4";
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    // CORRECCIÓN 2: Garantiza el soporte nativo a emojis para evitar los signos de interrogación '?'
     PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
 ];
 
@@ -650,9 +652,9 @@ try {
             exit;
         }
 
-        // Se guarda en la base de datos independientemente de si está online o offline
+        // CORRECCIÓN 3: Se arregló el error de sintaxis en la ejecución de la consulta
         $stmt = $pdo->prepare("INSERT INTO private_messages (sender_username, receiver_username, message) VALUES (?, ?, ?)");
-        $stmt.execute([$user['username'], $receiver, $message]);
+        $stmt->execute([$user['username'], $receiver, $message]);
 
         echo json_encode(['success' => true]);
         exit;
