@@ -2417,9 +2417,9 @@ function openNewMessageModal() {
                 <form onsubmit="startChatFromModal(event)" class="flex flex-col gap-4">
                     <div class="relative">
                         <label class="block text-xs text-gray-400 font-semibold mb-1">Nombre de usuario destino</label>
-                        <input type="text" id="newMsgUsernameInput" required autocomplete="off" placeholder="Ej. Peluche777" oninput="handleUserAutocomplete(this.value)" class="w-full bg-darker border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-brand outline-none">
+                        <input type="text" id="newMsgUsernameInput" required autocomplete="off" placeholder="Escribe para buscar un usuario..." oninput="handleUserAutocomplete(this.value)" class="w-full bg-darker border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-brand outline-none">
                         
-                        <!-- Contenedor flotante de sugerencias -->
+                        <!-- Contenedor flotante de autocompletado -->
                         <div id="userAutocompleteDropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-surface border border-white/10 rounded-xl shadow-2xl max-h-40 overflow-y-auto z-50"></div>
                     </div>
                     <div>
@@ -2452,7 +2452,6 @@ async function handleUserAutocomplete(query) {
         return;
     }
 
-    // Obtener lista única de usuarios de las listas comunitarias cargadas o chats previos
     let knownUsers = new Set();
     if (window.globalCommunityLists && Array.isArray(window.globalCommunityLists)) {
         window.globalCommunityLists.forEach(l => {
@@ -2592,16 +2591,43 @@ async function loadConversationsList() {
     }
 
     container.innerHTML = chats.map(contact => `
-        <div onclick="openChatWithUser('${contact}')" class="flex items-center gap-3 bg-surface hover:bg-white/5 border border-white/5 hover:border-brand/40 p-3 rounded-xl transition-all cursor-pointer group mb-2">
-            <div class="w-9 h-9 rounded-full bg-brand/20 border border-brand/40 text-brand font-bold flex items-center justify-center text-xs shrink-0">
-                ${contact.charAt(0).toUpperCase()}
+        <div class="flex items-center justify-between bg-surface hover:bg-white/5 border border-white/5 hover:border-brand/40 p-3 rounded-xl transition-all group mb-2">
+            <div onclick="openChatWithUser('${contact}')" class="flex items-center gap-3 cursor-pointer overflow-hidden flex-grow">
+                <div class="w-9 h-9 rounded-full bg-brand/20 border border-brand/40 text-brand font-bold flex items-center justify-center text-xs shrink-0">
+                    ${contact.charAt(0).toUpperCase()}
+                </div>
+                <div class="overflow-hidden">
+                    <h4 class="text-white font-bold text-xs truncate group-hover:text-brand transition-colors">@${contact}</h4>
+                    <p class="text-[10px] text-gray-500">Abrir chat</p>
+                </div>
             </div>
-            <div class="overflow-hidden">
-                <h4 class="text-white font-bold text-xs truncate group-hover:text-brand transition-colors">@${contact}</h4>
-                <p class="text-[10px] text-gray-500">Abrir chat</p>
-            </div>
+            <button onclick="deleteChatWithUser('${contact}', event)" class="text-gray-500 hover:text-red-400 p-2 transition-colors cursor-pointer" title="Borrar chat">
+                🗑️
+            </button>
         </div>
     `).join('');
+}
+function deleteChatWithUser(username, event) {
+    event.stopPropagation();
+    if (!confirm(`¿Estás seguro de borrar el chat con @${username}?`)) return;
+
+    // Eliminar historial local
+    localStorage.removeItem(`pelist_chat_msgs_${username}`);
+
+    // Remover de chats locales
+    let localChats = JSON.parse(localStorage.getItem('pelist_local_chats') || '[]');
+    localChats = localChats.filter(c => c !== username);
+    localStorage.setItem('pelist_local_chats', JSON.stringify(localChats));
+
+    // Si el chat borrado es el que está abierto actualmente, ocultar el panel de chat
+    if (currentActiveChatUser === username) {
+        currentActiveChatUser = null;
+        document.getElementById('activeChatBox').classList.add('hidden');
+        document.getElementById('noChatSelected').classList.remove('hidden');
+    }
+
+    loadConversationsList();
+    showToast('Chat borrado con éxito');
 }
 
 async function openChatWithUser(username) {
