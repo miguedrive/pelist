@@ -103,6 +103,7 @@ function updateNavUserUI() {
     const logoutContainer = document.getElementById('navLogoutContainer');
     const createListBtnContainer = document.getElementById('createListBtnContainer');
     const loginPromptBanner = document.getElementById('loginPromptBanner');
+    const msgBtn = document.getElementById('navMessagesBtn'); // <-- Botón de mensajes
 
     if (currentUsername) {
         if (nameDisplay) nameDisplay.innerText = currentUsername;
@@ -114,6 +115,12 @@ function updateNavUserUI() {
         if (createListBtnContainer) createListBtnContainer.classList.remove('hidden');
         createListBtnContainer.classList.add('flex');
         if (loginPromptBanner) loginPromptBanner.classList.add('hidden');
+        
+        // Mostrar botón de mensajes
+        if (msgBtn) {
+            msgBtn.classList.remove('hidden');
+            msgBtn.classList.add('flex');
+        }
     } else {
         if (nameDisplay) nameDisplay.innerText = 'Iniciar Sesión';
         if (avatarDisplay) {
@@ -125,9 +132,14 @@ function updateNavUserUI() {
             createListBtnContainer.classList.remove('flex');
         }
         if (loginPromptBanner) loginPromptBanner.classList.remove('hidden');
+        
+        // Ocultar botón de mensajes
+        if (msgBtn) {
+            msgBtn.classList.add('hidden');
+            msgBtn.classList.remove('flex');
+        }
     }
 }
-
 function setTab(tab) {
     currentTab = tab;
     const btnPublicas = document.getElementById('btnTabPublicas');
@@ -634,6 +646,16 @@ async function openPublicProfile(username, event) {
         }
     } catch (e) {
         console.error("Error cargando perfil público", e);
+    }
+    // (Esto va al final de la función openPublicProfile)
+    const currentLoggedUser = localStorage.getItem('pelist_user');
+    const sendMsgBtn = document.getElementById('btnSendMessageToUser');
+    if (sendMsgBtn) {
+        if (currentLoggedUser && currentLoggedUser !== username) {
+            sendMsgBtn.classList.remove('hidden');
+        } else {
+            sendMsgBtn.classList.add('hidden');
+        }
     }
 }
 
