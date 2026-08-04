@@ -465,13 +465,13 @@ try {
         }
 
         $stmtUpdate = $pdo->prepare("UPDATE lists SET title = ? WHERE id = ?");
-        $stmtUpdate.execute([$new_title, $list_id]);
+        $stmtUpdate->execute([$new_title, $list_id]);
 
         echo json_encode(['success' => true]);
         exit;
     }
 
-    // --- 18. OBTENER RESEÑAS DE UN USUARIO ESPECÍFICO (NUEVO) ---
+    // --- 18. OBTENER RESEÑAS DE UN USUARIO ESPECÍFICO ---
     if ($action === 'get_user_reviews' && $method === 'GET') {
         $username = $_GET['username'] ?? '';
         
@@ -489,7 +489,6 @@ try {
             exit;
         }
 
-        // Seleccionamos las reseñas hechas por este ID de usuario
         $stmtReviews = $pdo->prepare("
             SELECT tmdb_id, media_type, rating, review_text as review 
             FROM movie_reviews 
@@ -500,6 +499,123 @@ try {
         $reviews = $stmtReviews->fetchAll();
 
         echo json_encode(['success' => true, 'reviews' => $reviews]);
+        exit;
+    }
+
+    // ==========================================
+    // --- 19. OBTENER TODOS LOS HILOS DEL FORO ---
+    // ==========================================
+    if ($action === 'get_threads' && $method === 'GET') {
+        $stmt = $pdo->query("
+            SELECT t.*, 
+                   (SELECT COUNT(*) FROM forum_messages m WHERE m.thread_id = t.id) as replies_count 
+            FROM forum_threads t 
+            ORDER BY t.created_at DESC
+        ");
+        $threads = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        echo json_encode($threads);
+        exit;
+    }
+
+    // ==========================================
+    // --- 20. CREAR UN NUEVO HILO (Requiere Auth) ---
+    // ==========================================
+    if ($action === 'create_thread' && $method === 'POST') {
+        $user = requireAuth($pdo);
+        
+        $title = trim($data['title'] ?? '');
+        $category = trim($data['category'] ?? 'General');
+        $initialMessage = trim($data['message'] ?? '');
+
+        if (empty($title)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'El título del hilo es obligatorio.']);
+            exit;
+        }
+
+        try {
+            $pdo->beginTransaction();
+
+            $stmt = $pdo->prepare("INSERT INTO forum_threads (title, category, username) VALUES (?, ?, ?)");
+            $stmt->execute([$title, $category, $user['username']]);
+            $threadId = $pdo->lastInsertId();
+
+            if (!empty($initialMessage)) {
+                $stmtMsg = $pdo->prepare("INSERT INTO forum_messages (thread_id, username, message) VALUES (?, ?, ?)");
+                $stmtMsg->execute([$threadId, $user['username'], $initialMessage]);
+            }
+
+            $pdo->commit();
+            echo json_encode(['success' => true, 'thread_id' => $threadId]);
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            http_response_code(500);
+            echo json_encode(['success' => false, 'error' => 'Error al crear el hilo en la base de datos.']);
+        }
+        exit;
+    }
+
+    // ==========================================
+    // --- 21. OBTENER MENSAJES DE UN HILO ESPECÍFICO ---
+    // ==========================================
+    if ($action === 'get_thread_messages' && $method === 'GET') {
+        $threadId = intval($_GET['thread_id'] ?? 0);
+
+        if ($threadId <= 0) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'ID de hilo inválido.']);
+            exit;
+        }
+
+        $stmtThread = $pdo->prepare("SELECT * FROM forum_threads WHERE id = ?");
+        $stmtThread->execute([$threadId]);
+        $thread = $stmtThread->fetch(PDO::FETCH_ASSOC);
+
+        if (!$thread) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => 'El hilo no existe.']);
+            exit;
+        }
+
+        $stmtMsg = $pdo->prepare("SELECT * FROM forum_messages WHERE thread_id = ? ORDER BY created_at ASC");
+        $stmtMsg->execute([$threadId]);
+        $messages = $stmtMsg->fetchAll(PDO::FETCH_ASSOC);
+
+        echo json_encode([
+            'success' => true,
+            'thread' => $thread,
+            'messages' => $messages
+        ]);
+        exit;
+    }
+
+    // ==========================================
+    // --- 22. RESPONDER EN UN HILO (Requiere Auth) ---
+    // ==========================================
+    if ($action === 'post_message' && $method === 'POST') {
+        $user = requireAuth($pdo);
+
+        $threadId = intval($data['thread_id'] ?? 0);
+        $message = trim($data['message'] ?? '');
+
+        if ($threadId <= 0 || empty($message)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Faltan datos o el hilo es inválido.']);
+            exit;
+        }
+
+        $stmtCheck = $pdo->prepare("SELECT id FROM forum_threads WHERE id = ?");
+        $stmtCheck->execute([$threadId]);
+        if (!$stmtCheck->fetch()) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => 'El hilo de destino no existe.']);
+            exit;
+        }
+
+        $stmt = $pdo->prepare("INSERT INTO forum_messages (thread_id, username, message) VALUES (?, ?, ?)");
+        $stmt->execute([$threadId, $user['username'], $message]);
+
+        echo json_encode(['success' => true, 'message_id' => $pdo->lastInsertId()]);
         exit;
     }
 

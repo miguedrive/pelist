@@ -2326,15 +2326,15 @@ function updateModalWatchedState(tmdbId) {
     const text = document.getElementById('modalWatchedText');
     if (!btn || !icon || !text) return;
 
-    // Verificamos si está marcado como visto globalmente o en la lista activa
-    const storageKey = currentActiveListId ? `pelist_watched_${currentActiveListId}` : `pelist_watched_global_${tmdbId}`;
+    // Verificamos el estado en el almacenamiento global o de lista
+    const storageKey = currentActiveListId ? `pelist_watched_${currentActiveListId}` : `pelist_global_watched_${tmdbId}`;
     let isWatched = false;
 
     if (currentActiveListId) {
         let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
         isWatched = !!watchedMap[tmdbId];
     } else {
-        isWatched = localStorage.getItem(`pelist_global_watched_${tmdbId}`) === 'true';
+        isWatched = localStorage.getItem(storageKey) === 'true';
     }
 
     if (isWatched) {
@@ -2350,20 +2350,210 @@ function updateModalWatchedState(tmdbId) {
     }
 }
 
-function toggleWatchedFromModal() {
+ffunction toggleWatchedFromModal() {
     if (!selectedMediaForAdd) return;
     const tmdbId = selectedMediaForAdd.tmdbId;
 
     if (currentActiveListId) {
-        // Si estamos dentro de una lista, usamos la lógica existente de la lista
+        // Si estamos dentro de una lista, usamos la lógica de la lista
         toggleWatched(currentActiveListId, tmdbId, { stopPropagation: () => {} });
     } else {
-        // Si se abrió desde fuera de una lista (tendencias, destacados, buscador)
+        // Si se abrió desde fuera (destacados, tendencias, buscador)
         const storageKey = `pelist_global_watched_${tmdbId}`;
         const currentState = localStorage.getItem(storageKey) === 'true';
-        localStorage.setItem(storageKey, (!currentState).toString());
-        showToast(!currentState ? 'Marcado como visto' : 'Desmarcado como visto');
+        const newState = !currentState;
+        localStorage.setItem(storageKey, newState.toString());
+        showToast(newState ? 'Marcado como visto' : 'Desmarcado como visto');
     }
 
+    // Forzamos la actualización visual inmediata del botón en el modal
     updateModalWatchedState(tmdbId);
+    
+    // Si estamos en una lista, refrescamos la grilla de atrás para que también se vea el cambio
+    if (typeof renderCurrentListView === 'function' && currentActiveListId) {
+        renderCurrentListView();
+    }
+}
+// ==========================================
+// SISTEMA DE FORO Y MENSAJERÍA
+// ==========================================
+let currentActiveThreadId = null;
+
+// 1. Mostrar la vista del Foro
+function showForumView() {
+    // Ocultamos todas las vistas
+    document.getElementById('dashboardView').classList.add('hidden');
+    document.getElementById('listView').classList.add('hidden');
+    document.getElementById('publicProfileView').classList.add('hidden');
+    
+    // Mostramos el foro y cargamos los datos
+    document.getElementById('forumView').classList.remove('hidden');
+    loadForumThreads();
+}
+
+// 2. Cargar lista de Hilos
+async function loadForumThreads() {
+    const container = document.getElementById('forumThreadsContainer');
+    container.innerHTML = '<p class="text-xs text-gray-500 py-6 text-center animate-pulse">Cargando debates...</p>';
+    
+    try {
+        const res = await fetch('api/index.php?action=get_threads');
+        const threads = await res.json();
+        
+        if (!threads || threads.length === 0) {
+            container.innerHTML = '<p class="text-xs text-gray-500 py-6 text-center bg-darker/30 rounded-xl border border-white/5">No hay debates aún. ¡Sé el primero en iniciar uno!</p>';
+            return;
+        }
+
+        container.innerHTML = threads.map(thread => `
+            <div onclick="openThread(${thread.id})" class="bg-surface hover:bg-white/5 border border-white/5 hover:border-white/10 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all cursor-pointer group shadow-sm">
+                <div class="flex-grow">
+                    <span class="text-[9px] border border-white/10 bg-darker text-gray-400 font-bold uppercase tracking-wider px-2 py-0.5 rounded w-fit mb-2 block group-hover:text-brand group-hover:border-brand/30 transition-colors">${thread.category}</span>
+                    <h4 class="text-white font-bold text-lg leading-tight mb-1">${thread.title}</h4>
+                    <p class="text-xs text-gray-500">Por <span class="text-gray-300 font-medium">${thread.username}</span> • Hace un momento</p>
+                </div>
+                <div class="flex items-center gap-2 bg-darker px-3 py-1.5 rounded-lg border border-white/5 shrink-0">
+                    <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                    <span class="text-xs font-bold text-white">${thread.replies_count} msjs</span>
+                </div>
+            </div>
+        `).join('');
+    } catch (error) {
+        console.error("Error al cargar hilos", error);
+        container.innerHTML = '<p class="text-xs text-red-400 py-4 text-center">Error al cargar la comunidad.</p>';
+    }
+}
+
+// 3. Abrir Modales
+function openCreateThreadModal() {
+    if (!localStorage.getItem('pelist_token')) {
+        openAuthModal();
+        return;
+    }
+    document.getElementById('createThreadForm').reset();
+    document.getElementById('createThreadModal').classList.remove('hidden');
+}
+
+// 4. Crear Nuevo Hilo
+async function submitNewThread(e) {
+    e.preventDefault();
+    const token = localStorage.getItem('pelist_token');
+    const title = document.getElementById('threadTitle').value;
+    const category = document.getElementById('threadCategory').value;
+    const message = document.getElementById('threadMessage').value;
+
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.innerText = "Publicando..."; btn.disabled = true;
+
+    try {
+        const res = await fetch('api/index.php?action=create_thread', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ title, category, message })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            document.getElementById('createThreadModal').classList.add('hidden');
+            loadForumThreads(); // Refrescamos la lista
+            openThread(data.thread_id); // Abrimos el hilo recién creado
+        } else {
+            alert(data.error || 'Error al crear el hilo');
+        }
+    } catch (err) {
+        alert("Hubo un error de conexión.");
+    }
+    btn.innerText = "Publicar"; btn.disabled = false;
+}
+
+// 5. Abrir un Hilo (Cargar chat)
+async function openThread(threadId) {
+    currentActiveThreadId = threadId;
+    const modal = document.getElementById('threadModal');
+    const container = document.getElementById('threadMessagesContainer');
+    
+    // Limpiamos y mostramos el modal
+    document.getElementById('activeThreadTitle').innerText = "Cargando...";
+    document.getElementById('activeThreadCategory').innerText = "...";
+    document.getElementById('replyMessageInput').value = '';
+    container.innerHTML = '<p class="text-xs text-gray-500 text-center py-6">Cargando conversación...</p>';
+    modal.classList.remove('hidden');
+
+    try {
+        const res = await fetch(`api/index.php?action=get_thread_messages&thread_id=${threadId}`);
+        const data = await res.json();
+        
+        if (!data.success) {
+            container.innerHTML = `<p class="text-xs text-red-400 text-center py-4">${data.error}</p>`;
+            return;
+        }
+
+        // Actualizamos info del header
+        document.getElementById('activeThreadTitle').innerText = data.thread.title;
+        document.getElementById('activeThreadCategory').innerText = data.thread.category;
+        document.getElementById('activeThreadInfo').innerHTML = `Iniciado por <span class="text-brand font-medium">${data.thread.username}</span>`;
+
+        // Renderizamos mensajes (Estilo chat)
+        if (data.messages.length === 0) {
+            container.innerHTML = '<p class="text-xs text-gray-500 text-center py-10 italic">Nadie ha respondido aún. ¡Rompe el hielo!</p>';
+        } else {
+            const currentUser = localStorage.getItem('pelist_username'); // Asume que guardas el nombre de usuario
+            
+            container.innerHTML = data.messages.map(msg => {
+                const isMe = msg.username === currentUser;
+                return `
+                    <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-4">
+                        <span class="text-[10px] text-gray-500 mb-1 px-1 font-semibold">${isMe ? 'Tú' : msg.username}</span>
+                        <div class="max-w-[85%] md:max-w-[75%] rounded-2xl px-4 py-3 text-sm shadow-md ${isMe ? 'bg-brand text-white rounded-tr-sm' : 'bg-surface border border-white/5 text-gray-200 rounded-tl-sm'}">
+                            ${msg.message.replace(/\n/g, '<br>')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Scroll hacia el último mensaje
+            container.scrollTop = container.scrollHeight;
+        }
+    } catch (err) {
+        container.innerHTML = '<p class="text-xs text-red-400 text-center py-4">Error al cargar mensajes.</p>';
+    }
+}
+
+// 6. Enviar Respuesta
+async function submitThreadReply(e) {
+    e.preventDefault();
+    if (!currentActiveThreadId) return;
+
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        openAuthModal();
+        return;
+    }
+
+    const input = document.getElementById('replyMessageInput');
+    const message = input.value.trim();
+    if (!message) return;
+
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.innerText = "..."; btn.disabled = true;
+
+    try {
+        const res = await fetch('api/index.php?action=post_message', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ thread_id: currentActiveThreadId, message })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            input.value = '';
+            // Recargamos los mensajes para ver el nuestro
+            openThread(currentActiveThreadId);
+        } else {
+            alert(data.error || 'Error al enviar mensaje');
+        }
+    } catch (err) {
+        alert("Hubo un error de conexión.");
+    }
+    btn.innerText = "Enviar"; btn.disabled = false;
 }
