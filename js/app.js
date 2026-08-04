@@ -2557,3 +2557,194 @@ async function submitThreadReply(e) {
     }
     btn.innerText = "Enviar"; btn.disabled = false;
 }
+// ==========================================
+// SISTEMA DE MENSAJERÍA PRIVADA ENTRE USUARIOS
+// ==========================================
+let currentActiveChatUser = null;
+
+function openMessagesModal() {
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        openAuthModal();
+        return;
+    }
+    document.getElementById('messagesModal').classList.remove('hidden');
+    showConversationsList();
+}
+
+function closeMessagesModal() {
+    document.getElementById('messagesModal').classList.add('hidden');
+    currentActiveChatUser = null;
+}
+
+function showConversationsList() {
+    currentActiveChatUser = null;
+    document.getElementById('backToConversationsBtn').classList.add('hidden');
+    document.getElementById('messagesModalTitle').innerText = 'Mis Mensajes Privados';
+    document.getElementById('chatView').classList.add('hidden');
+    document.getElementById('conversationsView').classList.remove('hidden');
+    loadConversations();
+}
+
+async function loadConversations() {
+    const container = document.getElementById('conversationsView');
+    container.innerHTML = '<p class="text-xs text-gray-500 text-center py-6 animate-pulse">Cargando chats...</p>';
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=get_conversations`);
+        const data = await res.json();
+
+        if (!data.success || !data.conversations || data.conversations.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-12 px-4 border border-dashed border-white/10 rounded-2xl">
+                    <p class="text-gray-400 text-sm mb-2">No tienes conversaciones activas.</p>
+                    <p class="text-gray-500 text-xs">Visita el perfil de cualquier usuario desde sus listas para iniciar un chat privado.</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = data.conversations.map(contact => `
+            <div onclick="openChatWith('${contact}')" class="flex items-center justify-between bg-surface/80 hover:bg-white/5 border border-white/5 hover:border-brand/40 p-4 rounded-2xl transition-all cursor-pointer group shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-brand/20 border border-brand/40 text-brand font-bold flex items-center justify-center text-sm">
+                        ${contact.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold text-sm group-hover:text-brand transition-colors">@${contact}</h4>
+                        <p class="text-xs text-gray-400">Haz clic para abrir chat privado</p>
+                    </div>
+                </div>
+                <span class="text-xs text-brand font-semibold group-hover:translate-x-1 transition-transform">Abrir &rarr;</span>
+            </div>
+        `).join('');
+    } catch (e) {
+        console.error("Error al cargar conversaciones", e);
+        container.innerHTML = '<p class="text-xs text-red-400 text-center py-4">Error de conexión al cargar chats.</p>';
+    }
+}
+
+async function openChatWith(username) {
+    currentActiveChatUser = username;
+    document.getElementById('backToConversationsBtn').classList.remove('hidden');
+    document.getElementById('messagesModalTitle').innerText = `Chat con @${username}`;
+    document.getElementById('conversationsView').classList.add('hidden');
+    document.getElementById('chatView').classList.remove('hidden');
+
+    const container = document.getElementById('chatMessagesContainer');
+    container.innerHTML = '<p class="text-xs text-gray-500 text-center py-6 animate-pulse">Cargando mensajes...</p>';
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=get_messages_with&with=${encodeURIComponent(username)}`);
+        const data = await res.json();
+
+        if (!data.success) {
+            container.innerHTML = `<p class="text-xs text-red-400 text-center py-4">${data.error}</p>`;
+            return;
+        }
+
+        const messages = data.messages || [];
+        const currentUser = localStorage.getItem('pelist_user');
+
+        if (messages.length === 0) {
+            container.innerHTML = '<p class="text-xs text-gray-500 text-center py-10 italic">No hay mensajes aún. ¡Escribe el primero!</p>';
+            return;
+        }
+
+        container.innerHTML = messages.map(msg => {
+            const isMe = msg.sender_username === currentUser;
+            return `
+                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-3">
+                    <span class="text-[9px] text-gray-500 mb-1 px-1 font-semibold">${isMe ? 'Tú' : '@' + msg.sender_username}</span>
+                    <div class="max-w-[80%] rounded-2xl px-4 py-3 text-xs shadow-md ${isMe ? 'bg-brand text-white rounded-tr-sm' : 'bg-surface border border-white/5 text-gray-200 rounded-tl-sm'}">
+                        ${msg.message.replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        container.scrollTop = container.scrollHeight;
+    } catch (e) {
+        console.error("Error al cargar mensajes con usuario", e);
+        container.innerHTML = '<p class="text-xs text-red-400 text-center py-4">Error de conexión.</p>';
+    }
+}
+
+async function submitDirectMessage(e) {
+    e.preventDefault();
+    if (!currentActiveChatUser) return;
+
+    const token = localStorage.getItem('pelist_token');
+    if (!token) {
+        openAuthModal();
+        return;
+    }
+
+    const input = document.getElementById('directMessageInput');
+    const message = input.value.trim();
+    if (!message) return;
+
+    try {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=send_message`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ receiver_username: currentActiveChatUser, message })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            input.value = '';
+            openChatWith(currentActiveChatUser);
+        } else {
+            alert(data.error || 'No se pudo enviar el mensaje.');
+        }
+    } catch (err) {
+        alert('Error de conexión.');
+    }
+}
+
+function openDirectMessageModalFromProfile() {
+    const profileNameEl = document.getElementById('publicUserName');
+    if (!profileNameEl) return;
+    const targetUser = profileNameEl.innerText.trim();
+    const currentUser = localStorage.getItem('pelist_user');
+
+    if (currentUser === targetUser) {
+        alert('No puedes enviarte mensajes a ti mismo.');
+        return;
+    }
+
+    openMessagesModal();
+    openChatWith(targetUser);
+}
+
+// Mostrar u ocultar el botón de mensajes del header al autenticarse
+const originalUpdateNavUserUI = updateNavUserUI;
+updateNavUserUI = function() {
+    originalUpdateNavUserUI();
+    const currentUsername = localStorage.getItem('pelist_user');
+    const msgBtn = document.getElementById('navMessagesBtn');
+    if (msgBtn) {
+        if (currentUsername) {
+            msgBtn.classList.remove('hidden');
+            msgBtn.classList.add('flex');
+        } else {
+            msgBtn.classList.add('hidden');
+            msgBtn.classList.remove('flex');
+        }
+    }
+};
+
+const originalOpenPublicProfile = openPublicProfile;
+openPublicProfile = async function(username, event) {
+    await originalOpenPublicProfile(username, event);
+    const currentLoggedUser = localStorage.getItem('pelist_user');
+    const sendMsgBtn = document.getElementById('btnSendMessageToUser');
+    if (sendMsgBtn) {
+        if (currentLoggedUser && currentLoggedUser !== username) {
+            sendMsgBtn.classList.remove('hidden');
+        } else {
+            sendMsgBtn.classList.add('hidden');
+        }
+    }
+};

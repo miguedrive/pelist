@@ -622,6 +622,90 @@ try {
     http_response_code(404);
     echo json_encode(['error' => 'Acción no encontrada.']);
 
+    // ==========================================
+    // --- 19. ENVIAR MENSAJE PRIVADO (Auth) ---
+    // ==========================================
+    if ($action === 'send_message' && $method === 'POST') {
+        $user = requireAuth($pdo);
+        $receiver = trim($data['receiver_username'] ?? '');
+        $message = trim($data['message'] ?? '');
+
+        if (!$receiver || !$message) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Destinatario y mensaje son obligatorios.']);
+            exit;
+        }
+
+        if ($user['username'] === $receiver) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'No puedes enviarte mensajes a ti mismo.']);
+            exit;
+        }
+
+        $stmtCheck = $pdo->prepare("SELECT id FROM users WHERE username = ?");
+        $stmtCheck->execute([$receiver]);
+        if (!$stmtCheck->fetch()) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => 'El usuario destinatario no existe.']);
+            exit;
+        }
+
+        $stmt = $pdo->prepare("INSERT INTO private_messages (sender_username, receiver_username, message) VALUES (?, ?, ?)");
+        $stmt.execute([$user['username'], $receiver, $message]);
+
+        echo json_encode(['success' => true]);
+        exit;
+    }
+
+    // ==========================================
+    // --- 20. OBTENER CONVERSACIONES ---
+    // ==========================================
+    if ($action === 'get_conversations' && $method === 'GET') {
+        $user = requireAuth($pdo);
+        $username = $user['username'];
+
+        $stmt = $pdo->prepare("
+            SELECT DISTINCT 
+                IF(sender_username = ?, receiver_username, sender_username) as contact_user
+            FROM private_messages 
+            WHERE sender_username = ? OR receiver_username = ?
+        ");
+        $stmt->execute([$username, $username, $username]);
+        $contacts = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+        echo json_encode(['success' => true, 'conversations' => $contacts]);
+        exit;
+    }
+
+    // ==========================================
+    // --- 21. OBTENER MENSAJES CON UN USUARIO ---
+    // ==========================================
+    if ($action === 'get_messages_with' && $method === 'GET') {
+        $user = requireAuth($pdo);
+        $contact = trim($_GET['with'] ?? '');
+
+        if (!$contact) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Contacto no especificado.']);
+            exit;
+        }
+
+        $stmtRead = $pdo->prepare("UPDATE private_messages SET is_read = 1 WHERE sender_username = ? AND receiver_username = ?");
+        $stmtRead->execute([$contact, $user['username']]);
+
+        $stmt = $pdo->prepare("
+            SELECT * FROM private_messages 
+            WHERE (sender_username = ? AND receiver_username = ?) 
+               OR (sender_username = ? AND receiver_username = ?) 
+            ORDER BY created_at ASC
+        ");
+        $stmt->execute([$user['username'], $contact, $contact, $user['username']]);
+        $messages = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        echo json_encode(['success' => true, 'messages' => $messages]);
+        exit;
+    }
+
 } catch (\Exception $e) {
     http_response_code(500);
     echo json_encode(['success' => false, 'error' => 'Error en el servidor: ' . $e->getMessage()]);
