@@ -1792,6 +1792,7 @@ async function renameCurrentList() {
     const token = localStorage.getItem('pelist_token');
     if (!token) {
         alert('Debes iniciar sesión.');
+        openAuthModal();
         return;
     }
 
@@ -1812,7 +1813,13 @@ async function renameCurrentList() {
             openList(currentActiveListId, activeListTitle, activeListUsername);
             loadDashboard(); 
         } else {
-            alert(data.error || 'No se pudo actualizar el nombre.');
+            if (data.error && (data.error.includes('token') || data.error.includes('Token'))) {
+                alert('Tu sesión ha expirado. Por favor, vuelve a iniciar sesión.');
+                logout();
+                openAuthModal();
+            } else {
+                alert(data.error || 'No se pudo actualizar el nombre.');
+            }
         }
     } catch (e) {
         console.error(e);
@@ -2788,7 +2795,6 @@ async function loadRandomSurpriseBatch() {
     try {
         const randomPage = Math.floor(Math.random() * 5) + 1;
 
-        // Consultar de forma simultánea películas y series populares en español
         const [movieRes, tvRes] = await Promise.all([
             fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&page=${randomPage}`),
             fetch(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&page=${randomPage}`)
@@ -2797,14 +2803,12 @@ async function loadRandomSurpriseBatch() {
         const movieData = await movieRes.json();
         const tvData = await tvRes.json();
 
-        // Filtrar elementos que tengan póster y seleccionar aleatoriamente 3 películas y 3 series
         const validMovies = (movieData.results || []).filter(item => item.poster_path);
         const validShows = (tvData.results || []).filter(item => item.poster_path);
 
         const selectedMovies = getRandomItemsFromArray(validMovies, 3).map(item => ({ ...item, media_type: 'movie' }));
         const selectedShows = getRandomItemsFromArray(validShows, 3).map(item => ({ ...item, media_type: 'tv' }));
 
-        // Combinar ambas listas (3 pelis + 3 series)
         const combinedBatch = [...selectedMovies, ...selectedShows];
 
         if (combinedBatch.length === 0) {
@@ -2841,6 +2845,11 @@ async function loadRandomSurpriseBatch() {
         console.error("Error al cargar lote sorpresa", e);
         container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-6">Error de conexión al cargar las recomendaciones.</p>';
     }
+}
+
+function getRandomItemsFromArray(arr, count) {
+    const shuffled = [...arr].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, count);
 }
 
 // Función auxiliar para extraer N elementos aleatorios únicos de un array
