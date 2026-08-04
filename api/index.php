@@ -621,11 +621,8 @@ try {
         exit;
     }
 
-    http_response_code(404);
-    echo json_encode(['error' => 'Acción no encontrada.']);
-
     // ==========================================
-    // --- 19. ENVIAR MENSAJE PRIVADO (Persistente) ---
+    // --- 23. ENVIAR MENSAJE PRIVADO (Persistente) ---
     // ==========================================
     if ($action === 'send_message' && $method === 'POST') {
         $user = requireAuth($pdo);
@@ -661,7 +658,7 @@ try {
     }
 
    // ==========================================
-    // --- 20. OBTENER CONVERSACIONES ---
+    // --- 24. OBTENER CONVERSACIONES ---
     // ==========================================
     if ($action === 'get_conversations' && $method === 'GET') {
         $user = requireAuth($pdo);
@@ -681,7 +678,7 @@ try {
     }
 
     // ==========================================
-    // --- 21. OBTENER MENSAJES CON UN USUARIO ---
+    // --- 25. OBTENER MENSAJES CON UN USUARIO ---
     // ==========================================
     if ($action === 'get_messages_with' && $method === 'GET') {
         $user = requireAuth($pdo);
@@ -708,6 +705,11 @@ try {
         echo json_encode(['success' => true, 'messages' => $messages]);
         exit;
     }
+
+    // --- FALLBACK (Bloque movido al final para no romper las peticiones previas) ---
+    http_response_code(404);
+    echo json_encode(['error' => 'Acción no encontrada.']);
+    exit;
 
 } catch (\Exception $e) {
     http_response_code(500);

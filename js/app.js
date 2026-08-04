@@ -103,7 +103,7 @@ function updateNavUserUI() {
     const logoutContainer = document.getElementById('navLogoutContainer');
     const createListBtnContainer = document.getElementById('createListBtnContainer');
     const loginPromptBanner = document.getElementById('loginPromptBanner');
-    const msgBtn = document.getElementById('navMessagesBtn'); // <-- Botón de mensajes
+    const msgBtn = document.getElementById('navMessagesBtn');
 
     if (currentUsername) {
         if (nameDisplay) nameDisplay.innerText = currentUsername;
@@ -116,7 +116,6 @@ function updateNavUserUI() {
         createListBtnContainer.classList.add('flex');
         if (loginPromptBanner) loginPromptBanner.classList.add('hidden');
         
-        // Mostrar botón de mensajes
         if (msgBtn) {
             msgBtn.classList.remove('hidden');
             msgBtn.classList.add('flex');
@@ -133,13 +132,13 @@ function updateNavUserUI() {
         }
         if (loginPromptBanner) loginPromptBanner.classList.remove('hidden');
         
-        // Ocultar botón de mensajes
         if (msgBtn) {
             msgBtn.classList.add('hidden');
             msgBtn.classList.remove('flex');
         }
     }
 }
+
 function setTab(tab) {
     currentTab = tab;
     const btnPublicas = document.getElementById('btnTabPublicas');
@@ -647,8 +646,8 @@ async function openPublicProfile(username, event) {
     } catch (e) {
         console.error("Error cargando perfil público", e);
     }
-    // (Esto va al final de la función openPublicProfile)
-    const currentLoggedUser = localStorage.getItem('pelist_user');
+    
+    // Aquí usamos la variable que ya estaba declarada al principio de la función para mostrar u ocultar el botón
     const sendMsgBtn = document.getElementById('btnSendMessageToUser');
     if (sendMsgBtn) {
         if (currentLoggedUser && currentLoggedUser !== username) {
