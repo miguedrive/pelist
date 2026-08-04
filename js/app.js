@@ -1644,6 +1644,15 @@ function renderSkeletons(cantidad = 8) {
 async function openTitleDetails(tmdbId, mediaType, event) {
     if (event) event.stopPropagation();
 
+    // 1. Identificar si abrimos el modal desde una lista o desde el dashboard global
+    let contextListId = null;
+    if (event && event.currentTarget) {
+        const isFromList = event.currentTarget.closest('#moviesContainer');
+        if (isFromList && currentActiveListId) {
+            contextListId = currentActiveListId;
+        }
+    }
+
     const token = localStorage.getItem('pelist_token');
     isReviewEditMode = false;
     
@@ -1651,7 +1660,13 @@ async function openTitleDetails(tmdbId, mediaType, event) {
         const resTmdbReal = await fetch(`https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=es-ES`);
         const info = await resTmdbReal.json();
 
-        selectedMediaForAdd = { tmdbId, mediaType, title: info.title || info.name };
+        // 2. Guardamos el contexto para saber de dónde venimos
+        selectedMediaForAdd = { 
+            tmdbId, 
+            mediaType, 
+            title: info.title || info.name,
+            contextListId: contextListId 
+        };
 
         const titleEl = document.getElementById('detailModalTitle');
         const overviewEl = document.getElementById('detailModalOverview');
@@ -2330,40 +2345,75 @@ function renderWeeklyItems(items, mediaType) {
 // ==========================================
 function updateModalWatchedState(tmdbId) {
     const btn = document.getElementById('modalWatchedBtn');
-    const icon = document.getElementById('modalWatchedIcon');
-    const text = document.getElementById('modalWatchedText');
-    if (!btn || !icon || !text) return;
+    
+    // Eliminamos la dependencia estricta de IDs secundarios para evitar fallos silenciosos
+    if (!btn) return;
 
-    const storageKey = currentActiveListId ? `pelist_watched_${currentActiveListId}` : `pelist_global_watched_${tmdbId}`;
+    const contextListId = selectedMediaForAdd ? selectedMediaForAdd.contextListId : null;
+    const storageKey = contextListId ? `pelist_watched_${contextListId}` : `pelist_global_watched_${tmdbId}`;
     let isWatched = false;
 
-    if (currentActiveListId) {
+    if (contextListId) {
         let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
         isWatched = !!watchedMap[tmdbId];
     } else {
         isWatched = localStorage.getItem(storageKey) === 'true';
     }
 
+    // Inyectamos el HTML directamente para asegurar que siempre cambie al instante
     if (isWatched) {
-        btn.className = "mt-3 flex items-center gap-2 bg-green-500/20 hover:bg-green-500/30 border border-green-500/30 text-green-400 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all w-fit cursor-pointer";
-        icon.className = "w-4 h-4 rounded-full bg-green-500 text-white flex items-center justify-center text-[10px]";
-        icon.innerText = "✓";
-        text.innerText = "Visto";
+        btn.className = "mt-3 flex items-center gap-2 bg-green-500/20 hover:bg-green-500/30 border border-green-500/30 text-green-400 text-xs font-semibold px-4 py-2 rounded-xl transition-all w-fit cursor-pointer";
+        btn.innerHTML = `<span class="w-4 h-4 rounded-full bg-green-500 text-white flex items-center justify-center text-[10px]">✓</span><span>Visto</span>`;
     } else {
-        btn.className = "mt-3 flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all w-fit cursor-pointer";
-        icon.className = "w-4 h-4 rounded-full border border-gray-400 flex items-center justify-center text-[10px]";
-        icon.innerText = "✓";
-        text.innerText = "Marcar como visto";
+        btn.className = "mt-3 flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/20 text-gray-300 text-xs font-semibold px-4 py-2 rounded-xl transition-all w-fit cursor-pointer";
+        btn.innerHTML = `<span class="w-4 h-4 rounded-full border border-gray-400 flex items-center justify-center text-[10px]">✓</span><span>Marcar como visto</span>`;
     }
 }
 
 function toggleWatchedFromModal() {
     if (!selectedMediaForAdd) return;
     const tmdbId = selectedMediaForAdd.tmdbId;
+    const contextListId = selectedMediaForAdd.contextListId;
 
-    if (currentActiveListId) {
-        toggleWatched(currentActiveListId, tmdbId, { stopPropagation: () => {} });
+    if (contextListId) {
+        // Lógica para marcar como visto DENTRO de una lista (y actualizar la tarjeta de fondo)
+        const storageKey = `pelist_watched_${contextListId}`;
+        let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
+        const newState = !watchedMap[tmdbId];
+        watchedMap[tmdbId] = newState;
+        localStorage.setItem(storageKey, JSON.stringify(watchedMap));
+        
+        // Actualizar la UI de la tarjeta detrás del modal en tiempo real
+        const cards = document.querySelectorAll('#moviesContainer > div');
+        cards.forEach(card => {
+            const btn = card.querySelector(`button[onclick*="toggleWatched(${contextListId}, ${tmdbId}"]`);
+            if (btn) {
+                const yearSpan = card.querySelector('span.text-xs.text-gray-400');
+                if (newState) {
+                    card.classList.remove('border-white/10');
+                    card.classList.add('border-green-500/50');
+                    btn.className = "w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition-colors cursor-pointer bg-green-500 text-white";
+                    btn.title = "Marcado como visto";
+                    if (yearSpan && !yearSpan.innerHTML.includes('Visto')) {
+                        yearSpan.innerHTML += ' <span class="text-green-400 font-semibold">• Visto</span>';
+                    }
+                } else {
+                    card.classList.remove('border-green-500/50');
+                    card.classList.add('border-white/10');
+                    btn.className = "w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition-colors cursor-pointer bg-black/60 text-gray-400 hover:text-white";
+                    btn.title = "Marcar como visto";
+                    if (yearSpan) {
+                        yearSpan.innerHTML = yearSpan.innerHTML.replace(' <span class="text-green-400 font-semibold">• Visto</span>', '');
+                    }
+                }
+            }
+        });
+        const totalCards = document.querySelectorAll('#moviesContainer > div').length;
+        updateListProgress(contextListId, totalCards);
+        showToast(newState ? 'Marcado como visto en la colección' : 'Desmarcado como visto');
+
     } else {
+        // Lógica para marcar como visto GLOBALMENTE (desde sugerencias o buscador)
         const storageKey = `pelist_global_watched_${tmdbId}`;
         const currentState = localStorage.getItem(storageKey) === 'true';
         const newState = !currentState;
@@ -2371,11 +2421,8 @@ function toggleWatchedFromModal() {
         showToast(newState ? 'Marcado como visto' : 'Desmarcado como visto');
     }
 
+    // Refrescar el botón del modal inmediatamente
     updateModalWatchedState(tmdbId);
-    
-    if (typeof renderCurrentListView === 'function' && currentActiveListId) {
-        renderCurrentListView();
-    }
 }
 
 // ==========================================
