@@ -2759,11 +2759,18 @@ async function toggleCurrentListPrivacy() {
             showToast(`La lista ahora es ${estado}`);
             loadDashboard();
         } else {
-            alert(data.error || 'No se pudo cambiar la privacidad.');
+            // Si el token es inválido, forzamos cierre de sesión automático
+            if (data.error && data.error.toLowerCase().includes('token')) {
+                alert('Tu sesión ha expirado. Por favor, vuelve a iniciar sesión.');
+                logout();
+                openAuthModal();
+            } else {
+                alert(data.error || 'No se pudo cambiar la privacidad.');
+            }
         }
     } catch (e) {
         console.error(e);
-        alert('Error de conexión.');
+        alert('Error de conexión al cambiar privacidad.');
     }
 }
 
@@ -2781,10 +2788,17 @@ async function toggleCurrentListCollab() {
             showToast(estado);
             loadDashboard();
         } else {
-            alert(data.error || 'No se pudo cambiar el permiso de colaboración.');
+            // Si el token es inválido, forzamos cierre de sesión automático
+            if (data.error && data.error.toLowerCase().includes('token')) {
+                alert('Tu sesión ha expirado. Por favor, vuelve a iniciar sesión.');
+                logout();
+                openAuthModal();
+            } else {
+                alert(data.error || 'No se pudo cambiar el permiso de colaboración.');
+            }
         }
     } catch (e) {
         console.error(e);
-        alert('Error de conexión.');
+        alert('Error de conexión al cambiar colaboración.');
     }
 }
