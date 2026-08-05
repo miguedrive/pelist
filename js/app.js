@@ -1012,16 +1012,16 @@ if (createListForm) {
         const tags = document.getElementById('newListTag').value;
         const is_private = document.getElementById('newListPrivate').checked ? 1 : 0;
         const allow_collaborate = document.getElementById('newListCollaborate').checked ? 1 : 0;
+        const token = localStorage.getItem('pelist_token');
 
         try {
-            const token = localStorage.getItem('pelist_token');
             const res = await fetch(`${MI_API_URL}?action=create_list`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({ title, tags, is_private, allow_collaborate })
+                body: JSON.stringify({ title, tags, is_private, allow_collaborate, token })
             });
             const data = await res.json();
             if (data.success) {

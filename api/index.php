@@ -47,6 +47,11 @@ function requireAuth($pdo) {
         $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
     }
     
+    // Fallback adicional por si el servidor web bloquea la cabecera con ciertos caracteres en la URL
+    if (empty($authHeader) && isset($_POST['token'])) {
+        $authHeader = 'Bearer ' . $_POST['token'];
+    }
+
     if (!preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
         echo json_encode(['success' => false, 'error' => 'No autorizado. Token faltante.']);
         exit;
