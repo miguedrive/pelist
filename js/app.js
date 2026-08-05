@@ -783,7 +783,6 @@ async function openProfileListInline(listId, title) {
 
     inlineContainer.classList.remove('hidden');
     
-    // Guardamos el ID activo globalmente para que funcionen los modales de agregar, renombrar, etc.
     currentActiveListId = listId;
     activeListTitle = title;
     const usernameEl = document.getElementById('publicUserName');
@@ -792,7 +791,6 @@ async function openProfileListInline(listId, title) {
     const currentUsername = localStorage.getItem('pelist_user');
     const isOwner = currentUsername && currentUsername === activeListUsername;
 
-    // Cabecera dinámica que incluye los botones de administración si eres el dueño
     inlineContainer.innerHTML = `
         <div class="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 bg-surface/80 border border-white/10 p-6 rounded-2xl shadow-xl gap-4">
             <div>
@@ -835,7 +833,7 @@ async function openProfileListInline(listId, title) {
             </div>
         </div>
 
-        <div id="moviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div id="inlineMoviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             <p class="text-xs text-gray-500 col-span-full py-8 text-center animate-pulse">Cargando elementos de la colección...</p>
         </div>
     `;
@@ -845,7 +843,9 @@ async function openProfileListInline(listId, title) {
     try {
         const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${listId}`);
         const items = await res.json();
-        const container = document.getElementById('moviesContainer');
+        const container = document.getElementById('inlineMoviesContainer');
+
+        if (!container) return;
 
         if (!Array.isArray(items) || items.length === 0) {
             container.innerHTML = '<div class="col-span-full py-12 text-center border border-dashed border-white/10 rounded-2xl"><p class="text-gray-400 text-xs">Esta colección está vacía.</p></div>';
