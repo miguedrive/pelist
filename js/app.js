@@ -1144,8 +1144,19 @@ async function addMovieDirectly(listId, tmdbId, mediaType) {
         const data = await res.json();
         if (data.success) {
             showToast('¡Título agregado con éxito!');
+            
+            // Cerramos el modal de búsqueda rápida si estuviera abierto
             closeAddContentModal();
-            openList(currentActiveListId, activeListTitle, activeListUsername);
+            
+            // Verificamos si estamos actualmente en la pantalla de una lista
+            const listView = document.getElementById('listView');
+            const isListViewVisible = listView && !listView.classList.contains('hidden');
+            
+            // SOLO recargamos la lista si estamos dentro de ESA misma lista
+            if (isListViewVisible && currentActiveListId === listId) {
+                openList(currentActiveListId, activeListTitle, activeListUsername);
+            }
+            
         } else {
             if (data.error === 'duplicate') {
                 alert('Este título ya se encuentra en esta colección.');
