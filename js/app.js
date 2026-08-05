@@ -782,19 +782,61 @@ async function openProfileListInline(listId, title) {
     }
 
     inlineContainer.classList.remove('hidden');
+    
+    // Guardamos el ID activo globalmente para que funcionen los modales de agregar, renombrar, etc.
+    currentActiveListId = listId;
+    activeListTitle = title;
+    const usernameEl = document.getElementById('publicUserName');
+    activeListUsername = usernameEl ? usernameEl.innerText : '';
+
+    const currentUsername = localStorage.getItem('pelist_user');
+    const isOwner = currentUsername && currentUsername === activeListUsername;
+
+    // Cabecera dinámica que incluye los botones de administración si eres el dueño
     inlineContainer.innerHTML = `
-        <div class="flex items-center justify-between mb-6 bg-surface/80 border border-white/10 p-6 rounded-2xl shadow-xl">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 bg-surface/80 border border-white/10 p-6 rounded-2xl shadow-xl gap-4">
             <div>
                 <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">Visualizando Lista</span>
                 <h3 class="text-2xl font-black text-white tracking-tight mt-1">${title}</h3>
                 <p id="inlineListStats" class="text-xs text-brand font-bold uppercase mt-1"></p>
             </div>
-            <button onclick="document.getElementById('profileInlineListWrapper').remove()" class="bg-white/10 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
-                ✕ Cerrar vista
-            </button>
+            
+            <div class="flex flex-wrap items-center gap-2">
+                ${isOwner ? `
+                    <button onclick="openAddContentModal()" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer shadow">
+                        + Agregar contenido
+                    </button>
+                    <button onclick="renameCurrentList()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                        ✏️ Renombrar
+                    </button>
+                    <button onclick="changeCurrentListTag()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                        🏷️ Categoría
+                    </button>
+                    <button onclick="openInviteModal()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                        🔗 Invitar
+                    </button>
+                    <button onclick="deleteCurrentList()" class="bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-red-500/30">
+                        🗑️ Eliminar
+                    </button>
+                ` : ''}
+                <button onclick="document.getElementById('profileInlineListWrapper').remove()" class="bg-white/10 hover:bg-brand text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                    ✕ Cerrar vista
+                </button>
+            </div>
         </div>
-        <div id="inlineMoviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            <p class="text-xs text-gray-500 col-span-full py-8 text-center animate-pulse">Cargando películas de la lista...</p>
+        
+        <div id="listProgressBarContainer" class="hidden mb-6 bg-surface/40 border border-white/10 p-4 rounded-2xl shadow-inner">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-bold text-gray-300 uppercase tracking-wider">Progreso de visualización</span>
+                <span id="listProgressText" class="text-xs font-bold text-green-400">0%</span>
+            </div>
+            <div class="w-full bg-darker rounded-full h-2.5 overflow-hidden border border-white/5">
+                <div id="listProgressBarFill" class="bg-green-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div id="moviesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <p class="text-xs text-gray-500 col-span-full py-8 text-center animate-pulse">Cargando elementos de la colección...</p>
         </div>
     `;
 
@@ -803,7 +845,7 @@ async function openProfileListInline(listId, title) {
     try {
         const res = await fetch(`${MI_API_URL}?action=get_items&list_id=${listId}`);
         const items = await res.json();
-        const container = document.getElementById('inlineMoviesContainer');
+        const container = document.getElementById('moviesContainer');
 
         if (!Array.isArray(items) || items.length === 0) {
             container.innerHTML = '<div class="col-span-full py-12 text-center border border-dashed border-white/10 rounded-2xl"><p class="text-gray-400 text-xs">Esta colección está vacía.</p></div>';
@@ -840,18 +882,36 @@ async function openProfileListInline(listId, title) {
             const year = (info.release_date || info.first_air_date || '').split('-')[0];
             const mediaType = items[idx].media_type;
             const tmdbId = items[idx].tmdb_id;
+            
+            const storageKey = `pelist_watched_${listId}`;
+            let watchedMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            const isWatched = items[idx].watched == 1 || items[idx].watched === true || watchedMap[tmdbId] === true;
 
             return `
-                <div onclick="openTitleDetails(${tmdbId}, '${mediaType}', event)" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border border-white/10 hover:border-brand transition-all cursor-pointer">
+                <div onclick="openTitleDetails(${tmdbId}, '${mediaType}', event)" class="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-xl bg-surface border ${isWatched ? 'border-green-500/50' : 'border-white/10'} hover:border-brand transition-all cursor-pointer">
                     <img src="${poster}" alt="${movieTitle}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
-                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
-                        <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full w-fit mb-1">${mediaType}</span>
-                        <h4 class="text-white font-bold text-xs truncate">${movieTitle}</h4>
-                        <span class="text-[10px] text-gray-400">${year}</span>
+                    
+                    <div class="absolute top-2 left-2 z-20">
+                        <button onclick="toggleWatched(${listId}, ${tmdbId}, event)" class="${isWatched ? 'bg-green-500 text-white' : 'bg-black/60 text-gray-400 hover:text-white'} w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition-colors cursor-pointer" title="${isWatched ? 'Marcado como visto' : 'Marcar como visto'}">
+                            ✓
+                        </button>
+                    </div>
+
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-4">
+                        <div class="flex justify-end">
+                            ${isOwner ? `<button onclick="removeItemFromList(${listId}, ${tmdbId}, event)" class="bg-red-500/80 hover:bg-red-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow cursor-pointer">&times;</button>` : ''}
+                        </div>
+                        <div>
+                            <span class="text-[10px] bg-brand text-white font-bold uppercase px-2 py-0.5 rounded-full">${mediaType}</span>
+                            <h4 class="text-white font-bold text-sm mt-1 truncate">${movieTitle}</h4>
+                            <span class="text-xs text-gray-400">${year} ${isWatched ? '<span class="text-green-400 font-semibold">• Visto</span>' : ''}</span>
+                        </div>
                     </div>
                 </div>
             `;
         }).join('');
+
+        updateListProgress(listId, items.length);
 
     } catch (e) {
         console.error("Error cargando elementos de la lista en línea", e);
