@@ -34,6 +34,50 @@ try {
     exit;
 }
 
+// --- TOGGLE PRIVACIDAD DE LA LISTA ---
+    if ($action === 'toggle_list_privacy' && $method === 'POST') {
+        $user = requireAuth($pdo);
+        $list_id = intval($data['list_id'] ?? 0);
+
+        $stmt = $pdo->prepare("SELECT user_id, is_private FROM lists WHERE id = ?");
+        $stmt->execute([$list_id]);
+        $list = $stmt->fetch();
+
+        if (!$list || $list['user_id'] != $user['id']) {
+            echo json_encode(['success' => false, 'error' => 'Sin permisos']);
+            exit;
+        }
+
+        $newPrivacy = $list['is_private'] ? 0 : 1;
+        $stmtUp = $pdo->prepare("UPDATE lists SET is_private = ? WHERE id = ?");
+        $stmtUp->execute([$newPrivacy, $list_id]);
+
+        echo json_encode(['success' => true, 'is_private' => $newPrivacy]);
+        exit;
+    }
+
+    // --- TOGGLE COLABORACIÓN DE LA LISTA ---
+    if ($action === 'toggle_list_collab' && $method === 'POST') {
+        $user = requireAuth($pdo);
+        $list_id = intval($data['list_id'] ?? 0);
+
+        $stmt = $pdo->prepare("SELECT user_id, allow_collaborate FROM lists WHERE id = ?");
+        $stmt->execute([$list_id]);
+        $list = $stmt->fetch();
+
+        if (!$list || $list['user_id'] != $user['id']) {
+            echo json_encode(['success' => false, 'error' => 'Sin permisos']);
+            exit;
+        }
+
+        $newCollab = ($list['allow_collaborate'] == 1) ? 0 : 1;
+        $stmtUp = $pdo->prepare("UPDATE lists SET allow_collaborate = ? WHERE id = ?");
+        $stmtUp->execute([$newCollab, $list_id]);
+
+        echo json_encode(['success' => true, 'allow_collaborate' => $newCollab]);
+        exit;
+    }
+
 // Función auxiliar para autenticar mediante Token Bearer
 function requireAuth($pdo) {
     $authHeader = '';

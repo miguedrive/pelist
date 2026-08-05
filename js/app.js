@@ -407,6 +407,10 @@ async function openList(listId, title, username) {
     const btnInvitar = document.getElementById('btnInvitar');
     const btnRenombrar = document.getElementById('btnRenombrarLista'); 
     const btnCambiarTag = document.getElementById('btnCambiarTagLista');
+    
+    // Referencias para los nuevos botones de Privacidad y Colaboración
+    const btnPrivacidad = document.getElementById('btnPrivacidadLista');
+    const btnColaboracion = document.getElementById('btnColaboracionLista');
 
     if (currentUsername && currentUsername === username) {
         if (btnEliminar) btnEliminar.classList.remove('hidden');
@@ -414,12 +418,16 @@ async function openList(listId, title, username) {
         if (btnInvitar) btnInvitar.classList.remove('hidden');
         if (btnRenombrar) btnRenombrar.classList.remove('hidden'); 
         if (btnCambiarTag) btnCambiarTag.classList.remove('hidden');
+        if (btnPrivacidad) btnPrivacidad.classList.remove('hidden');
+        if (btnColaboracion) btnColaboracion.classList.remove('hidden');
     } else {
         if (btnEliminar) btnEliminar.classList.add('hidden');
         if (btnAgregarContenido) btnAgregarContenido.classList.add('hidden');
         if (btnInvitar) btnInvitar.classList.add('hidden');
         if (btnRenombrar) btnRenombrar.classList.add('hidden'); 
         if (btnCambiarTag) btnCambiarTag.classList.add('hidden');
+        if (btnPrivacidad) btnPrivacidad.classList.add('hidden');
+        if (btnColaboracion) btnColaboracion.classList.add('hidden');
     }
 
     await loadListItems(listId);
@@ -504,6 +512,7 @@ async function loadListItems(listId) {
                             <h4 class="text-white font-bold text-sm mt-1 truncate">${title}</h4>
                             <span class="text-xs text-gray-400">${year} ${isWatched ? '<span class="text-green-400 font-semibold">• Visto</span>' : ''}</span>
                         </div>
+                        
                         
                     </div>
                     
@@ -809,6 +818,12 @@ async function openProfileListInline(listId, title) {
                     </button>
                     <button onclick="changeCurrentListTag()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
                         🏷️ Categoría
+                    </button>
+                    <button onclick="toggleCurrentListPrivacy()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                        🔒/🌐 Privacidad
+                    </button>
+                     <button onclick="toggleCurrentListCollab()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                        🤝 Colaboración
                     </button>
                     <button onclick="openInviteModal()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
                         🔗 Invitar
@@ -2778,5 +2793,63 @@ function showMainDashboardFromMessages() {
     if (messagePollingInterval) {
         clearInterval(messagePollingInterval);
         messagePollingInterval = null;
+    }
+}
+// ==========================================
+// CAMBIAR PRIVACIDAD Y COLABORACIÓN
+// ==========================================
+async function toggleCurrentListPrivacy() {
+    if (!currentActiveListId) return;
+    const token = localStorage.getItem('pelist_token');
+    if (!token) return;
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=toggle_list_privacy`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ list_id: currentActiveListId })
+        });
+        const data = await res.json();
+        if (data.success) {
+            const estado = data.is_private ? '🔒 Privada' : '🌐 Pública';
+            showToast(`La lista ahora es ${estado}`);
+            loadDashboard();
+        } else {
+            alert(data.error || 'No se pudo cambiar la privacidad.');
+        }
+    } catch (e) {
+        console.error(e);
+        alert('Error de conexión.');
+    }
+}
+
+async function toggleCurrentListCollab() {
+    if (!currentActiveListId) return;
+    const token = localStorage.getItem('pelist_token');
+    if (!token) return;
+
+    try {
+        const res = await fetch(`${MI_API_URL}?action=toggle_list_collab`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ list_id: currentActiveListId })
+        });
+        const data = await res.json();
+        if (data.success) {
+            const estado = data.allow_collaborate ? '🤝 Edición ajena permitida' : '🔒 Edición bloqueada';
+            showToast(estado);
+            loadDashboard();
+        } else {
+            alert(data.error || 'No se pudo cambiar el permiso de colaboración.');
+        }
+    } catch (e) {
+        console.error(e);
+        alert('Error de conexión.');
     }
 }
