@@ -2801,7 +2801,10 @@ function showMainDashboardFromMessages() {
 async function toggleCurrentListPrivacy() {
     if (!currentActiveListId) return;
     const token = localStorage.getItem('pelist_token');
-    if (!token) return;
+    if (!token) {
+        alert('Debes iniciar sesión.');
+        return;
+    }
 
     try {
         const res = await fetch(`${MI_API_URL}?action=toggle_list_privacy`, {
@@ -2810,7 +2813,7 @@ async function toggleCurrentListPrivacy() {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ list_id: currentActiveListId })
+            body: JSON.stringify({ list_id: currentActiveListId, token: token })
         });
         const data = await res.json();
         if (data.success) {
@@ -2829,7 +2832,10 @@ async function toggleCurrentListPrivacy() {
 async function toggleCurrentListCollab() {
     if (!currentActiveListId) return;
     const token = localStorage.getItem('pelist_token');
-    if (!token) return;
+    if (!token) {
+        alert('Debes iniciar sesión.');
+        return;
+    }
 
     try {
         const res = await fetch(`${MI_API_URL}?action=toggle_list_collab`, {
@@ -2838,7 +2844,7 @@ async function toggleCurrentListCollab() {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ list_id: currentActiveListId })
+            body: JSON.stringify({ list_id: currentActiveListId, token: token })
         });
         const data = await res.json();
         if (data.success) {
