@@ -407,8 +407,6 @@ async function openList(listId, title, username) {
     const btnInvitar = document.getElementById('btnInvitar');
     const btnRenombrar = document.getElementById('btnRenombrarLista'); 
     const btnCambiarTag = document.getElementById('btnCambiarTagLista');
-    
-    // Referencias para los nuevos botones de Privacidad y Colaboración
     const btnPrivacidad = document.getElementById('btnPrivacidadLista');
     const btnColaboracion = document.getElementById('btnColaboracionLista');
 
@@ -512,7 +510,6 @@ async function loadListItems(listId) {
                             <h4 class="text-white font-bold text-sm mt-1 truncate">${title}</h4>
                             <span class="text-xs text-gray-400">${year} ${isWatched ? '<span class="text-green-400 font-semibold">• Visto</span>' : ''}</span>
                         </div>
-                        
                         
                     </div>
                     
@@ -656,7 +653,6 @@ async function openPublicProfile(username, event) {
         console.error("Error cargando perfil público", e);
     }
     
-    // Aquí usamos la variable que ya estaba declarada al principio de la función para mostrar u ocultar el botón
     const sendMsgBtn = document.getElementById('btnSendMessageToUser');
     if (sendMsgBtn) {
         if (currentLoggedUser && currentLoggedUser !== username) {
@@ -813,7 +809,7 @@ async function openProfileListInline(listId, title) {
                     <button onclick="openAddContentModal()" class="bg-brand hover:bg-brand-dark text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer shadow">
                         + Agregar contenido
                     </button>
-                    <button onclick="renameCurrentList()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
+                    <button onclick="openRenameListModal()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
                         ✏️ Renombrar
                     </button>
                     <button onclick="changeCurrentListTag()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer border border-white/10">
@@ -1027,16 +1023,12 @@ if (createListForm) {
         const tags = document.getElementById('newListTag').value;
         const is_private = document.getElementById('newListPrivate').checked ? 1 : 0;
         const allow_collaborate = document.getElementById('newListCollaborate').checked ? 1 : 0;
-        const token = localStorage.getItem('pelist_token');
 
         try {
-            const res = await fetch(`${MI_API_URL}?action=create_list`, {
+            const res = await fetchWithAuth(`${MI_API_URL}?action=create_list`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({ title, tags, is_private, allow_collaborate, token })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, tags, is_private, allow_collaborate })
             });
             const data = await res.json();
             if (data.success) {
@@ -1142,19 +1134,10 @@ if (quickSearchInput) {
 }
 
 async function addMovieDirectly(listId, tmdbId, mediaType) {
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión.');
-        return;
-    }
-
     try {
-        const res = await fetch(`${MI_API_URL}?action=add_item`, {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=add_item`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ list_id: listId, tmdb_id: tmdbId, media_type: mediaType })
         });
 
@@ -1172,7 +1155,7 @@ async function addMovieDirectly(listId, tmdbId, mediaType) {
         }
     } catch (e) {
         console.error(e);
-        alert('Error de conexión.');
+        alert('Error de conexión al agregar película.');
     }
 }
 
@@ -1180,20 +1163,10 @@ async function removeItemFromList(listId, tmdbId, event) {
     if (event) event.stopPropagation();
     if (!confirm('¿Seguro que deseas quitar este elemento de la colección?')) return;
 
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión para realizar esta acción.');
-        openAuthModal();
-        return;
-    }
-
     try {
-        const res = await fetch(`${MI_API_URL}?action=remove_item`, {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=remove_item`, {
             method: 'POST',
-            headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}` 
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ list_id: listId, tmdb_id: tmdbId })
         });
         const data = await res.json();
@@ -1270,26 +1243,13 @@ function checkUrlInviteParam() {
 
 async function toggleLike(listId, event) {
     if (event) event.stopPropagation();
-
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión para dar "Me gusta".');
-        openAuthModal();
-        return;
-    }
-
     try {
-        const res = await fetch(`${MI_API_URL}?action=toggle_like`, {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=toggle_like`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ list_id: listId })
         });
-
         const data = await res.json();
-
         if (res.ok && data.success !== false) {
             if (typeof window.globalCommunityLists !== 'undefined' && Array.isArray(window.globalCommunityLists)) {
                 const targetList = window.globalCommunityLists.find(l => l.id == listId);
@@ -1298,7 +1258,6 @@ async function toggleLike(listId, event) {
                     targetList.likes_count = data.likes_count;
                 }
             }
-
             const likeContainer = document.getElementById(`like-btn-container-${listId}`);
             if (likeContainer) {
                 const icon = data.user_liked ? '❤️' : '🤍';
@@ -1316,13 +1275,9 @@ async function deleteCurrentList() {
     if (!confirm('¿Estás seguro de eliminar por completo esta colección?')) return;
 
     try {
-        const token = localStorage.getItem('pelist_token');
-        const res = await fetch(`${MI_API_URL}?action=delete_list`, {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=delete_list`, {
             method: 'POST',
-            headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}` 
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ list_id: currentActiveListId })
         });
         const data = await res.json();
@@ -1480,9 +1435,7 @@ async function loadUserListsIntoModal(token) {
     container.innerHTML = '<p class="text-xs text-gray-500 py-2 text-center animate-pulse">Cargando tus listas...</p>';
 
     try {
-        const resLists = await fetch(`${MI_API_URL}?action=get_lists`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
+        const resLists = await fetchWithAuth(`${MI_API_URL}?action=get_lists`);
         const lists = await resLists.json();
         const currentUsername = localStorage.getItem('pelist_user');
         const myLists = lists.filter(l => l.username === currentUsername);
@@ -1894,39 +1847,56 @@ function setReviewEditMode(editable) {
     }
 }
 
-async function renameCurrentList() {
+// ==========================================
+// MODAL PARA RENOMBRAR LISTA
+// ==========================================
+function openRenameListModal() {
     if (!currentActiveListId) return;
-
-    const currentTitle = activeListTitle || '';
-    const newTitle = prompt('Ingresa el nuevo nombre para esta colección:', currentTitle);
+    const modal = document.getElementById('renameListModal');
+    const input = document.getElementById('editListTitleInput');
     
-    if (!newTitle || !newTitle.trim() || newTitle.trim() === currentTitle) return;
+    if (modal && input) {
+        input.value = activeListTitle || '';
+        modal.classList.remove('hidden');
+        setTimeout(() => input.focus(), 100);
+    } else {
+        alert('Por favor, agrega el modal "renameListModal" en tu archivo HTML.');
+    }
+}
 
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión.');
-        openAuthModal();
+function closeRenameListModal() {
+    const modal = document.getElementById('renameListModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+async function submitNewListTitle() {
+    if (!currentActiveListId) return;
+    
+    const input = document.getElementById('editListTitleInput');
+    if (!input) return;
+    
+    const newTitle = input.value.trim();
+    if (!newTitle || newTitle === activeListTitle) {
+        closeRenameListModal();
         return;
     }
 
     try {
-        const res = await fetch(`${MI_API_URL}?action=update_list_title`, {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=update_list_title`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({ list_id: currentActiveListId, new_title: newTitle.trim() })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: currentActiveListId, new_title: newTitle })
         });
 
         const data = await res.json();
         if (data.success) {
-            activeListTitle = newTitle.trim();
+            activeListTitle = newTitle;
             showToast('¡Nombre de la colección actualizado!');
+            closeRenameListModal();
             openList(currentActiveListId, activeListTitle, activeListUsername);
             loadDashboard(); 
         } else {
-            if (data.error && (data.error.includes('token') || data.error.includes('Token'))) {
+            if (data.error && data.error.toLowerCase().includes('token')) {
                 alert('Tu sesión ha expirado. Por favor, vuelve a iniciar sesión.');
                 logout();
                 openAuthModal();
@@ -2044,27 +2014,15 @@ function renderStarsUI(rating) {
 }
 
 async function syncReviewToDB(tmdbId, mediaType) {
-    const token = localStorage.getItem('pelist_token');
-    if (!token) return;
-
-    let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
-    let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
-
-    const reviewText = savedReviews[tmdbId] || '';
-    const ratingValue = savedRatings[tmdbId] || 0;
-
     try {
-        await fetch(`${MI_API_URL}?action=save_review`, {
+        await fetchWithAuth(`${MI_API_URL}?action=save_review`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
                 tmdb_id: tmdbId, 
                 media_type: mediaType || 'movie', 
-                review_text: reviewText, 
-                rating: parseFloat(ratingValue) 
+                review_text: JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}')[tmdbId] || '', 
+                rating: parseFloat(JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}')[tmdbId] || 0) 
             })
         });
         loadCommunityReviewsForModal(tmdbId, mediaType || 'movie');
@@ -2183,17 +2141,12 @@ function closeChangeTagModal() {
 
 async function submitNewListTag() {
     if (!currentActiveListId) return;
-    
-    const token = localStorage.getItem('pelist_token');
     const newTag = document.getElementById('editListTagSelect').value;
 
     try {
-        const res = await fetch(`${MI_API_URL}?action=update_list_tag`, {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=update_list_tag`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ list_id: currentActiveListId, new_tag: newTag })
         });
 
@@ -2219,7 +2172,6 @@ async function deletePersonalReview() {
     if (!confirm('¿Estás seguro de eliminar tu reseña y puntuación para este título?')) return;
 
     const tmdbId = selectedMediaForAdd.tmdbId;
-    const token = localStorage.getItem('pelist_token');
 
     let savedReviews = JSON.parse(localStorage.getItem('pelist_user_reviews') || '{}');
     let savedRatings = JSON.parse(localStorage.getItem('pelist_user_ratings') || '{}');
@@ -2236,25 +2188,20 @@ async function deletePersonalReview() {
     if (ratingInput) ratingInput.value = '0';
     renderStarsUI(0);
 
-    if (token) {
-        try {
-            await fetch(`${MI_API_URL}?action=save_review`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({ 
-                    tmdb_id: tmdbId, 
-                    media_type: selectedMediaForAdd.mediaType, 
-                    review_text: '', 
-                    rating: 0 
-                })
-            });
-            loadCommunityReviewsForModal(tmdbId, selectedMediaForAdd.mediaType);
-        } catch (err) {
-            console.error("Error al sincronizar el borrado con la BD", err);
-        }
+    try {
+        await fetchWithAuth(`${MI_API_URL}?action=save_review`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                tmdb_id: tmdbId, 
+                media_type: selectedMediaForAdd.mediaType, 
+                review_text: '', 
+                rating: 0 
+            })
+        });
+        loadCommunityReviewsForModal(tmdbId, selectedMediaForAdd.mediaType);
+    } catch (err) {
+        console.error("Error al sincronizar el borrado con la BD", err);
     }
 
     showToast('Reseña eliminada con éxito.');
@@ -2800,20 +2747,11 @@ function showMainDashboardFromMessages() {
 // ==========================================
 async function toggleCurrentListPrivacy() {
     if (!currentActiveListId) return;
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión.');
-        return;
-    }
-
     try {
-        const res = await fetch(`${MI_API_URL}?action=toggle_list_privacy`, {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=toggle_list_privacy`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({ list_id: currentActiveListId, token: token })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: currentActiveListId })
         });
         const data = await res.json();
         if (data.success) {
@@ -2831,20 +2769,11 @@ async function toggleCurrentListPrivacy() {
 
 async function toggleCurrentListCollab() {
     if (!currentActiveListId) return;
-    const token = localStorage.getItem('pelist_token');
-    if (!token) {
-        alert('Debes iniciar sesión.');
-        return;
-    }
-
     try {
-        const res = await fetch(`${MI_API_URL}?action=toggle_list_collab`, {
+        const res = await fetchWithAuth(`${MI_API_URL}?action=toggle_list_collab`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({ list_id: currentActiveListId, token: token })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ list_id: currentActiveListId })
         });
         const data = await res.json();
         if (data.success) {
