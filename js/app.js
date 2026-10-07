@@ -2591,10 +2591,8 @@ async function loadHalloweenBatch() {
     container.innerHTML = '<p class="text-xs text-brand col-span-full py-8 text-center animate-pulse">Invocando a los espíritus del cine de terror...</p>';
 
     try {
-        // Buscamos en las primeras páginas de películas de terror (genre_id: 27)
-        const randomPage = Math.floor(Math.random() * 5) + 1;
-
-        const res = await fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&with_genres=27&page=${randomPage}`);
+        // Consultamos la primera página de películas de terror (genre_id: 27) para garantizar resultados seguros
+        const res = await fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&with_genres=27&page=1`);
         const movieData = await res.json();
 
         const validMovies = (movieData.results || []).filter(item => item.poster_path);
@@ -2614,10 +2612,9 @@ async function loadHalloweenBatch() {
 
             return `
                 <div onclick="openTitleDetails(${item.id}, '${item.media_type}', event)" class="group relative aspect-[2/3] rounded-2xl overflow-hidden shadow-[0_0_15px_rgba(217,119,6,0.15)] bg-surface border border-brand/30 hover:border-brand transition-all cursor-pointer">
-                    <!-- Filtro ligeramente cálido/tétrico en las portadas -->
                     <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 filter sepia-[.15] contrast-[1.1]">
                     
-                    <div class="absolute top-2 left-2 z-20 bg-black/90 backdrop-blur-md text-brand text-[9px] font-black px-2 py-0.5 rounded-md border border-brand/30 shadow uppercase flex items-center gap-1">
+                    <div class="absolute top-2 left-2 z-20 bg-black/95 backdrop-blur-md text-brand text-[9px] font-black px-2.5 py-1 rounded-md border border-brand/30 shadow uppercase flex items-center gap-1">
                         <span>🎃</span> ${typeLabel}
                     </div>
 
