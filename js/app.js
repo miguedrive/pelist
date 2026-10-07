@@ -2591,36 +2591,26 @@ async function loadHalloweenBatch() {
     container.innerHTML = '<p class="text-xs text-brand col-span-full py-8 text-center animate-pulse">Invocando a los espíritus del cine de terror...</p>';
 
     try {
-        // ID 27 = Terror en TMDB. Buscamos en las primeras 5 páginas más populares.
+        // Buscamos en las primeras páginas de películas de terror (genre_id: 27)
         const randomPage = Math.floor(Math.random() * 5) + 1;
 
-        const [movieRes, tvRes] = await Promise.all([
-            fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&with_genres=27&page=${randomPage}`),
-            fetch(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&with_genres=27&page=${randomPage}`)
-        ]);
-
-        const movieData = await movieRes.json();
-        const tvData = await tvRes.json();
+        const res = await fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&with_genres=27&page=${randomPage}`);
+        const movieData = await res.json();
 
         const validMovies = (movieData.results || []).filter(item => item.poster_path);
-        const validShows = (tvData.results || []).filter(item => item.poster_path);
+        const selectedMovies = getRandomItemsFromArray(validMovies, 6).map(item => ({ ...item, media_type: 'movie' }));
 
-        const selectedMovies = getRandomItemsFromArray(validMovies, 3).map(item => ({ ...item, media_type: 'movie' }));
-        const selectedShows = getRandomItemsFromArray(validShows, 3).map(item => ({ ...item, media_type: 'tv' }));
-
-        const combinedBatch = [...selectedMovies, ...selectedShows];
-
-        if (combinedBatch.length === 0) {
+        if (selectedMovies.length === 0) {
             container.innerHTML = '<p class="text-xs text-gray-500 col-span-full text-center py-6">Los espíritus están inquietos, intenta de nuevo.</p>';
             return;
         }
 
-        container.innerHTML = combinedBatch.map(item => {
+        container.innerHTML = selectedMovies.map(item => {
             const title = item.title || item.name;
             const poster = `https://image.tmdb.org/t/p/w500${item.poster_path}`;
             const rating = item.vote_average ? item.vote_average.toFixed(1) : '0.0';
             const year = (item.release_date || item.first_air_date || '').split('-')[0];
-            const typeLabel = item.media_type === 'movie' ? 'Película' : 'Serie';
+            const typeLabel = 'Película';
 
             return `
                 <div onclick="openTitleDetails(${item.id}, '${item.media_type}', event)" class="group relative aspect-[2/3] rounded-2xl overflow-hidden shadow-[0_0_15px_rgba(217,119,6,0.15)] bg-surface border border-brand/30 hover:border-brand transition-all cursor-pointer">
@@ -2640,7 +2630,7 @@ async function loadHalloweenBatch() {
             `;
         }).join('');
 
-        showToast('¡Selección macabra generada con éxito!');
+        showToast('¡Selección macabra de 6 películas generada con éxito!');
     } catch (e) {
         console.error("Error al cargar lote sorpresa de terror", e);
         container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-6">Error de conexión al invocar las recomendaciones.</p>';
