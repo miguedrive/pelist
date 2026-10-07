@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadHeroTrending();
     loadWeeklyRecommendations();
     
-    // NOTA: loadRandomSurpriseBatch() NO se llama aquí para que inicie vacío.
+    // NOTA: loadRandomSurpriseBatch() y loadHalloweenBatch() NO se llaman aquí para que inicien vacíos hasta que el usuario toque los botones.
     
     const starContainer = document.getElementById('starRatingContainer');
     if (starContainer) {
@@ -2547,6 +2547,73 @@ function getRandomItemsFromArray(arr, count) {
     const shuffled = [...arr].sort(() => 0.5 - Math.random());
     return shuffled.slice(0, count);
 }
+
+// ==========================================
+// LOTE SORPRESA: ESPECIAL TERROR (HALLOWEEN)
+// ==========================================
+async function loadHalloweenBatch() {
+    const container = document.getElementById('halloweenBatchContainer');
+    if (!container) return;
+
+    container.innerHTML = '<p class="text-xs text-brand col-span-full py-8 text-center animate-pulse">Invocando a los espíritus del cine de terror...</p>';
+
+    try {
+        // ID 27 = Terror en TMDB. Buscamos en las primeras 5 páginas más populares.
+        const randomPage = Math.floor(Math.random() * 5) + 1;
+
+        const [movieRes, tvRes] = await Promise.all([
+            fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&with_genres=27&page=${randomPage}`),
+            fetch(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&with_genres=27&page=${randomPage}`)
+        ]);
+
+        const movieData = await movieRes.json();
+        const tvData = await tvRes.json();
+
+        const validMovies = (movieData.results || []).filter(item => item.poster_path);
+        const validShows = (tvData.results || []).filter(item => item.poster_path);
+
+        const selectedMovies = getRandomItemsFromArray(validMovies, 3).map(item => ({ ...item, media_type: 'movie' }));
+        const selectedShows = getRandomItemsFromArray(validShows, 3).map(item => ({ ...item, media_type: 'tv' }));
+
+        const combinedBatch = [...selectedMovies, ...selectedShows];
+
+        if (combinedBatch.length === 0) {
+            container.innerHTML = '<p class="text-xs text-gray-500 col-span-full text-center py-6">Los espíritus están inquietos, intenta de nuevo.</p>';
+            return;
+        }
+
+        container.innerHTML = combinedBatch.map(item => {
+            const title = item.title || item.name;
+            const poster = `https://image.tmdb.org/t/p/w500${item.poster_path}`;
+            const rating = item.vote_average ? item.vote_average.toFixed(1) : '0.0';
+            const year = (item.release_date || item.first_air_date || '').split('-')[0];
+            const typeLabel = item.media_type === 'movie' ? 'Película' : 'Serie';
+
+            return `
+                <div onclick="openTitleDetails(${item.id}, '${item.media_type}', event)" class="group relative aspect-[2/3] rounded-2xl overflow-hidden shadow-[0_0_15px_rgba(217,119,6,0.15)] bg-surface border border-brand/30 hover:border-brand transition-all cursor-pointer">
+                    <!-- Filtro ligeramente cálido/tétrico en las portadas -->
+                    <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 filter sepia-[.15] contrast-[1.1]">
+                    
+                    <div class="absolute top-2 left-2 z-20 bg-black/90 backdrop-blur-md text-brand text-[9px] font-black px-2 py-0.5 rounded-md border border-brand/30 shadow uppercase flex items-center gap-1">
+                        <span>🎃</span> ${typeLabel}
+                    </div>
+
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                        <span class="text-[10px] text-red-500 font-bold mb-0.5 drop-shadow-md">★ ${rating}</span>
+                        <h4 class="text-white font-bold text-xs leading-tight truncate drop-shadow-lg">${title}</h4>
+                        <span class="text-[10px] text-gray-400 mt-0.5">${year}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        showToast('¡Selección macabra generada con éxito!');
+    } catch (e) {
+        console.error("Error al cargar lote sorpresa de terror", e);
+        container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-6">Error de conexión al invocar las recomendaciones.</p>';
+    }
+}
+
 // ==========================================
 // SISTEMA DE MENSAJERÍA PRIVADA Y CHAT
 // ==========================================
@@ -2753,6 +2820,7 @@ function showMainDashboardFromMessages() {
         messagePollingInterval = null;
     }
 }
+
 // ==========================================
 // CAMBIAR PRIVACIDAD Y COLABORACIÓN
 // ==========================================
@@ -2770,7 +2838,6 @@ async function toggleCurrentListPrivacy() {
             showToast(`La lista ahora es ${estado}`);
             loadDashboard();
         } else {
-            // Si el token es inválido, forzamos cierre de sesión automático
             if (data.error && data.error.toLowerCase().includes('token')) {
                 alert('Tu sesión ha expirado. Por favor, vuelve a iniciar sesión.');
                 logout();
@@ -2799,7 +2866,6 @@ async function toggleCurrentListCollab() {
             showToast(estado);
             loadDashboard();
         } else {
-            // Si el token es inválido, forzamos cierre de sesión automático
             if (data.error && data.error.toLowerCase().includes('token')) {
                 alert('Tu sesión ha expirado. Por favor, vuelve a iniciar sesión.');
                 logout();

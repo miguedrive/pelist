@@ -83,6 +83,23 @@
         .rating-star-container .star-half-wrapper .half.right { right: 0; }
         
         .star-filled { color: #facc15 !important; }
+
+        /* Animación de murciélago volando (Halloween) */
+        @keyframes flyBat {
+            0% { transform: translate(-10vw, 100vh) scale(0.5) rotate(20deg); opacity: 0; }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.6; }
+            100% { transform: translate(110vw, -10vh) scale(1.2) rotate(-20deg); opacity: 0; }
+        }
+        .bat-prop {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            animation: flyBat 18s linear infinite;
+            filter: drop-shadow(0 0 8px rgba(217, 119, 6, 0.4));
+        }
+        .bat-prop.delay-1 { animation-delay: 4s; animation-duration: 22s; top: 15%; }
+        .bat-prop.delay-2 { animation-delay: 9s; animation-duration: 15s; top: 60%; }
     </style>
 </head>
 <!-- Google tag (gtag.js) -->
@@ -95,10 +112,17 @@
   gtag('config', 'G-4DJ549H8SY');
 </script>
 <body class="bg-darker text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand selection:text-white">
+    
+    <!-- Efecto ambiental de fondo (Modificado para Halloween) -->
+    <div class="fixed top-[-20%] left-[-10%] w-[500px] h-[500px] bg-brand/15 rounded-full blur-[120px] pointer-events-none z-[-1]"></div>
+    <div class="fixed bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-purple-900/15 rounded-full blur-[150px] pointer-events-none z-[-1]"></div>
 
-    <!-- Efecto ambiental de fondo -->
-    <div class="fixed top-[-20%] left-[-10%] w-[500px] h-[500px] bg-brand/10 rounded-full blur-[120px] pointer-events-none z-[-1]"></div>
-    <div class="fixed bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-emerald-900/10 rounded-full blur-[150px] pointer-events-none z-[-1]"></div>
+   <!-- Decoración Spooky Season -->
+    <div class="fixed top-0 left-0 w-40 h-40 opacity-20 pointer-events-none z-50 mix-blend-screen" style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 24 24%22 fill=%22%23d97706%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cpath d=%22M12 2L12 22M2 12L22 12M4.9 4.9L19.1 19.1M4.9 19.1L19.1 4.9M12 7C9.2 7 7 9.2 7 12C7 14.8 9.2 17 12 17C14.8 17 17 14.8 17 12C17 9.2 14.8 7 12 7Z%22 stroke=%22%23d97706%22 stroke-width=%220.5%22/%3E%3C/svg%3E'); background-size: cover; transform: translate(-20px, -20px);"></div>
+    <div class="fixed top-0 right-0 w-48 h-48 opacity-20 pointer-events-none z-50 mix-blend-screen" style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 24 24%22 fill=%22%23d97706%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cpath d=%22M12 2L12 22M2 12L22 12M4.9 4.9L19.1 19.1M4.9 19.1L19.1 4.9M12 7C9.2 7 7 9.2 7 12C7 14.8 9.2 17 12 17C14.8 17 17 14.8 17 12C17 9.2 14.8 7 12 7Z%22 stroke=%22%23d97706%22 stroke-width=%220.5%22/%3E%3C/svg%3E'); background-size: cover; transform: scaleX(-1) translate(-20px, -20px);"></div>
+    <div class="bat-prop text-3xl">🦇</div>
+    <div class="bat-prop delay-1 text-2xl">🦇</div>
+    <div class="bat-prop delay-2 text-4xl">🦇</div>
 
     <!-- HEADER / NAVEGACIÓN -->
     <header class="border-b border-white/5 bg-surface/60 backdrop-blur-xl sticky top-0 z-50">
@@ -194,39 +218,74 @@
                     <p class="text-xs text-gray-500 col-span-full py-6 text-center animate-pulse">Cargando selección semanal...</p>
                 </div>
             </div>
-<!-- SECCIÓN: cine al azar  -->
-<section class="my-12 px-4 max-w-7xl mx-auto">
-    <div class="bg-gradient-to-r from-surface via-surface/80 to-darker border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
-        
-        <!-- Elemento decorativo de fondo -->
-        <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
 
-        <!-- Textos principales -->
-        <div class="space-y-2 text-center md:text-left z-10">
-            <span class="text-xs font-bold uppercase tracking-widest text-brand bg-brand/10 px-3 py-1 rounded-full border border-brand/20">
-                🎲 Descubrimiento Rápido
-            </span>
-            <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight">
-                ¿No sabes qué mirar?
-            </h2>
-            <p class="text-xs md:text-sm text-gray-400 max-w-md">
-                Dejá de dar vueltas por el catálogo. Te pasamos 3 películas y 3 series elegidas al azar para que arranques ya mismo.
-            </p>
-        </div>
+            <!-- SECCIÓN: Especial Terror Halloween -->
+            <section class="my-12 px-4 max-w-7xl mx-auto">
+                <div class="bg-gradient-to-r from-surface via-orange-950/20 to-darker border border-brand/20 rounded-3xl p-6 md:p-8 shadow-[0_0_30px_rgba(217,119,6,0.08)] relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+                    
+                    <!-- Elemento decorativo de fondo -->
+                    <div class="absolute -left-10 -top-10 w-48 h-48 bg-purple-900/20 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute right-10 top-0 text-6xl opacity-5 pointer-events-none transform rotate-12">🎃</div>
 
-        <!-- Botón de acción -->
-        <div class="z-10 shrink-0">
-            <button onclick="loadRandomSurpriseBatch()" class="bg-brand hover:bg-brand-dark text-white font-bold text-xs md:text-sm px-6 py-3.5 rounded-2xl transition-all shadow-lg hover:shadow-brand/20 cursor-pointer flex items-center gap-2 group">
-                <span class="group-hover:rotate-180 transition-transform duration-500">🎲</span> Dame 3 Pelis y 3 Series
-            </button>
-        </div>
-    </div>
+                    <!-- Textos principales -->
+                    <div class="space-y-2 text-center md:text-left z-10">
+                        <span class="text-xs font-bold uppercase tracking-widest text-brand bg-brand/10 px-3 py-1 rounded-full border border-brand/20 flex items-center gap-2 w-fit mx-auto md:mx-0">
+                            <span class="animate-pulse">🔴</span> Especial Spooky Season
+                        </span>
+                        <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight">
+                            Maratón de Terror Pura
+                        </h2>
+                        <p class="text-xs md:text-sm text-gray-400 max-w-md">
+                            Dejamos los clásicos de lado. Toca este botón bajo tu propio riesgo para obtener 3 películas y 3 series exclusivamente del género de terror.
+                        </p>
+                    </div>
 
-    <!-- Contenedor dinámico donde se cargarán las 3 películas y 3 series -->
-    <div id="randomBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6">
-        <!-- Se llenará automáticamente mediante JavaScript -->
-    </div>
-</section>
+                    <!-- Botón de acción -->
+                    <div class="z-10 shrink-0">
+                        <button onclick="loadHalloweenBatch()" class="bg-black border border-brand/50 hover:bg-brand/20 text-brand hover:text-white font-bold text-xs md:text-sm px-6 py-3.5 rounded-2xl transition-all shadow-lg hover:shadow-brand/20 cursor-pointer flex items-center gap-2 group">
+                            <span class="group-hover:scale-110 transition-transform duration-300 text-lg">🔪</span> Dame Sustos
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contenedor dinámico de terror -->
+                <div id="halloweenBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6"></div>
+            </section>
+
+            <!-- SECCIÓN: cine al azar -->
+            <section class="mb-12 px-4 max-w-7xl mx-auto">
+                <div class="bg-gradient-to-r from-surface via-surface/80 to-darker border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+                    
+                    <!-- Elemento decorativo de fondo -->
+                    <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <!-- Textos principales -->
+                    <div class="space-y-2 text-center md:text-left z-10">
+                        <span class="text-xs font-bold uppercase tracking-widest text-brand bg-brand/10 px-3 py-1 rounded-full border border-brand/20">
+                            🎲 Descubrimiento Rápido
+                        </span>
+                        <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight">
+                            ¿No sabes qué mirar?
+                        </h2>
+                        <p class="text-xs md:text-sm text-gray-400 max-w-md">
+                            Dejá de dar vueltas por el catálogo. Te pasamos 3 películas y 3 series elegidas al azar para que arranques ya mismo.
+                        </p>
+                    </div>
+
+                    <!-- Botón de acción -->
+                    <div class="z-10 shrink-0">
+                        <button onclick="loadRandomSurpriseBatch()" class="bg-brand hover:bg-brand-dark text-white font-bold text-xs md:text-sm px-6 py-3.5 rounded-2xl transition-all shadow-lg hover:shadow-brand/20 cursor-pointer flex items-center gap-2 group">
+                            <span class="group-hover:rotate-180 transition-transform duration-500">🎲</span> Dame 3 Pelis y 3 Series
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contenedor dinámico donde se cargarán las 3 películas y 3 series -->
+                <div id="randomBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6">
+                    <!-- Se llenará automáticamente mediante JavaScript -->
+                </div>
+            </section>
+
             <!-- BUSCADORES -->
             <div class="flex flex-col md:flex-row gap-4 mb-8 w-full">
                 <div class="relative w-full md:w-2/3">
@@ -310,7 +369,7 @@
                 <div class="flex items-center justify-center gap-3 flex-wrap mt-6">
                     <button type="button" id="btnAgregarContenido" onclick="openAddContentModal()" class="bg-white text-darker hover:bg-gray-200 font-semibold px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer shadow-lg flex items-center gap-2">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
-                        Añadir Título
+                        Añadir Título 
                     </button>
                     
                     <button type="button" id="btnRenombrarLista" onclick="openRenameListModal()" class="bg-surface hover:bg-white/10 border border-white/10 text-white font-medium px-5 py-2.5 rounded-full text-xs transition-colors cursor-pointer flex items-center gap-2">
@@ -724,18 +783,19 @@
             </div>
         </div>
     </div>
+
     <!-- Modal Renombrar Lista -->
-<div id="renameListModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-    <div class="bg-darker border border-white/10 p-6 rounded-3xl w-full max-w-sm shadow-2xl relative">
-        <button type="button" onclick="closeRenameListModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">✕</button>
-        <h3 class="text-xl font-black text-white mb-4">Renombrar Colección</h3>
-        <div class="mb-6">
-            <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">INGRESA EL NUEVO NOMBRE</label>
-            <input type="text" id="editListTitleInput" class="w-full bg-surface border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-brand transition-colors" placeholder="Ej. Favoritas de Terror">
+    <div id="renameListModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+        <div class="bg-darker border border-white/10 p-6 rounded-3xl w-full max-w-sm shadow-2xl relative">
+            <button type="button" onclick="closeRenameListModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">✕</button>
+            <h3 class="text-xl font-black text-white mb-4">Renombrar Colección</h3>
+            <div class="mb-6">
+                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">INGRESA EL NUEVO NOMBRE</label>
+                <input type="text" id="editListTitleInput" class="w-full bg-surface border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-brand transition-colors" placeholder="Ej. Favoritas de Terror">
+            </div>
+            <button type="button" onclick="submitNewListTitle()" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-all shadow-lg text-sm">Guardar Nombre</button>
         </div>
-        <button type="button" onclick="submitNewListTitle()" class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-all shadow-lg text-sm">Guardar Nombre</button>
     </div>
-</div>
 
     <!-- MODAL: BÚSQUEDA RÁPIDA -->
     <div id="addContentModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[110] flex items-center justify-center hidden p-4">
