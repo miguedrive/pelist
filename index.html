@@ -136,7 +136,7 @@
             background-size: 200vw auto;
             animation: driftingSmoke 90s linear infinite;
             mix-blend-mode: screen;
-            opacity: 0.3;
+            opacity: 0.7;
             pointer-events: none;
             
             /* LA MAGIA: Una máscara difuminada. El humo será invisible en los bordes y visible en el centro */
@@ -287,38 +287,33 @@
                 </div>
             </div>
 
-<!-- SECCIÓN: Especial Terror Halloween (Alta Calidad Visual) -->
+<!-- SECCIÓN: Especial Terror Halloween con Banner Personalizado -->
 <section class="my-12 px-4 max-w-7xl mx-auto">
-    <div class="relative rounded-3xl p-6 md:p-8 overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 bg-[#0a0c0b] border border-brand/20 shadow-2xl" style="animation: spookyGlow 4s infinite alternate ease-in-out;">
+    <!-- Contenedor principal con tu banner de fondo apuntando a uploads/ -->
+    <div class="relative rounded-3xl p-6 md:p-8 overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 border border-brand/20 shadow-2xl bg-[url('uploads/pelist_banner.jpg')] bg-cover bg-center bg-no-repeat group">
         
-        <!-- EFECTO DE NIEBLA CORREGIDO: Máscara radial para borrar los bordes rectos (bloques) -->
-        <div class="absolute -inset-[50%] opacity-20 mix-blend-screen pointer-events-none" 
-             style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 400 400%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noise%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.01%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noise)%22/%3E%3C/svg%3E'); 
-             animation: mistPan 25s infinite alternate ease-in-out; 
-             -webkit-mask-image: radial-gradient(ellipse at center, rgba(0,0,0,1) 10%, rgba(0,0,0,0) 60%); 
-             mask-image: radial-gradient(ellipse at center, rgba(0,0,0,1) 10%, rgba(0,0,0,0) 60%);">
-        </div>
+        <!-- Degradado superpuesto (overlay): Oscurece el lado izquierdo para que el texto resalte, pero deja ver la imagen a la derecha -->
+        <div class="absolute inset-0 bg-gradient-to-r from-darker/95 via-darker/70 to-darker/20 transition-opacity duration-500 group-hover:opacity-90"></div>
         
-        <!-- Luces ambientales volumétricas -->
+        <!-- Luz ambiental sutil (opcional, resalta la esquina superior izquierda) -->
         <div class="absolute -left-20 -top-20 w-80 h-80 bg-brand/10 rounded-full blur-[100px] pointer-events-none"></div>
-        <div class="absolute right-0 bottom-0 w-80 h-80 bg-red-900/10 rounded-full blur-[100px] pointer-events-none"></div>
 
         <!-- Textos principales -->
         <div class="space-y-3 text-center md:text-left z-10 relative">
-            <span class="text-[9px] font-black uppercase tracking-[0.2em] text-brand bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-full border border-brand/30 flex items-center gap-2 w-fit mx-auto md:mx-0 shadow-[0_0_15px_rgba(217,119,6,0.15)]">
+            <span class="text-[9px] font-black uppercase tracking-[0.2em] text-brand bg-black/50 backdrop-blur-md px-3 py-1.5 rounded-full border border-brand/30 flex items-center gap-2 w-fit mx-auto md:mx-0 shadow-[0_0_15px_rgba(217,119,6,0.15)]">
                 <span class="w-1.5 h-1.5 rounded-full bg-red-600 shadow-[0_0_5px_red] animate-ping"></span> Especial Spooky Season
             </span>
             <h2 class="text-3xl md:text-4xl font-black text-white tracking-tighter drop-shadow-lg">
-                Maratón de Terror
+                Maratón de Terror Pura
             </h2>
-            <p class="text-xs md:text-sm text-gray-400 max-w-md font-light leading-relaxed">
+            <p class="text-xs md:text-sm text-gray-300 max-w-md font-light leading-relaxed drop-shadow-md">
                 Dejamos los clásicos de lado. Toca este botón bajo tu propio riesgo para obtener 3 películas y 3 series exclusivamente del género de terror.
             </p>
         </div>
 
         <!-- Botón de acción con Cuchillo Flotante -->
-        <div class="z-10 shrink-0 relative group mt-4 md:mt-0">
-            <div class="absolute inset-0 bg-brand/30 blur-xl group-hover:bg-brand/50 transition-colors duration-500 rounded-2xl"></div>
+        <div class="z-10 shrink-0 relative group/btn mt-4 md:mt-0">
+            <div class="absolute inset-0 bg-brand/30 blur-xl group-hover/btn:bg-brand/50 transition-colors duration-500 rounded-2xl"></div>
             <button onclick="loadHalloweenBatch()" class="relative bg-black border border-brand/50 hover:bg-brand text-brand hover:text-white font-bold text-xs md:text-sm px-8 py-4 rounded-2xl transition-all duration-300 cursor-pointer flex items-center gap-3 overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.8)]">
                 <svg class="w-5 h-5 text-current drop-shadow-[0_0_8px_currentColor]" style="animation: floatWeapon 2s infinite ease-in-out;" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M7.74 15.6l-2.48 2.47c-.78.78-2.05.78-2.83 0-.78-.78-.78-2.05 0-2.83l2.47-2.48c.39-.39 1.02-.39 1.41 0 .39.4.39 1.03 0 1.42l-1.4 1.4c-.4.4-.4 1.04 0 1.42.39.39 1.02.39 1.41 0l1.41-1.4c.39-.39 1.02-.39 1.41 0 .4.38.4 1.02.01 1.41zM21.5 2.5c-.66-.66-1.74-.66-2.4 0L8.5 13.1c-.26.26-.26.69 0 .95l2.4 2.4c.26.26.69.26.95 0L22.5 5.86c.66-.66.66-1.74 0-2.4l-1-1zm-10.6 13.3c-.39.39-1.02.39-1.41 0-.39-.39-.39-1.02 0-1.41.39-.39 1.02-.39 1.41 0 .39.39.39 1.02 0 1.41z"/>
@@ -327,6 +322,8 @@
             </button>
         </div>
     </div>
+    
+    <!-- Contenedor dinámico donde se cargarán los títulos -->
     <div id="halloweenBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6"></div>
 </section>
             <!-- RECOMENDADOS (SEMANAL) --> 
