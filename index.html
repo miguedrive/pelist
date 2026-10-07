@@ -86,28 +86,25 @@
         
         .star-filled { color: #facc15 !important; }
 
-       /* Animaciones de Alta Calidad Spooky Season */
-@keyframes spookyGlow {
-    0%, 100% { box-shadow: 0 0 20px rgba(217, 119, 6, 0.1), inset 0 0 20px rgba(217, 119, 6, 0.05); border-color: rgba(217, 119, 6, 0.2); }
-    50% { box-shadow: 0 0 40px rgba(217, 119, 6, 0.4), inset 0 0 30px rgba(217, 119, 6, 0.15); border-color: rgba(217, 119, 6, 0.6); }
-}
-@keyframes floatWeapon {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    50% { transform: translateY(-3px) rotate(-12deg) scale(1.1); text-shadow: 0 0 10px rgba(255,0,0,0.5); }
-}
-/* Araña que baja y sube */
-@keyframes spiderDrop {
-    0%, 100% { transform: translateY(-120%); opacity: 0; }
-    10% { transform: translateY(0); opacity: 1; }
-    50% { transform: translateY(0); opacity: 1; }
-    60% { transform: translateY(-120%); opacity: 0; }
-}
-/* Niebla expansiva (sin bloques) */
-@keyframes mistPan {
-    0% { transform: scale(1.5) translate(0, 0); }
-    50% { transform: scale(1.8) translate(-5%, 2%); }
-    100% { transform: scale(1.5) translate(0, 0); }
-}
+      /* Animaciones de Alta Calidad Spooky Season (Versión Premium) */
+        @keyframes spookyGlow {
+            0%, 100% { box-shadow: 0 0 30px rgba(217, 119, 6, 0.05), inset 0 0 20px rgba(217, 119, 6, 0.02); border-color: rgba(217, 119, 6, 0.1); }
+            50% { box-shadow: 0 0 60px rgba(217, 119, 6, 0.2), inset 0 0 40px rgba(217, 119, 6, 0.1); border-color: rgba(217, 119, 6, 0.4); }
+        }
+        @keyframes floatWeapon {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-3px) rotate(-8deg) scale(1.05); text-shadow: 0 0 10px rgba(255,0,0,0.3); }
+        }
+        @keyframes mistPan {
+            0% { transform: scale(1.2) translate(0, 0); }
+            100% { transform: scale(1.5) translate(-3%, 1%); }
+        }
+        @keyframes candleFlicker {
+            0%, 100% { opacity: 0.8; transform: scale(1); }
+            25% { opacity: 0.95; transform: scale(1.02); }
+            50% { opacity: 0.7; transform: scale(0.98); }
+            75% { opacity: 1; transform: scale(1.05); }
+        }
     </style>
 </head>
 <!-- Google tag (gtag.js) -->
@@ -121,16 +118,25 @@
 </script>
 <body class="bg-darker text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand selection:text-white">
     
-    <!-- Efecto ambiental de fondo (Modificado para Halloween) -->
-    <div class="fixed top-[-20%] left-[-10%] w-[500px] h-[500px] bg-brand/15 rounded-full blur-[120px] pointer-events-none z-[-1]"></div>
-    <div class="fixed bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-purple-900/15 rounded-full blur-[150px] pointer-events-none z-[-1]"></div>
+    <!-- Fondo  spooky -->
+    <div class="fixed inset-0 pointer-events-none z-[-1] overflow-hidden">
+        <!-- Imagen de fondo base: Cripta oscura / Velas -->
+        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1508361001413-7a9dca21d08a?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center opacity-[0.04] mix-blend-luminosity"></div>
+        
+        <!-- Degradados para integrar la imagen con el fondo oscuro -->
+        <div class="absolute inset-0 bg-gradient-to-b from-darker via-darker/90 to-darker"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-darker via-transparent to-transparent"></div>
 
-   <!-- Decoración Spooky Season -->
-    <div class="fixed top-0 left-0 w-40 h-40 opacity-20 pointer-events-none z-50 mix-blend-screen" style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 24 24%22 fill=%22%23d97706%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cpath d=%22M12 2L12 22M2 12L22 12M4.9 4.9L19.1 19.1M4.9 19.1L19.1 4.9M12 7C9.2 7 7 9.2 7 12C7 14.8 9.2 17 12 17C14.8 17 17 14.8 17 12C17 9.2 14.8 7 12 7Z%22 stroke=%22%23d97706%22 stroke-width=%220.5%22/%3E%3C/svg%3E'); background-size: cover; transform: translate(-20px, -20px);"></div>
-    <div class="fixed top-0 right-0 w-48 h-48 opacity-20 pointer-events-none z-50 mix-blend-screen" style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 24 24%22 fill=%22%23d97706%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cpath d=%22M12 2L12 22M2 12L22 12M4.9 4.9L19.1 19.1M4.9 19.1L19.1 4.9M12 7C9.2 7 7 9.2 7 12C7 14.8 9.2 17 12 17C14.8 17 17 14.8 17 12C17 9.2 14.8 7 12 7Z%22 stroke=%22%23d97706%22 stroke-width=%220.5%22/%3E%3C/svg%3E'); background-size: cover; transform: scaleX(-1) translate(-20px, -20px);"></div>
-    <div class="bat-prop text-3xl">🦇</div>
-    <div class="bat-prop delay-1 text-2xl">🦇</div>
-    <div class="bat-prop delay-2 text-4xl">🦇</div>
+        <!-- Focos de luz estilo vela (Naranja tétrico) -->
+        <div class="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-[#d97706] rounded-full blur-[150px] opacity-[0.08]" style="animation: candleFlicker 4s infinite ease-in-out;"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[700px] h-[700px] bg-[#7f1d1d] rounded-full blur-[180px] opacity-[0.06]"></div>
+
+        <!-- Vector sutil de ramas secas en las esquinas -->
+        <svg class="absolute top-0 left-0 w-64 h-64 text-black opacity-40 mix-blend-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path fill="currentColor" d="M0,0 L30,0 Q20,20 40,40 Q10,30 0,60 Z" />
+            <path fill="currentColor" d="M0,20 Q15,10 25,30 Q5,25 0,40 Z" />
+        </svg>
+    </div>
 
     <!-- HEADER / NAVEGACIÓN -->
     <header class="border-b border-white/5 bg-surface/60 backdrop-blur-xl sticky top-0 z-50">
@@ -159,9 +165,22 @@
     </svg>
 
     <!-- Texto Principal del Logo -->
-    <h1 class="text-3xl font-black tracking-tighter text-brand transition-colors group-hover:text-accent relative z-10 drop-shadow-md">
-        PELIST<span class="text-white/30">.</span>
-    </h1>
+    <a href="/" class="flex items-center gap-3 cursor-pointer no-underline group relative z-10 pt-2">
+                
+                <!-- Logo Principal con corte Slasher sutil -->
+                <div class="relative">
+                    <h1 class="text-3xl font-black tracking-tighter text-brand transition-colors group-hover:text-accent relative z-10 drop-shadow-md">
+                        PELIST<span class="text-white/30">.</span>
+                    </h1>
+                    
+                    <!-- Vector : Marca de garra/corte fina sobre el logo -->
+                    <svg class="absolute -top-1 -right-3 w-10 h-10 text-red-900/60 pointer-events-none transition-transform duration-500 group-hover:scale-110" viewBox="0 0 100 100" fill="none" stroke="currentColor">
+                        <path d="M70,10 Q50,50 30,90" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M85,20 Q60,55 35,95" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M100,30 Q70,60 40,100" stroke-width="1" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </a>
 
     <!-- Vector: Araña que cuelga y se esconde -->
     <div class="absolute left-1/2 top-full w-[1px] h-12 bg-white/10 origin-top pointer-events-none" style="animation: spiderDrop 10s infinite ease-in-out;">
@@ -278,7 +297,7 @@
                 <svg class="w-5 h-5 text-current drop-shadow-[0_0_8px_currentColor]" style="animation: floatWeapon 2s infinite ease-in-out;" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M7.74 15.6l-2.48 2.47c-.78.78-2.05.78-2.83 0-.78-.78-.78-2.05 0-2.83l2.47-2.48c.39-.39 1.02-.39 1.41 0 .39.4.39 1.03 0 1.42l-1.4 1.4c-.4.4-.4 1.04 0 1.42.39.39 1.02.39 1.41 0l1.41-1.4c.39-.39 1.02-.39 1.41 0 .4.38.4 1.02.01 1.41zM21.5 2.5c-.66-.66-1.74-.66-2.4 0L8.5 13.1c-.26.26-.26.69 0 .95l2.4 2.4c.26.26.69.26.95 0L22.5 5.86c.66-.66.66-1.74 0-2.4l-1-1zm-10.6 13.3c-.39.39-1.02.39-1.41 0-.39-.39-.39-1.02 0-1.41.39-.39 1.02-.39 1.41 0 .39.39.39 1.02 0 1.41z"/>
                 </svg>
-                Dame Sustos
+                Venga el terror
             </button>
         </div>
     </div>
