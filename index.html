@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pelist - Colecciones de Cine y Series</title>
     <!-- Favicon de Calabaza -->
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎃</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎃</text></svg>">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -86,7 +86,7 @@
         
         .star-filled { color: #facc15 !important; }
 
-      /* Animaciones de Alta Calidad Spooky Season (Versión Premium) */
+        /* Animaciones de Alta Calidad Spooky Season (Versión Premium) */
         @keyframes spookyGlow {
             0%, 100% { box-shadow: 0 0 30px rgba(217, 119, 6, 0.05), inset 0 0 20px rgba(217, 119, 6, 0.02); border-color: rgba(217, 119, 6, 0.1); }
             50% { box-shadow: 0 0 60px rgba(217, 119, 6, 0.2), inset 0 0 40px rgba(217, 119, 6, 0.1); border-color: rgba(217, 119, 6, 0.4); }
@@ -105,8 +105,37 @@
             50% { opacity: 0.7; transform: scale(0.98); }
             75% { opacity: 1; transform: scale(1.05); }
         }
+
+        /* Importar fuente personalizada apuntando a la ruta uploads/ */
+        @font-face {
+            font-family: 'Friday 13';
+            src: url('uploads/Friday13v12.ttf') format('truetype'); 
+        }
+        
+        /* Fallback a Creepster de Google Fonts por si el archivo no carga */
+        @import url('https://fonts.googleapis.com/css2?family=Creepster&display=swap');
+
+        .font-horror {
+            font-family: 'Friday 13', 'Creepster', cursive !important;
+            letter-spacing: 2px;
+            font-weight: normal; 
+        }
+
+        /* Animación de Humo Cinematográfico */
+        @keyframes driftingSmoke {
+            0% { transform: scale(1.1) translate(0, 0); opacity: 0.15; }
+            30% { transform: scale(1.3) translate(-3%, -2%); opacity: 0.35; }
+            80% { transform: scale(1.1) translate(2%, 1%); opacity: 0.15; }
+        }
+        .smoke-layer {
+            background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 400 400%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22smoke%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.01%22 numOctaves=%224%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23smoke)%22/%3E%3C/svg%3E');
+            animation: driftingSmoke 20s infinite alternate ease-in-out;
+            mix-blend-mode: screen;
+            pointer-events: none;
+        }
     </style>
 </head>
+
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-4DJ549H8SY"></script>
 <script>
@@ -116,81 +145,46 @@
 
   gtag('config', 'G-4DJ549H8SY');
 </script>
+
 <body class="bg-darker text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand selection:text-white">
     
-    <!-- Fondo  spooky -->
-    <div class="fixed inset-0 pointer-events-none z-[-1] overflow-hidden">
-        <!-- Imagen de fondo base: Cripta oscura / Velas -->
-        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1508361001413-7a9dca21d08a?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center opacity-[0.04] mix-blend-luminosity"></div>
+    <!-- Fondo spooky + Humo Animado -->
+    <div class="fixed inset-0 pointer-events-none z-[-1] bg-darker">
         
-        <!-- Degradados para integrar la imagen con el fondo oscuro -->
-        <div class="absolute inset-0 bg-gradient-to-b from-darker via-darker/90 to-darker"></div>
-        <div class="absolute inset-0 bg-gradient-to-t from-darker via-transparent to-transparent"></div>
-
-        <!-- Focos de luz estilo vela (Naranja tétrico) -->
-        <div class="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-[#d97706] rounded-full blur-[150px] opacity-[0.08]" style="animation: candleFlicker 4s infinite ease-in-out;"></div>
-        <div class="absolute bottom-[-10%] right-[-10%] w-[700px] h-[700px] bg-[#7f1d1d] rounded-full blur-[180px] opacity-[0.06]"></div>
-
-        <!-- Vector sutil de ramas secas en las esquinas -->
-        <svg class="absolute top-0 left-0 w-64 h-64 text-black opacity-40 mix-blend-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path fill="currentColor" d="M0,0 L30,0 Q20,20 40,40 Q10,30 0,60 Z" />
-            <path fill="currentColor" d="M0,20 Q15,10 25,30 Q5,25 0,40 Z" />
-        </svg>
+        <!-- Tu imagen generada como fondo (con transparencia) apuntando a uploads/ -->
+        <div class="absolute inset-0 bg-[url('uploads/pelist_spooky.jpg')] bg-cover bg-center bg-no-repeat opacity-25 mix-blend-screen"></div>
+        
+        <!-- Capa de Humo Animado -->
+        <div class="absolute inset-0 smoke-layer"></div>
+        
+        <!-- Degradados para oscurecer los bordes y asegurar que los textos se lean perfecto -->
+        <div class="absolute inset-0 bg-gradient-to-b from-darker/60 via-transparent to-darker opacity-90"></div>
     </div>
 
     <!-- HEADER / NAVEGACIÓN -->
     <header class="border-b border-white/5 bg-surface/60 backdrop-blur-xl sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-3 cursor-pointer no-underline group relative z-10 pt-4">
-    
-    <!-- Vector: Telaraña en la esquina superior -->
-    <svg class="absolute -top-6 -left-8 w-24 h-24 text-white/5 pointer-events-none z-[-2]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1">
-        <path d="M10 10 L90 90 M10 90 L90 10 M50 0 L50 100 M0 50 L100 50" />
-        <path d="M30 50 Q40 30 50 30 Q60 30 70 50 Q60 70 50 70 Q40 70 30 50" />
-        <path d="M15 50 Q30 15 50 15 Q70 15 85 50 Q70 85 50 85 Q30 85 15 50" />
-    </svg>
-
-    <!-- Vector: Silueta Slasher acechando detrás del texto -->
-    <svg class="absolute -bottom-2 -right-12 w-16 h-16 text-[#080a09] z-[-1] drop-shadow-[0_0_10px_rgba(217,119,6,0.15)] transition-transform duration-700 group-hover:translate-x-4 group-hover:-translate-y-1 pointer-events-none" viewBox="0 0 100 100">
-        <!-- Cuerpo -->
-        <path fill="currentColor" d="M25 100 C 25 60, 35 55, 50 55 C 65 55, 75 60, 75 100 Z" />
-        <!-- Cabeza -->
-        <path fill="currentColor" d="M35 55 C 35 35, 65 35, 65 55 Z" />
-        <!-- Cuchillo asomando -->
-        <path fill="currentColor" d="M70 80 C 80 80, 80 65, 80 65 L 83 25 L 88 25 L 83 85 Z" />
-        <path fill="#d97706" d="M83 25 L 85.5 5 L 88 25 Z" />
-        <!-- Ojos malvados -->
-        <circle cx="44" cy="46" r="1.5" fill="#d97706" class="animate-pulse" />
-        <circle cx="56" cy="46" r="1.5" fill="#d97706" class="animate-pulse" />
-    </svg>
-
-    <!-- Texto Principal del Logo -->
-    <a href="/" class="flex items-center gap-3 cursor-pointer no-underline group relative z-10 pt-2">
-                
-                <!-- Logo Principal con corte Slasher sutil -->
-                <div class="relative">
-                    <h1 class="text-3xl font-black tracking-tighter text-brand transition-colors group-hover:text-accent relative z-10 drop-shadow-md">
-                        PELIST<span class="text-white/30">.</span>
-                    </h1>
-                    
-                    <!-- Vector : Marca de garra/corte fina sobre el logo -->
-                    <svg class="absolute -top-1 -right-3 w-10 h-10 text-red-900/60 pointer-events-none transition-transform duration-500 group-hover:scale-110" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-                        <path d="M70,10 Q50,50 30,90" stroke-width="1.5" stroke-linecap="round"/>
-                        <path d="M85,20 Q60,55 35,95" stroke-width="2" stroke-linecap="round"/>
-                        <path d="M100,30 Q70,60 40,100" stroke-width="1" stroke-linecap="round"/>
-                    </svg>
-                </div>
-            </a>
-
-    <!-- Vector: Araña que cuelga y se esconde -->
-    <div class="absolute left-1/2 top-full w-[1px] h-12 bg-white/10 origin-top pointer-events-none" style="animation: spiderDrop 10s infinite ease-in-out;">
-        <svg class="absolute bottom-0 -left-2 w-4 h-4 text-brand drop-shadow-[0_0_5px_rgba(217,119,6,0.5)]" viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 8 L8 4 M12 8 L16 4 M10 10 L4 10 M14 10 L20 10 M10 14 L6 18 M14 14 L18 18 M12 16 L10 22 M12 16 L14 22" stroke="currentColor" stroke-width="1.5" fill="none"/>
-        </svg>
-    </div>
-</a>
             
+            <!-- CONTENEDOR IZQUIERDO: Logo estrictamente alineado -->
+            <div class="flex-shrink-0 flex items-center">
+                <a href="/" class="flex items-center cursor-pointer no-underline group relative z-10">
+                    <div class="relative mt-2">
+                        <!-- Logo con la nueva fuente de terror -->
+                        <h1 class="text-4xl sm:text-5xl font-horror text-brand transition-colors group-hover:text-red-600 relative z-10 drop-shadow-[0_0_15px_rgba(217,119,6,0.3)]">
+                            PELIST<span class="text-white/30 text-2xl font-sans">.</span>
+                        </h1>
+                        
+                        <!-- Marca de garra fina sobre el logo -->
+                        <svg class="absolute -top-1 -right-3 w-10 h-10 text-red-900/60 pointer-events-none transition-transform duration-500 group-hover:scale-110" viewBox="0 0 100 100" fill="none" stroke="currentColor">
+                            <path d="M70,10 Q50,50 30,90" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M85,20 Q60,55 35,95" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M100,30 Q70,60 40,100" stroke-width="1" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                </a>
+            </div>
+            
+            <!-- CONTENEDOR DERECHO: Perfil, Botones -->
             <div class="flex items-center gap-4">
                 <button type="button" onclick="openUserOwnProfile()" class="flex items-center gap-3 bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-1.5 rounded-full transition-all duration-300 cursor-pointer group" title="Ver mi perfil">
                     <img id="navUserAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60" class="w-7 h-7 rounded-full object-cover border border-white/20 group-hover:border-brand transition-colors">
@@ -283,7 +277,7 @@
                 <span class="w-1.5 h-1.5 rounded-full bg-red-600 shadow-[0_0_5px_red] animate-ping"></span> Especial Spooky Season
             </span>
             <h2 class="text-3xl md:text-4xl font-black text-white tracking-tighter drop-shadow-lg">
-                Maratón de Terror Pura
+                Maratón de Terror
             </h2>
             <p class="text-xs md:text-sm text-gray-400 max-w-md font-light leading-relaxed">
                 Dejamos los clásicos de lado. Toca este botón bajo tu propio riesgo para obtener 3 películas y 3 series exclusivamente del género de terror.
