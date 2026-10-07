@@ -12,6 +12,7 @@ let globalCommunityLists = [];
 let currentSelectedRating = 0;
 let selectedMediaForAdd = null;
 let isReviewEditMode = false; 
+let heroAutoplayInterval = null;
 
 // ==========================================
 // INICIALIZACIÓN Y EVENTOS
@@ -1308,7 +1309,7 @@ async function deleteCurrentList() {
 // CARRUSEL DE TENDENCIAS EN HERO
 // ==========================================
 let trendingItems = [];
-let currentTrendingIndex = Math.floor(Math.random() * trendingItems.length);
+let currentTrendingIndex = 0;
 
 async function loadHeroTrending() {
     try {
@@ -1316,8 +1317,17 @@ async function loadHeroTrending() {
         const data = await res.json();
         if (data.results && data.results.length > 0) {
             trendingItems = data.results.filter(item => item.backdrop_path);
-            currentTrendingIndex = 0;
+            
+            // SELECCIÓN ALEATORIA INICIAL APLICADA AQUÍ:
+            currentTrendingIndex = Math.floor(Math.random() * trendingItems.length);
+            
             updateHeroCard();
+
+            // LIMPIEZA DEL INTERVALO EXISTENTE Y CONFIGURACIÓN DEL NUEVO (ROTACIÓN CADA 5 SEGUNDOS)
+            if (heroAutoplayInterval) clearInterval(heroAutoplayInterval);
+            heroAutoplayInterval = setInterval(() => {
+                nextTrending();
+            }, 5000); 
         }
     } catch (e) {
         console.error("Error cargando tendencias", e);
@@ -1356,15 +1366,38 @@ function updateHeroCard() {
     }
 }
 
-function nextTrending(event) {
-    if (event) event.stopPropagation();
+// EVENTO OPCIONAL AÑADIDO (COMO SE SOLICITÓ) PARA MANEJAR CLICS MANUALES Y ROTACIÓN AUTOMÁTICA
+function nextTrending(event = null) {
+    if (event) {
+        event.stopPropagation();
+        event.preventDefault();
+        
+        // Reiniciar el temporizador si el usuario hace clic manualmente
+        if (heroAutoplayInterval) {
+            clearInterval(heroAutoplayInterval);
+            heroAutoplayInterval = setInterval(() => {
+                nextTrending();
+            }, 5000);
+        }
+    }
+    
     if (trendingItems.length === 0) return;
     currentTrendingIndex = (currentTrendingIndex + 1) % trendingItems.length;
     updateHeroCard();
 }
 
 function prevTrending(event) {
-    if (event) event.stopPropagation();
+    if (event) {
+        event.stopPropagation();
+        
+        // Reiniciar el temporizador si el usuario hace clic manualmente
+        if (heroAutoplayInterval) {
+            clearInterval(heroAutoplayInterval);
+            heroAutoplayInterval = setInterval(() => {
+                nextTrending();
+            }, 5000);
+        }
+    }
     if (trendingItems.length === 0) return;
     currentTrendingIndex = (currentTrendingIndex - 1 + trendingItems.length) % trendingItems.length;
     updateHeroCard();
@@ -2878,15 +2911,4 @@ async function toggleCurrentListCollab() {
         console.error(e);
         alert('Error de conexión al cambiar colaboración.');
     }
-}
-// Cambia la definición de tu función agregando un valor por defecto o validando
-function nextTrending(event = null) {
-    if (event) {
-        // Si el usuario hizo clic manual, pausamos el autoplay temporalmente (opcional)
-        event.preventDefault(); 
-    }
-    
-    // Lógica para pasar a la siguiente película...
-    currentHeroIndex = (currentTrendingIndex + 1) % trendingItems.length;
-    updateHeroUI(); // o como se llame la función que pinta los datos en el HTML
 }
