@@ -1308,7 +1308,7 @@ async function deleteCurrentList() {
 // CARRUSEL DE TENDENCIAS EN HERO
 // ==========================================
 let trendingItems = [];
-let currentTrendingIndex = 0;
+let currentTrendingIndex = Math.floor(Math.random() * trendingItems.length);
 
 async function loadHeroTrending() {
     try {
@@ -2878,4 +2878,15 @@ async function toggleCurrentListCollab() {
         console.error(e);
         alert('Error de conexión al cambiar colaboración.');
     }
+}
+// Cambia la definición de tu función agregando un valor por defecto o validando
+function nextTrending(event = null) {
+    if (event) {
+        // Si el usuario hizo clic manual, pausamos el autoplay temporalmente (opcional)
+        event.preventDefault(); 
+    }
+    
+    // Lógica para pasar a la siguiente película...
+    currentHeroIndex = (currentTrendingIndex + 1) % trendingItems.length;
+    updateHeroUI(); // o como se llame la función que pinta los datos en el HTML
 }
