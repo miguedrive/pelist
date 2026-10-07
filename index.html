@@ -8,6 +8,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pelist - Colecciones de Cine y Series</title>
+    <!-- Favicon de Calabaza -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎃</text></svg>">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -100,6 +102,19 @@
         }
         .bat-prop.delay-1 { animation-delay: 4s; animation-duration: 22s; top: 15%; }
         .bat-prop.delay-2 { animation-delay: 9s; animation-duration: 15s; top: 60%; }
+        /* Animaciones de Alta Calidad para Spooky Season */
+@keyframes spookyGlow {
+    0%, 100% { box-shadow: 0 0 20px rgba(217, 119, 6, 0.1), inset 0 0 20px rgba(217, 119, 6, 0.05); border-color: rgba(217, 119, 6, 0.2); }
+    50% { box-shadow: 0 0 40px rgba(217, 119, 6, 0.4), inset 0 0 30px rgba(217, 119, 6, 0.15); border-color: rgba(217, 119, 6, 0.6); }
+}
+@keyframes mistFloat {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 100% 100%; }
+}
+@keyframes floatWeapon {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-3px) rotate(-12deg) scale(1.1); text-shadow: 0 0 10px rgba(255,0,0,0.5); }
+}
     </style>
 </head>
 <!-- Google tag (gtag.js) -->
@@ -201,6 +216,45 @@
                 </div>
             </div>
 
+           <!-- SECCIÓN: Especial Terror Halloween (Animación Mejorada) -->
+<section class="my-12 px-4 max-w-7xl mx-auto">
+    <div class="relative rounded-3xl p-6 md:p-8 overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 bg-darker border border-brand/30" style="animation: spookyGlow 4s infinite alternate ease-in-out;">
+        
+        <!-- Efecto de niebla/humo animado de fondo -->
+        <div class="absolute inset-0 opacity-20 mix-blend-screen pointer-events-none" style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.015%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E'); animation: mistFloat 40s linear infinite;"></div>
+        
+        <!-- Luces ambientales tétricas -->
+        <div class="absolute -left-20 -top-20 w-64 h-64 bg-brand/20 rounded-full blur-[80px] pointer-events-none"></div>
+        <div class="absolute -right-20 -bottom-20 w-64 h-64 bg-red-900/10 rounded-full blur-[80px] pointer-events-none"></div>
+
+        <!-- Textos principales -->
+        <div class="space-y-3 text-center md:text-left z-10 relative">
+            <span class="text-[9px] font-black uppercase tracking-[0.2em] text-brand bg-brand/10 px-3 py-1.5 rounded-full border border-brand/30 flex items-center gap-2 w-fit mx-auto md:mx-0 shadow-[0_0_15px_rgba(217,119,6,0.2)]">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span> Especial Spooky Season
+            </span>
+            <h2 class="text-3xl md:text-4xl font-black text-white tracking-tighter drop-shadow-lg">
+                Maratón de Terror Pura
+            </h2>
+            <p class="text-xs md:text-sm text-gray-400 max-w-md font-light leading-relaxed">
+                Dejamos los clásicos de lado. Toca este botón bajo tu propio riesgo para obtener 3 películas y 3 series exclusivamente del género de terror.
+            </p>
+        </div>
+
+        <!-- Botón de acción con SVG animado en lugar de emoji -->
+        <div class="z-10 shrink-0 relative group mt-4 md:mt-0">
+            <div class="absolute inset-0 bg-brand/40 blur-xl group-hover:bg-brand/60 transition-colors duration-500 rounded-2xl"></div>
+            <button onclick="loadHalloweenBatch()" class="relative bg-darker border border-brand/50 hover:bg-brand text-brand hover:text-white font-bold text-xs md:text-sm px-8 py-4 rounded-2xl transition-all duration-300 cursor-pointer flex items-center gap-3 overflow-hidden shadow-2xl">
+                <!-- Icono SVG de Cuchillo -->
+                <svg class="w-5 h-5 text-current" style="animation: floatWeapon 2s infinite ease-in-out;" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M7.74 15.6l-2.48 2.47c-.78.78-2.05.78-2.83 0-.78-.78-.78-2.05 0-2.83l2.47-2.48c.39-.39 1.02-.39 1.41 0 .39.4.39 1.03 0 1.42l-1.4 1.4c-.4.4-.4 1.04 0 1.42.39.39 1.02.39 1.41 0l1.41-1.4c.39-.39 1.02-.39 1.41 0 .4.38.4 1.02.01 1.41zM21.5 2.5c-.66-.66-1.74-.66-2.4 0L8.5 13.1c-.26.26-.26.69 0 .95l2.4 2.4c.26.26.69.26.95 0L22.5 5.86c.66-.66.66-1.74 0-2.4l-1-1zm-10.6 13.3c-.39.39-1.02.39-1.41 0-.39-.39-.39-1.02 0-1.41.39-.39 1.02-.39 1.41 0 .39.39.39 1.02 0 1.41z"/>
+                </svg>
+                Dame Sustos
+            </button>
+        </div>
+    </div>
+    <!-- Contenedor dinámico de terror -->
+    <div id="halloweenBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6"></div>
+</section>
             <!-- RECOMENDADOS (SEMANAL) --> 
             <div class="mb-12">
                 <div class="flex items-center justify-between mb-6">
@@ -219,38 +273,7 @@
                 </div>
             </div>
 
-            <!-- SECCIÓN: Especial Terror Halloween -->
-            <section class="my-12 px-4 max-w-7xl mx-auto">
-                <div class="bg-gradient-to-r from-surface via-orange-950/20 to-darker border border-brand/20 rounded-3xl p-6 md:p-8 shadow-[0_0_30px_rgba(217,119,6,0.08)] relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
-                    
-                    <!-- Elemento decorativo de fondo -->
-                    <div class="absolute -left-10 -top-10 w-48 h-48 bg-purple-900/20 rounded-full blur-3xl pointer-events-none"></div>
-                    <div class="absolute right-10 top-0 text-6xl opacity-5 pointer-events-none transform rotate-12">🎃</div>
-
-                    <!-- Textos principales -->
-                    <div class="space-y-2 text-center md:text-left z-10">
-                        <span class="text-xs font-bold uppercase tracking-widest text-brand bg-brand/10 px-3 py-1 rounded-full border border-brand/20 flex items-center gap-2 w-fit mx-auto md:mx-0">
-                            <span class="animate-pulse">🔴</span> Especial Spooky Season
-                        </span>
-                        <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight">
-                            Maratón de Terror Pura
-                        </h2>
-                        <p class="text-xs md:text-sm text-gray-400 max-w-md">
-                            Dejamos los clásicos de lado. Toca este botón bajo tu propio riesgo para obtener 3 películas y 3 series exclusivamente del género de terror.
-                        </p>
-                    </div>
-
-                    <!-- Botón de acción -->
-                    <div class="z-10 shrink-0">
-                        <button onclick="loadHalloweenBatch()" class="bg-black border border-brand/50 hover:bg-brand/20 text-brand hover:text-white font-bold text-xs md:text-sm px-6 py-3.5 rounded-2xl transition-all shadow-lg hover:shadow-brand/20 cursor-pointer flex items-center gap-2 group">
-                            <span class="group-hover:scale-110 transition-transform duration-300 text-lg">🔪</span> Dame Sustos
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Contenedor dinámico de terror -->
-                <div id="halloweenBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6"></div>
-            </section>
+            
 
             <!-- SECCIÓN: cine al azar -->
             <section class="mb-12 px-4 max-w-7xl mx-auto">
