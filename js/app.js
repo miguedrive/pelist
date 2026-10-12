@@ -2588,18 +2588,24 @@ async function loadHalloweenBatch() {
     const container = document.getElementById('halloweenBatchContainer');
     if (!container) return;
 
-    container.innerHTML = '<p class="text-xs text-brand col-span-full py-8 text-center animate-pulse">Invocando a los espíritus del cine de terror...</p>';
+    container.innerHTML = '<p class="text-xs text-brand col-span-full py-8 text-center animate-pulse">Invocando espíritus del cine de terror profundo...</p>';
 
     try {
-        // Consultamos la primera página de películas de terror (genre_id: 27) para garantizar resultados seguros
-        const res = await fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=popularity.desc&with_genres=27&page=1`);
+        // Generamos un número de página aleatorio entre 1 y 10 para garantizar variedad en cada clic
+        const randomPage = Math.floor(Math.random() * 10) + 1;
+
+        // Consultamos ordenado por popularidad pero en páginas distintas para explorar el catálogo de terror
+        const res = await fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=vote_count.desc&with_genres=27&page=${randomPage}`);
         const movieData = await res.json();
 
         const validMovies = (movieData.results || []).filter(item => item.poster_path);
-        const selectedMovies = getRandomItemsFromArray(validMovies, 6).map(item => ({ ...item, media_type: 'movie' }));
+        
+        // Mezclamos el array completo antes de seleccionar 6 para que el resultado sea siempre dinámico
+        const shuffled = validMovies.sort(() => 0.5 - Math.random());
+        const selectedMovies = shuffled.slice(0, 6).map(item => ({ ...item, media_type: 'movie' }));
 
         if (selectedMovies.length === 0) {
-            container.innerHTML = '<p class="text-xs text-gray-500 col-span-full text-center py-6">Los espíritus están inquietos, intenta de nuevo.</p>';
+            container.innerHTML = '<p class="text-xs text-gray-500 col-span-full text-center py-6">Las catacumbas están vacías, intenta de nuevo.</p>';
             return;
         }
 
@@ -2627,10 +2633,10 @@ async function loadHalloweenBatch() {
             `;
         }).join('');
 
-        showToast('¡Selección macabra de 6 películas generada con éxito!');
+        showToast('¡Nueva selección aleatoria de terror invocada!');
     } catch (e) {
         console.error("Error al cargar lote sorpresa de terror", e);
-        container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-6">Error de conexión al invocar las recomendaciones.</p>';
+        container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-6">Error de conexión con el inframundo.</p>';
     }
 }
 

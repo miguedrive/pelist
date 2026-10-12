@@ -633,14 +633,25 @@
 
     </main>
 
-    <!-- FOOTER CON ENLACE DE MERCADOPAGO (DONACIONES) -->
+    <!-- FOOTER CON CONTADOR DE VISITAS SPOOKY Y MERCADOPAGO -->
     <footer class="border-t border-white/5 bg-darker py-12 mt-auto text-center relative z-10">
-        <div class="max-w-7xl mx-auto px-4 flex flex-col items-center justify-center gap-3">
-            <h2 class="text-xl font-black tracking-tighter text-white/20">PELIST<span class="text-brand">.</span></h2>
+        <div class="max-w-7xl mx-auto px-4 flex flex-col items-center justify-center gap-4">
+            
+            <!-- CONTADOR DE VISITAS -->
+            <div class="inline-flex items-center gap-3 bg-surface/80 border border-brand/30 px-5 py-2.5 rounded-2xl shadow-[0_0_15px_rgba(217,119,6,0.1)] backdrop-blur-md">
+                <span class="text-lg">🕯️</span>
+                <div class="flex flex-col text-left">
+                    <span class="text-[9px] uppercase tracking-[0.2em] text-gray-400 font-bold">Almas errantes en el sitio</span>
+                    <span id="visitorCount" class="text-brand font-horror text-lg tracking-widest animate-pulse">666.042</span>
+                </div>
+            </div>
+
+            <h2 class="text-xl font-black tracking-tighter text-white/20 mt-2">PELIST<span class="text-brand">.</span></h2>
             <p class="text-[10px] text-gray-600 uppercase tracking-widest font-semibold">Cine, Series & Comunidad</p>
+            
             <!-- Enlace de Donaciones MercadoPago -->
             <a href="https://link.mercadopago.com.ar/miguedrive" target="_blank" class="text-xs text-brand hover:text-accent font-semibold transition-colors mt-2 flex items-center gap-1.5">
-                Querés darnos una ayuda? Acá.
+                ¿Querés darnos una ayuda? Acá.
             </a>
         </div>
     </footer>
