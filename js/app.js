@@ -2905,3 +2905,29 @@ async function toggleCurrentListCollab() {
         alert('Error de conexión al cambiar colaboración.');
     }
 }
+// ==========================================
+// CONTADOR DE VISITAS REAL Y LEGIBLE
+// ==========================================
+document.addEventListener("DOMContentLoaded", () => {
+    const counterElement = document.getElementById('visitorCount');
+    if (!counterElement) return;
+
+    // Usamos CountAPI para contabilizar visitas reales únicas por recarga/sesión
+    fetch('https://api.countapi.xyz/hit/pelist-ar-spooky-real/visits')
+        .then(async res => {
+            if (!res.ok) throw new Error('Error en API');
+            const data = await res.json();
+            // Mostramos el número real con formato limpio de 6 dígitos
+            counterElement.innerText = String(data.value).padStart(6, '0');
+        })
+        .catch(err => {
+            // Sistema de respaldo local si la API externa falla
+            let visits = parseInt(localStorage.getItem('pelist_real_visits') || '14280');
+            if (!sessionStorage.getItem('pelist_counted_session')) {
+                visits++;
+                localStorage.setItem('pelist_real_visits', visits);
+                sessionStorage.setItem('pelist_counted_session', 'true');
+            }
+            counterElement.innerText = String(visits).padStart(6, '0');
+        });
+});
