@@ -330,9 +330,15 @@
             </button>
         </div>
     </div>
-    <section class="mb-12 px-4 max-w-7xl mx-auto">
-    <!-- Contenedor con tu imagen pelist_banner_2.jpg -->
-    <div class="relative rounded-3xl p-6 md:p-8 overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 border border-red-500/20 shadow-2xl bg-[url('uploads/pelist_banner_2.jpg')] bg-cover bg-center bg-no-repeat group">
+    
+    
+    <!-- Contenedor dinámico donde se cargarán los títulos -->
+    <div id="halloweenBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6"></div>
+</section>
+<!-- SECCIÓN: Especial Anime (Corregida) -->
+<section class="mb-12 px-4 max-w-7xl mx-auto">
+    <!-- Agregamos min-h-[220px] para forzar que la altura sea idéntica al banner de terror -->
+    <div class="relative rounded-3xl p-6 md:p-8 min-h-[220px] overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 border border-red-500/20 shadow-2xl bg-[url('uploads/pelist_banner_2.jpg')] bg-cover bg-center bg-no-repeat group">
         
         <!-- Degradado superpuesto -->
         <div class="absolute inset-0 bg-gradient-to-r from-darker/95 via-darker/70 to-darker/20 transition-opacity duration-500 group-hover:opacity-90"></div>
@@ -353,21 +359,19 @@
             </p>
         </div>
 
-        <!-- Botón de acción con estética Anime -->
+        <!-- Botón de acción con estética Anime ajustada -->
         <div class="z-30 shrink-0 relative group/btn mt-4 md:mt-0">
             <div class="absolute inset-0 bg-red-500/30 blur-xl group-hover/btn:bg-red-500/50 transition-colors duration-500 rounded-2xl"></div>
             <button type="button" onclick="loadAnimeBatch()" class="relative z-30 bg-black border border-red-500/50 hover:bg-red-600 text-red-500 hover:text-white font-bold text-xs md:text-sm px-8 py-4 rounded-2xl transition-all duration-300 cursor-pointer flex items-center gap-3 overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.8)]">
-                <span class="text-lg">⛩️</span> Venga el Anime
+                <!-- Envolvemos el emoji en un contenedor exacto de 20x20px (w-5 h-5) para que el botón mida lo mismo que el de terror -->
+                <span class="w-5 h-5 flex items-center justify-center text-lg drop-shadow-[0_0_8px_currentColor]">⛩️</span> 
+                Venga el Anime
             </button>
         </div>
     </div>
     
     <!-- Contenedor dinámico para el anime -->
     <div id="animeBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6"></div>
-</section>
-    
-    <!-- Contenedor dinámico donde se cargarán los títulos -->
-    <div id="halloweenBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6"></div>
 </section>
             <!-- RECOMENDADOS (SEMANAL) --> 
             <div class="mb-12">
