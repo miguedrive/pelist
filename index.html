@@ -330,6 +330,41 @@
             </button>
         </div>
     </div>
+    <section class="mb-12 px-4 max-w-7xl mx-auto">
+    <!-- Contenedor con tu imagen pelist_banner_2.jpg -->
+    <div class="relative rounded-3xl p-6 md:p-8 overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 border border-red-500/20 shadow-2xl bg-[url('uploads/pelist_banner_2.jpg')] bg-cover bg-center bg-no-repeat group">
+        
+        <!-- Degradado superpuesto -->
+        <div class="absolute inset-0 bg-gradient-to-r from-darker/95 via-darker/70 to-darker/20 transition-opacity duration-500 group-hover:opacity-90"></div>
+        
+        <!-- Luz ambiental sutil (roja) -->
+        <div class="absolute -left-20 -top-20 w-80 h-80 bg-red-600/10 rounded-full blur-[100px] pointer-events-none"></div>
+
+        <!-- Textos principales -->
+        <div class="space-y-3 text-center md:text-left z-10 relative">
+            <span class="text-[9px] font-black uppercase tracking-[0.2em] text-red-500 bg-black/50 backdrop-blur-md px-3 py-1.5 rounded-full border border-red-500/30 flex items-center gap-2 w-fit mx-auto md:mx-0 shadow-[0_0_15px_rgba(239,68,68,0.15)]">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_5px_red] animate-ping"></span> Especial Anime
+            </span>
+            <h2 class="text-3xl md:text-4xl font-black text-white tracking-tighter drop-shadow-lg">
+                Maratón Otaku
+            </h2>
+            <p class="text-xs md:text-sm text-gray-300 max-w-md font-light leading-relaxed drop-shadow-md">
+                Dejamos el mundo real de lado. Explora las mejores series de animación japonesa de todos los tiempos.
+            </p>
+        </div>
+
+        <!-- Botón de acción con estética Anime -->
+        <div class="z-30 shrink-0 relative group/btn mt-4 md:mt-0">
+            <div class="absolute inset-0 bg-red-500/30 blur-xl group-hover/btn:bg-red-500/50 transition-colors duration-500 rounded-2xl"></div>
+            <button type="button" onclick="loadAnimeBatch()" class="relative z-30 bg-black border border-red-500/50 hover:bg-red-600 text-red-500 hover:text-white font-bold text-xs md:text-sm px-8 py-4 rounded-2xl transition-all duration-300 cursor-pointer flex items-center gap-3 overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.8)]">
+                <span class="text-lg">⛩️</span> Venga el Anime
+            </button>
+        </div>
+    </div>
+    
+    <!-- Contenedor dinámico para el anime -->
+    <div id="animeBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6"></div>
+</section>
     
     <!-- Contenedor dinámico donde se cargarán los títulos -->
     <div id="halloweenBatchContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6"></div>
@@ -636,12 +671,13 @@
     <!-- FOOTER CON ENLACE DE MERCADOPAGO (DONACIONES) -->
     <footer class="border-t border-white/5 bg-darker py-12 mt-auto text-center relative z-10">
         <!-- CONTADOR DE VISITAS TEMÁTICA HALLOWEEN (CORREGIDO) -->
-            <div class="inline-flex items-center gap-3 bg-surface/80 border border-brand/30 px-5 py-2.5 rounded-2xl shadow-[0_0_15px_rgba(217,119,6,0.1)] backdrop-blur-md">
-                <span class="text-lg">🕯️</span>
-                <div class="flex flex-col text-left">
-                    <span class="text-[9px] uppercase tracking-[0.2em] text-gray-400 font-bold">Almas errantes en el sitio</span>
-                    <!-- Usamos una fuente monoespaciada o sans-serif limpia para que los números se lean perfectamente -->
-                    <span id="visitorCount" class="text-brand font-mono font-black text-base tracking-wider animate-pulse">Cargando...</span>
+            <div class="inline-flex items-center gap-4 bg-surface/80 border border-brand/30 px-6 py-3 rounded-2xl shadow-[0_0_15px_rgba(217,119,6,0.1)] backdrop-blur-md">
+                <span class="text-3xl">🕯️</span>
+                <!-- Cambiamos a flex-col items-center y text-center para centrar el contenido -->
+                <div class="flex flex-col items-center justify-center text-center">
+                    <span class="text-[9px] uppercase tracking-[0.2em] text-gray-400 font-bold mb-1">Visitantes</span>
+                    <!-- Aumentamos a text-2xl y ajustamos el espaciado para que se vea robusto -->
+                    <span id="visitorCount" class="text-brand font-mono font-black text-2xl tracking-[0.15em] animate-pulse">Cargando...</span>
                 </div>
             </div>
         <div class="max-w-7xl mx-auto px-4 flex flex-col items-center justify-center gap-3">

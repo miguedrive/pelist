@@ -2639,6 +2639,66 @@ async function loadHalloweenBatch() {
         container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-6">Error de conexión con el inframundo.</p>';
     }
 }
+// ==========================================
+// LOTE SORPRESA: ESPECIAL ANIME
+// ==========================================
+async function loadAnimeBatch() {
+    const container = document.getElementById('animeBatchContainer');
+    if (!container) return;
+
+    container.innerHTML = '<p class="text-xs text-red-500 col-span-full py-8 text-center animate-pulse">Canalizando chakra para buscar el mejor anime...</p>';
+
+    try {
+        // Generamos un número de página aleatorio entre 1 y 10 para exploración en la base de datos
+        const randomPage = Math.floor(Math.random() * 10) + 1;
+
+        // Consultamos la API de TMDB: Series (tv), idioma original Japonés (ja) y género Animación (16)
+        const res = await fetch(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&language=es-ES&sort_by=vote_count.desc&with_genres=16&with_original_language=ja&page=${randomPage}`);
+        const tvData = await res.json();
+
+        const validAnimes = (tvData.results || []).filter(item => item.poster_path);
+        
+        // Mezclamos el array para que sea impredecible en cada clic y tomamos 6
+        const shuffled = validAnimes.sort(() => 0.5 - Math.random());
+        const selectedAnimes = shuffled.slice(0, 6).map(item => ({ ...item, media_type: 'tv' }));
+
+        if (selectedAnimes.length === 0) {
+            container.innerHTML = '<p class="text-xs text-gray-500 col-span-full text-center py-6">No se encontraron pergaminos, intenta de nuevo.</p>';
+            return;
+        }
+
+        container.innerHTML = selectedAnimes.map(item => {
+            const title = item.title || item.name;
+            const poster = `https://image.tmdb.org/t/p/w500${item.poster_path}`;
+            const rating = item.vote_average ? item.vote_average.toFixed(1) : '0.0';
+            const year = (item.first_air_date || '').split('-')[0];
+            const typeLabel = 'Anime';
+
+            return `
+                <div onclick="openTitleDetails(${item.id}, '${item.media_type}', event)" class="group relative aspect-[2/3] rounded-2xl overflow-hidden shadow-[0_0_15px_rgba(239,68,68,0.15)] bg-surface border border-red-500/30 hover:border-red-500 transition-all cursor-pointer">
+                    <img src="${poster}" alt="${title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 filter contrast-[1.05]">
+                    
+                    <div class="absolute top-2 left-2 z-20 bg-black/95 backdrop-blur-md text-red-500 text-[9px] font-black px-2.5 py-1 rounded-md border border-red-500/30 shadow uppercase flex items-center gap-1">
+                        <span>⛩️</span> ${typeLabel}
+                    </div>
+
+                    <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                        <span class="text-[10px] text-yellow-400 font-bold mb-0.5 drop-shadow-md">★ ${rating}</span>
+                        <h4 class="text-white font-bold text-xs leading-tight truncate drop-shadow-lg">${title}</h4>
+                        <span class="text-[10px] text-gray-400 mt-0.5">${year}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        showToast('¡Selección épica de anime generada!');
+    } catch (e) {
+        console.error("Error al cargar lote de anime", e);
+        container.innerHTML = '<p class="text-xs text-red-400 col-span-full text-center py-6">Error de red al cargar el anime.</p>';
+    }
+}
+
+
 
 // ==========================================
 // SISTEMA DE MENSAJERÍA PRIVADA Y CHAT
